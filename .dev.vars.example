@@ -10,3 +10,6 @@ AUTH_SECRET="local-development-only-replace-me-0000"
 OWNER_EMAIL="maya@northlight.example"
 OWNER_NAME="Maya Rao"
 AGENCY_NAME="Northlight Studio"
+
+# Shows the landing page and the sample project.
+PUBLIC_PAGES="on"

@@ -37,8 +37,10 @@ test('every page fits the screen, is accessible and has no errors', async ({ pag
     await check(address);
   }
   await page.context().clearCookies();
-  await page.goto('/sign-in');
-  await check('/sign-in');
+  for (const address of ['/', '/sample', '/sign-in']) {
+    await page.goto(address);
+    await check(address);
+  }
   expect(errors).toEqual([]);
 
   async function check(address: string) {

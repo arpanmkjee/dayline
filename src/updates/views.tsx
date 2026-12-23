@@ -18,9 +18,10 @@ interface CardProps {
   update: Update;
   viewer: Viewer;
   failed?: FailedForm;
+  isSample?: boolean;
 }
 
-const UpdateCard = ({ project, update, viewer, failed }: CardProps) => {
+const UpdateCard = ({ project, update, viewer, failed, isSample }: CardProps) => {
   const path = `/projects/${project.id}/updates/${update.id}`;
   const isAgency = viewer.role === 'agency';
   const failedHere = failed?.form === `comment-${update.id}` ? failed : undefined;
@@ -50,7 +51,7 @@ const UpdateCard = ({ project, update, viewer, failed }: CardProps) => {
           ))}
         </ul>
       )}
-      {update.publishedOn && (
+      {update.publishedOn && !isSample && (
         <form method="post" action={`${path}/comments`} class="comment-form">
           <Field
             label={isAgency ? 'Write an answer' : 'Ask a question or add a comment'}
@@ -75,9 +76,10 @@ interface ListProps {
   updates: Update[];
   viewer: Viewer;
   failed?: FailedForm;
+  isSample?: boolean;
 }
 
-export const UpdateList = ({ project, updates, viewer, failed }: ListProps) => (
+export const UpdateList = ({ project, updates, viewer, failed, isSample }: ListProps) => (
   <section class="stack" aria-labelledby="updates">
     <div class="heading-row">
       <h2 id="updates">Updates</h2>
@@ -87,11 +89,18 @@ export const UpdateList = ({ project, updates, viewer, failed }: ListProps) => (
         </a>
       )}
     </div>
+    {isSample && <p>In your own projects, clients can ask a question under each update.</p>}
     {updates.length === 0 && (
       <p class="card">There are no updates yet. The first one appears here.</p>
     )}
     {updates.map((update) => (
-      <UpdateCard project={project} update={update} viewer={viewer} failed={failed} />
+      <UpdateCard
+        project={project}
+        update={update}
+        viewer={viewer}
+        failed={failed}
+        isSample={isSample}
+      />
     ))}
   </section>
 );

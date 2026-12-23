@@ -2,22 +2,30 @@ import type { Child } from 'hono/jsx';
 import type { Viewer } from '../env';
 import { NOTICES, type NoticeKey } from './notices';
 
-export const Document = ({ title, children }: { title: string; children: Child }) => (
+interface DocumentProps {
+  /** The complete title of the browser tab. */
+  title: string;
+  /** For public pages, in place of the line that keeps a page out of search results. */
+  head?: Child;
+  children: Child;
+}
+
+export const Document = ({ title, head, children }: DocumentProps) => (
   <html lang="en">
     <head>
       <meta charset="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
-      <meta name="robots" content="noindex" />
-      <title>{title} · Dayline</title>
+      <title>{title}</title>
       <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
       <link rel="stylesheet" href="/styles.css" />
+      {head ?? <meta name="robots" content="noindex" />}
     </head>
     <body>{children}</body>
   </html>
 );
 
-export const Logo = ({ light = false }: { light?: boolean }) => (
-  <a href="/" class={light ? 'logo logo-light' : 'logo'}>
+export const Logo = ({ light = false, href = '/' }: { light?: boolean; href?: string }) => (
+  <a href={href} class={light ? 'logo logo-light' : 'logo'}>
     Dayline<span aria-hidden="true">.</span>
   </a>
 );
@@ -39,14 +47,14 @@ export const Page = ({ title, viewer, agencyName, current, notice, children }: P
     </a>
   );
   return (
-    <Document title={title}>
+    <Document title={`${title} · Dayline`}>
       <a href="#main" class="skip-link">
         Skip to content
       </a>
       <header class="top">
         <div class="wrap top-row">
           <div class="top-group">
-            <Logo />
+            <Logo href="/projects" />
             <nav aria-label="Main">
               {link('projects', 'Projects')}
               {viewer.role === 'agency' && link('customers', 'Customers')}
@@ -76,7 +84,7 @@ export const Page = ({ title, viewer, agencyName, current, notice, children }: P
 };
 
 export const MessagePage = ({ title, text }: { title: string; text: string }) => (
-  <Document title={title}>
+  <Document title={`${title} · Dayline`}>
     <main class="wrap page message">
       <Logo />
       <h1>{title}</h1>

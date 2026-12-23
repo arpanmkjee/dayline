@@ -8,6 +8,7 @@ import { type Markup, render } from '../ui/render';
 import { listUpdates } from '../updates/repository';
 import { todayIn } from './days';
 import type { FailedForm } from './failed-form';
+import type { Project } from './repository';
 import { ProjectDetail } from './views';
 
 /** Renders a page of the projects area. */
@@ -31,6 +32,12 @@ export const showInProjects = (
     status,
   );
 
+/** The day that the person picked on the line, if any. */
+export function pickedDay(c: Context<AppEnv>, { dayCount }: Project): number | null {
+  const day = Number(c.req.query('day'));
+  return Number.isInteger(day) && day >= 1 && day <= dayCount ? day : null;
+}
+
 /** The project page, for a route that uses `withProject`. */
 export async function showProject(c: Context<AppEnv>, failed?: FailedForm) {
   const { project } = c.var;
@@ -38,7 +45,6 @@ export async function showProject(c: Context<AppEnv>, failed?: FailedForm) {
     readPlan(c.env.DB, project.id),
     listUpdates(c.env.DB, c.var.viewer, project.id),
   ]);
-  const day = Number(c.req.query('day'));
   return showInProjects(
     c,
     project.name,
@@ -48,7 +54,7 @@ export async function showProject(c: Context<AppEnv>, failed?: FailedForm) {
       updates={updates}
       viewer={c.var.viewer}
       today={todayIn(c.env.TIME_ZONE)}
-      pickedDay={Number.isInteger(day) && day >= 1 && day <= project.dayCount ? day : null}
+      pickedDay={pickedDay(c, project)}
       failed={failed}
     />,
     failed ? 422 : 200,

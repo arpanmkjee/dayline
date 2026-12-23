@@ -19,6 +19,7 @@ import {
  */
 const ROUTES: Record<string, 'everyone' | 'signed in' | 'agency'> = {
   'GET /': 'everyone',
+  'GET /sample': 'everyone',
   'GET /sign-in': 'everyone',
   'POST /sign-in': 'everyone',
   'GET /sign-in/code': 'everyone',
