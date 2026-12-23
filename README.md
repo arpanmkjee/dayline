@@ -13,7 +13,7 @@
 Dayline gives each client project one calm page. It shows which day the project is on, what changed last, what comes next and what was agreed. It is made for freelancers and small agencies, and you run it on your own Cloudflare account.
 
 > [!IMPORTANT]
-> **Dayline is in the design stage.** This repository does not contain a working app yet. The pictures below are from the clickable design and use made-up data. This page describes the first version as it is planned, and the [roadmap](#roadmap) shows what is finished.
+> **Dayline is being built.** Sign-in, customers, projects and access rules work, and you can [run them on your computer](#run-it-on-your-computer). The pictures below are from the clickable design and use made-up data. This page describes the complete first version, and the [roadmap](#roadmap) shows what is finished.
 
 ## What a client sees
 
@@ -40,7 +40,7 @@ The newest update comes first. Clients can ask a question under it, and the answ
 
 ## Features
 
-Planned for the first version:
+The complete first version has these features:
 
 | Feature | What it does |
 | --- | --- |
@@ -103,9 +103,9 @@ erDiagram
 
 ## Privacy and access
 
-Client work is confidential, so these are requirements for the first version:
+Client work is confidential, so these rules come first:
 
-- **Clients see only their own projects.** The server checks access on every request, and automated tests must prove that one client cannot reach another client's project.
+- **Clients see only their own projects.** The server checks access on every request, and [automated tests](test/access.test.ts) prove that one client cannot reach another client's project.
 - **Clients can comment, and nothing else.** Only the agency can change a project.
 - **No passwords are stored.** Sign-in codes expire quickly, work once and allow few attempts. The database keeps only hashes of codes and session tokens.
 - **One installation serves one agency.** Your project data stays in your own Cloudflare account. Email goes through your own Resend account.
@@ -115,8 +115,8 @@ Documents and demos are links, so they keep the sharing settings of the place wh
 ## Roadmap
 
 - [x] Plan the first version
-- [ ] Approve the clickable design
-- [ ] Build sign-in, clients, projects and access rules, with tests
+- [x] Approve the clickable design
+- [x] Build sign-in, clients, projects and access rules, with tests
 - [ ] Build the project page: line of days, updates, comments, scope, dates and links
 - [ ] Add email notices and the payment link
 - [ ] Add the landing page and a public sample project
@@ -124,9 +124,23 @@ Documents and demos are links, so they keep the sharing settings of the place wh
 
 **Later:** payment status, formal approvals, file uploads and a project archive.
 
-## Installation
+## Run it on your computer
 
-There is nothing to install yet. The installation guide will come with the first working version.
+You need [Node.js](https://nodejs.org/) 22.12 or later. You do not need a Cloudflare account for this.
+
+```sh
+npm ci
+cp .dev.vars.example .dev.vars
+npm run setup   # creates the local database
+npm run seed    # adds made-up customers and projects
+npm run dev
+```
+
+Open the address that the last command prints. Sign in as the agency with `maya@northlight.example`, or as a client with `lina@fernfold.example`. No email is sent: the code appears in the terminal.
+
+`npm run check` runs the linter, the type check and the tests.
+
+The guide for your own Cloudflare account will come with the first release.
 
 ## License
 

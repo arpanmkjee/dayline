@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import { dateOfDay, dayOfDate, describePosition, isDate, todayIn } from '../src/projects/days';
+
+describe('project days', () => {
+  it('counts the start date as day 1', () => {
+    expect(dayOfDate('2027-01-06', '2027-01-06')).toBe(1);
+    expect(dayOfDate('2027-01-06', '2027-01-19')).toBe(14);
+    expect(dateOfDay('2027-01-06', 21)).toBe('2027-01-26');
+  });
+
+  it('counts across a change to summer time and a leap day', () => {
+    expect(dayOfDate('2027-03-27', '2027-03-29')).toBe(3);
+    expect(dayOfDate('2028-02-28', '2028-03-01')).toBe(3);
+  });
+
+  it.each([
+    ['2027-01-05', 'Starts Wed, Jan 6'],
+    ['2027-01-06', 'Day 1 of 21'],
+    ['2027-01-26', 'Day 21 of 21'],
+    ['2027-01-27', 'Finished'],
+  ])('describes the position on %s', (today, text) => {
+    expect(describePosition('2027-01-06', 21, today)).toBe(text);
+  });
+
+  it('uses the date at the agency', () => {
+    const lateEvening = new Date('2027-01-19T23:30:00Z');
+    expect(todayIn('UTC', lateEvening)).toBe('2027-01-19');
+    expect(todayIn('Asia/Kolkata', lateEvening)).toBe('2027-01-20');
+    expect(todayIn('America/New_York', new Date('2027-01-19T02:00:00Z'))).toBe('2027-01-18');
+  });
+
+  it.each(['2027-02-31', '2027-13-01', '27-01-01', '', 'tomorrow'])('refuses "%s"', (value) => {
+    expect(isDate(value)).toBe(false);
+  });
+});
