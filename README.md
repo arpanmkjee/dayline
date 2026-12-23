@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner.png" width="100%" alt="Dayline. The page your client checks instead of asking for an update. Below the title, a line of days runs from scope to launch, with today shown as a bright sun.">
+  <img src="docs/images/banner.png" width="100%" alt="Dayline. The page your client checks instead of asking for an update. Below the title, a line of days forms the horizon and the sun rises at today.">
 </p>
 
 <p align="center">
@@ -18,7 +18,7 @@ Dayline gives each client project one calm page. It shows which day the project 
 ## What a client sees
 
 <p align="center">
-  <img src="docs/images/project-page.png" width="100%" alt="Design of a project page called Online shop relaunch, on day 14 of 21. A line of 21 days has today lit as a sun. Below it are the newest update with two comments, and a list of key dates.">
+  <img src="docs/images/project-page.png" width="100%" alt="Design of a project page called Online shop relaunch, on day 14 of 21. A line of 21 days has today lit in orange. Below it are the newest update with two comments, and a list of key dates.">
 </p>
 
 The **line of days** is the center of the page. Past days are filled, future days are open, and today is lit. Commitments and key dates sit on the same line, so a client can see where the project stands before reading a word.
