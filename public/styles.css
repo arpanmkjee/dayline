@@ -689,6 +689,23 @@ h3 {
   background: #dcebdf;
 }
 
+.payment-due {
+  background: #ffe0c7;
+}
+.payment-paid {
+  background: #dcebdf;
+}
+.file-name {
+  font-weight: 600;
+}
+.error:empty {
+  display: none;
+}
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 /* Customers */
 .customer-grid {
   display: grid;

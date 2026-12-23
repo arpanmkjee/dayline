@@ -8,7 +8,9 @@ import {
   type Link,
   MILESTONE_KINDS,
   type Milestone,
+  PAYMENT_STATUSES,
   type Payment,
+  type PaymentStatus,
 } from './repository';
 
 const MAX_TITLE = 90;
@@ -74,11 +76,14 @@ export function parseLink(values: {
   );
 }
 
+export const parsePaymentStatus = (value: string): PaymentStatus | null =>
+  isKeyOf(PAYMENT_STATUSES, value) ? value : null;
+
 /** Two empty fields remove the payment. */
 export function parsePayment(values: {
   label: string;
   url: string;
-}): Parsed<Payment | null, 'label' | 'url'> {
+}): Parsed<Omit<Payment, 'status'> | null, 'label' | 'url'> {
   if (!values.url && !values.label) return { ok: true, value: null };
   const url = checkUrl(values.url);
   return result(

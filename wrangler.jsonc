@@ -5,6 +5,8 @@
   "compatibility_date": "2026-08-01",
   "assets": { "directory": "./public" },
   "d1_databases": [{ "binding": "DB", "database_name": "dayline", "migrations_dir": "migrations" }],
+  // The contents of uploaded files. On the free plan, uploads stop when it is full.
+  "kv_namespaces": [{ "binding": "FILES" }],
   // Deletes expired sign-in codes and sessions once a day.
   "triggers": { "crons": ["17 3 * * *"] },
   "vars": {

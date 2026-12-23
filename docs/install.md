@@ -28,13 +28,13 @@ npm ci
 npx wrangler login
 ```
 
-## 3. Create the database
+## 3. Create the database and the file storage
 
 ```sh
 npx wrangler d1 create dayline
 ```
 
-If you must keep the data in the European Union, add `--jurisdiction eu`. You cannot change this later.
+If you must store the data in the European Union, add `--jurisdiction eu` to this command and to the next one. You cannot change this later. Cloudflare can still keep short-lived copies of uploaded files [in other places](https://developers.cloudflare.com/kv/reference/data-location/).
 
 The command prints a `database_id`. If it offers to change your configuration, answer no. Add the id to the line that is already in `wrangler.jsonc`:
 
@@ -47,6 +47,18 @@ The command prints a `database_id`. If it offers to change your configuration, a
     "migrations_dir": "migrations"
   }
 ],
+```
+
+Create the storage for uploaded files in the same way:
+
+```sh
+npx wrangler kv namespace create FILES
+```
+
+Add its id to `wrangler.jsonc` too:
+
+```jsonc
+"kv_namespaces": [{ "binding": "FILES", "id": "the id from the command" }],
 ```
 
 Then create the tables:
@@ -124,7 +136,9 @@ Cloudflare keeps the history of the database for 7 days on the free plan, and fo
 npx wrangler d1 time-travel restore dayline --timestamp="2027-01-19T12:00:00+00:00"
 ```
 
-For a copy of your own, run this regularly. The file contains all your customer data, so store it in a safe place and never in Git:
+This does not include uploaded files. Keep your own copies of those.
+
+For a copy of the database, run this regularly. The file contains all your customer data, so store it in a safe place and never in Git:
 
 ```sh
 npx wrangler d1 export dayline --remote --output=backup.sql
@@ -133,5 +147,7 @@ npx wrangler d1 export dayline --remote --output=backup.sql
 ## Good to know
 
 - **Email limit:** the free plan of Resend sends 100 emails each day and 3,000 each month. Sign-in codes count too.
+- **File limit:** one file can have 20 MB. The free plan of Cloudflare stores 1 GB for your whole account. When it is full, uploads fail until you remove files.
+- **Payment status:** you set it yourself. Dayline does not ask the payment provider.
 - **New owner:** when you change `OWNER_EMAIL` and deploy, the earlier owner loses access at once.
 - **Sign everybody out:** run `npx wrangler d1 execute dayline --remote --command "DELETE FROM sessions"`.
