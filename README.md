@@ -3,6 +3,7 @@
 </p>
 
 <p align="center">
+  <a href="#why-dayline">Why Dayline</a> ·
   <a href="#what-a-client-sees">What a client sees</a> ·
   <a href="#features">Features</a> ·
   <a href="#how-it-works">How it works</a> ·
@@ -10,10 +11,22 @@
   <a href="#roadmap">Roadmap</a>
 </p>
 
-Dayline gives each client project one calm page. It shows which day the project is on, what changed last, what comes next and what was agreed. It is made for freelancers and small agencies, and you run it on your own Cloudflare account.
+**Dayline is an open source client portal for freelancers and small agencies.** Each client project gets one calm page that shows which day it is on, what changed last and what comes next. You write a short update once, and your client no longer has to ask for it.
 
 > [!IMPORTANT]
 > **Dayline is in the design stage.** This repository does not contain a working app yet. The pictures below are from the clickable design and use made-up data. This page describes the first version as it is planned, and the [roadmap](#roadmap) shows what is finished.
+
+## Why Dayline
+
+A client who cannot see progress has to ask about it. Every answer takes you away from the work, and the same answer ends up in email, chat and calls. Dayline puts it in one place, before the question comes.
+
+| Your client wonders | Dayline shows |
+| --- | --- |
+| *Where does my project stand?* | Today on the line of days, with the newest update below it |
+| *What happens next?* | The next commitment and key date, on the same line |
+| *What did we agree?* | The feature list, the documents and the demos |
+
+Many client portals also handle proposals, contracts and invoices. Dayline is small on purpose: it does one job, and your client has one page to learn.
 
 ## What a client sees
 
@@ -21,7 +34,7 @@ Dayline gives each client project one calm page. It shows which day the project 
   <img src="docs/images/project-page.png" width="100%" alt="Design of a project page called Online shop relaunch, on day 14 of 21. A line of 21 days has today lit in orange. Below it are the newest update with two comments, and a list of key dates.">
 </p>
 
-The **line of days** is the center of the page. Past days are filled, future days are open, and today is lit. Commitments and key dates sit on the same line, so a client can see where the project stands before reading a word.
+The **line of days** is the center of the page. Past days are filled, future days are open, and today is lit. Commitments and key dates sit on the same line, so a client can see where the project stands at a glance.
 
 The newest update comes first. Clients can ask a question under it, and the answer stays there instead of getting lost in email.
 
@@ -44,16 +57,16 @@ Planned for the first version:
 
 | Feature | What it does |
 | --- | --- |
-| **Line of days** | Commitments and key dates on one line, with today lit |
+| **Line of days** | The whole project at a glance, with today lit and key dates marked |
 | **Updates** | Short posts, newest first, with drafts and a preview |
-| **Comments** | Clients ask and answer under each update |
-| **Email notices** | Clients hear about new updates, and you hear about new comments |
-| **Scope** | A feature list, with each item marked planned, in progress or done |
+| **Comments** | Questions and answers stay under the update they belong to |
+| **Email notices** | Your client hears about each update, and you hear about each comment |
+| **Scope** | One agreed feature list, with each item planned, in progress or done |
 | **Documents and demos** | Links to the files and demos you already keep elsewhere |
-| **Payment link** | Paste a link from any payment provider, and the client gets a button that opens it |
+| **Payment link** | Paste a link from any payment provider, and your client gets a button |
 | **Sign-in by email** | A one-time code, with no password to forget |
 
-Dayline leaves out chat, task boards, time tracking, invoices and card processing. Every feature has to help a client answer one question: *where does my project stand?*
+Dayline leaves out chat, task boards, time tracking, invoices and card processing. A feature belongs here only if it helps a client see where the project stands.
 
 ## How it works
 
