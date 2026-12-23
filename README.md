@@ -1,0 +1,140 @@
+<p align="center">
+  <img src="docs/images/banner.png" width="100%" alt="Dayline. The page your client checks instead of asking for an update. Below the title, a line of days runs from scope to launch, with today shown as a bright sun.">
+</p>
+
+<p align="center">
+  <a href="#what-a-client-sees">What a client sees</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#privacy-and-access">Privacy and access</a> ·
+  <a href="#roadmap">Roadmap</a>
+</p>
+
+Dayline gives each client project one calm page. It shows which day the project is on, what changed last, what comes next and what was agreed. It is made for freelancers and small agencies, and you run it on your own Cloudflare account.
+
+> [!IMPORTANT]
+> **Dayline is in the design stage.** This repository does not contain a working app yet. The pictures below are from the clickable design and use made-up data. This page describes the first version as it is planned, and the [roadmap](#roadmap) shows what is finished.
+
+## What a client sees
+
+<p align="center">
+  <img src="docs/images/project-page.png" width="100%" alt="Design of a project page called Online shop relaunch, on day 14 of 21. A line of 21 days has today lit as a sun. Below it are the newest update with two comments, and a list of key dates.">
+</p>
+
+The **line of days** is the center of the page. Past days are filled, future days are open, and today is lit. Commitments and key dates sit on the same line, so a client can see where the project stands before reading a word.
+
+The newest update comes first. Clients can ask a question under it, and the answer stays there instead of getting lost in email.
+
+## What you see
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/projects.png" alt="Design of the projects list. Four project cards each show a small line of days, the latest update and the next date."></td>
+    <td width="50%"><img src="docs/images/write-update.png" alt="Design of the form for writing an update, with a title, a short text and a preview of what the customer sees."></td>
+  </tr>
+  <tr>
+    <td><strong>Every project at a glance.</strong> Each card shows the current day, the latest update and the next date.</td>
+    <td><strong>Write it once.</strong> Publish a short update and your client gets an email with a link to it.</td>
+  </tr>
+</table>
+
+## Features
+
+Planned for the first version:
+
+| Feature | What it does |
+| --- | --- |
+| **Line of days** | Commitments and key dates on one line, with today lit |
+| **Updates** | Short posts, newest first, with drafts and a preview |
+| **Comments** | Clients ask and answer under each update |
+| **Email notices** | Clients hear about new updates, and you hear about new comments |
+| **Scope** | A feature list, with each item marked planned, in progress or done |
+| **Documents and demos** | Links to the files and demos you already keep elsewhere |
+| **Payment link** | Paste a link from any payment provider, and the client gets a button that opens it |
+| **Sign-in by email** | A one-time code, with no password to forget |
+
+Dayline leaves out chat, task boards, time tracking, invoices and card processing. Every feature has to help a client answer one question: *where does my project stand?*
+
+## How it works
+
+```mermaid
+flowchart LR
+  people(["You and your clients"]) --> app
+  subgraph cf["Your Cloudflare account"]
+    app["Dayline<br/>Hono on Workers"] --> db[("D1 database")]
+  end
+  app --> mail["Resend"]
+  mail -. "sign-in codes and notices" .-> people
+```
+
+| Part | Choice | Why |
+| --- | --- | --- |
+| Language | TypeScript | One typed language from database to page |
+| Runtime | [Cloudflare Workers](https://developers.cloudflare.com/workers/) | No server to maintain |
+| Web framework | [Hono](https://hono.dev/) | Small, and built on web standards |
+| Database | [Cloudflare D1](https://developers.cloudflare.com/d1/) | SQL, in the same account as the app |
+| Email | [Resend](https://resend.com/) | Sends to your clients from your own domain |
+
+The design target is to run a small agency within the free plans of these services.
+
+<details>
+<summary><strong>Planned data model</strong></summary>
+
+<br>
+
+A client is a company with one or more people. `project_customers` decides which projects a company can open.
+
+```mermaid
+erDiagram
+  customers ||--o{ users : "has people"
+  customers ||--o{ project_customers : "is given"
+  projects ||--o{ project_customers : "is opened to"
+  projects ||--o{ features : "has scope"
+  projects ||--o{ milestones : "has dates"
+  projects ||--o{ links : "has documents and demos"
+  projects ||--o{ updates : "has"
+  updates ||--o{ comments : "has"
+  users ||--o{ comments : "writes"
+  users ||--o{ login_codes : "signs in with"
+  users ||--o{ sessions : "has"
+```
+
+</details>
+
+## Privacy and access
+
+Client work is confidential, so these are requirements for the first version:
+
+- **Clients see only their own projects.** The server checks access on every request, and automated tests must prove that one client cannot reach another client's project.
+- **Clients can comment, and nothing else.** Only the agency can change a project.
+- **No passwords are stored.** Sign-in codes expire quickly, work once and allow few attempts. The database keeps only hashes of codes and session tokens.
+- **One installation serves one agency.** Your project data stays in your own Cloudflare account. Email goes through your own Resend account.
+
+Documents and demos are links, so they keep the sharing settings of the place where they are stored.
+
+## Roadmap
+
+- [x] Plan the first version
+- [ ] Approve the clickable design
+- [ ] Build sign-in, clients, projects and access rules, with tests
+- [ ] Build the project page: line of days, updates, comments, scope, dates and links
+- [ ] Add email notices and the payment link
+- [ ] Add the landing page and a public sample project
+- [ ] Review security and write the installation guide
+
+**Later:** payment status, formal approvals, file uploads and a project archive.
+
+## Installation
+
+There is nothing to install yet. The installation guide will come with the first working version.
+
+## License
+
+Dayline is open source under the [MIT License](LICENSE).
+
+---
+
+<p align="center">
+  Built by <strong>8tomic labs</strong>, a one-person software agency.<br>
+  The projects, companies and people in the pictures are made up.
+</p>
