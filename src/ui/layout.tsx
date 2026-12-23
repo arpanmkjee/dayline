@@ -54,7 +54,8 @@ export const Page = ({ title, viewer, agencyName, current, notice, children }: P
           </div>
           <form method="post" action="/sign-out" class="top-group">
             <span>
-              {viewer.name}, {viewer.role === 'agency' ? agencyName : viewer.customerName}
+              {viewer.name},{' '}
+              {viewer.role === 'agency' ? agencyName : viewer.companies.join(' and ')}
             </span>
             <button type="submit" class="link-button">
               Sign out

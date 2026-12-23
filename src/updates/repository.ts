@@ -1,0 +1,177 @@
+import type { Viewer } from '../env';
+import { nowInSeconds } from '../lib/time';
+
+export interface Comment {
+  authorRole: Viewer['role'];
+  authorName: string;
+  authorCompany: string;
+  body: string;
+}
+
+export interface Update {
+  id: string;
+  title: string;
+  body: string;
+  /** The day it was published, or null for a draft. */
+  publishedOn: string | null;
+  comments: Comment[];
+}
+
+export type UpdateInput = Pick<Update, 'title' | 'body'>;
+
+interface UpdateRow {
+  id: string;
+  title: string;
+  body: string;
+  published_on: string | null;
+}
+
+interface CommentRow {
+  update_id: string;
+  author_role: Viewer['role'];
+  author_name: string;
+  author_company: string;
+  body: string;
+}
+
+const COLUMNS = 'id, title, body, published_on';
+
+const toUpdate = (row: UpdateRow): Update => ({
+  id: row.id,
+  title: row.title,
+  body: row.body,
+  publishedOn: row.published_on,
+  comments: [],
+});
+
+/**
+ * Drafts first, then the newest update first. Only the agency gets drafts.
+ * The caller must have checked that the viewer can see the project.
+ */
+export async function listUpdates(
+  db: D1Database,
+  viewer: Viewer,
+  projectId: string,
+): Promise<Update[]> {
+  const drafts = viewer.role === 'agency' ? '' : 'AND published_at IS NOT NULL';
+  const [updates, comments] = (await db.batch([
+    db
+      .prepare(
+        `SELECT ${COLUMNS} FROM updates WHERE project_id = ? ${drafts}
+         ORDER BY published_at IS NOT NULL, published_at DESC, created_at DESC, rowid DESC`,
+      )
+      .bind(projectId),
+    db
+      .prepare(
+        `SELECT update_id, author_role, author_name, author_company, comments.body
+         FROM comments JOIN updates ON updates.id = comments.update_id
+         WHERE updates.project_id = ? ${drafts}
+         ORDER BY comments.created_at, comments.rowid`,
+      )
+      .bind(projectId),
+  ])) as [D1Result<UpdateRow>, D1Result<CommentRow>];
+  const byId = new Map(updates.results.map((row) => [row.id, toUpdate(row)]));
+  for (const row of comments.results) {
+    byId.get(row.update_id)?.comments.push({
+      authorRole: row.author_role,
+      authorName: row.author_name,
+      authorCompany: row.author_company,
+      body: row.body,
+    });
+  }
+  return [...byId.values()];
+}
+
+/** For the agency: a draft or a published update, without its comments. */
+export async function findUpdate(
+  db: D1Database,
+  projectId: string,
+  id: string,
+): Promise<Update | null> {
+  const row = await db
+    .prepare(`SELECT ${COLUMNS} FROM updates WHERE id = ? AND project_id = ?`)
+    .bind(id, projectId)
+    .first<UpdateRow>();
+  return row && toUpdate(row);
+}
+
+/** Without a day, the update stays a draft. */
+export async function createUpdate(
+  db: D1Database,
+  projectId: string,
+  input: UpdateInput,
+  publishedOn: string | null,
+): Promise<string> {
+  const id = crypto.randomUUID();
+  const now = nowInSeconds();
+  await db
+    .prepare(
+      `INSERT INTO updates (id, project_id, title, body, created_at, published_at, published_on)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .bind(id, projectId, input.title, input.body, now, publishedOn && now, publishedOn)
+    .run();
+  return id;
+}
+
+/** Changes the words. With a day, it also publishes a draft. A published update keeps its day. */
+export async function saveUpdate(
+  db: D1Database,
+  projectId: string,
+  id: string,
+  input: UpdateInput,
+  publishedOn: string | null,
+): Promise<boolean> {
+  const saved = await db
+    .prepare(
+      `UPDATE updates SET title = ?, body = ?,
+         published_at = COALESCE(published_at, ?), published_on = COALESCE(published_on, ?)
+       WHERE id = ? AND project_id = ? RETURNING id`,
+    )
+    .bind(input.title, input.body, publishedOn && nowInSeconds(), publishedOn, id, projectId)
+    .first();
+  return saved !== null;
+}
+
+export async function deleteUpdate(
+  db: D1Database,
+  projectId: string,
+  id: string,
+): Promise<boolean> {
+  const deleted = await db
+    .prepare('DELETE FROM updates WHERE id = ? AND project_id = ? RETURNING id')
+    .bind(id, projectId)
+    .first();
+  return deleted !== null;
+}
+
+/** Returns false when the project has no such published update. Drafts have no comments. */
+export async function addComment(
+  db: D1Database,
+  projectId: string,
+  updateId: string,
+  comment: Comment,
+): Promise<boolean> {
+  const added = await db
+    .prepare(
+      `INSERT INTO comments
+         (id, update_id, author_role, author_name, author_company, body, created_at, customer_id)
+       SELECT ?1, updates.id, ?2, ?3, ?4, ?5, ?6,
+              CASE ?2 WHEN 'customer' THEN projects.customer_id END
+       FROM updates JOIN projects ON projects.id = updates.project_id
+       WHERE updates.id = ?7 AND projects.id = ?8 AND published_at IS NOT NULL
+       RETURNING id`,
+    )
+    .bind(
+      crypto.randomUUID(),
+      comment.authorRole,
+      comment.authorName,
+      comment.authorCompany,
+      comment.body,
+      nowInSeconds(),
+      updateId,
+      projectId,
+    )
+    .first();
+  return added !== null;
+}

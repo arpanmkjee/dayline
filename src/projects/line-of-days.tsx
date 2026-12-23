@@ -1,3 +1,5 @@
+import type { Milestone } from '../plan/repository';
+import type { Update } from '../updates/repository';
 import { dateOfDay, dayOfDate, formatDate } from './days';
 
 interface LineProps {
@@ -24,26 +26,113 @@ export const MiniLine = (props: LineProps) => (
   </div>
 );
 
-export const LineOfDays = (props: LineProps) => (
-  // Long projects scroll sideways, so the keyboard needs to reach the line.
-  <section class="line" aria-label="Line of days" tabindex={0}>
-    <ol>
-      {days(props).map(({ day, state }) => {
-        const date = formatDate(dateOfDay(props.startDate, day));
-        const isEnd = day === 1 || day === props.dayCount;
-        return (
-          <li
-            class={`line-day line-${state}`}
-            title={date}
-            aria-current={state === 'today' ? 'date' : undefined}
-          >
-            <span class="line-number">{state === 'today' ? 'Today' : day}</span>
-            <span class="line-dot" aria-hidden="true" />
-            <span class={isEnd || state === 'today' ? 'line-date' : 'visually-hidden'}>{date}</span>
-          </li>
-        );
-      })}
-    </ol>
-    <script type="module" src="/line.js" />
-  </section>
-);
+const MAX_ROWS = 3;
+
+/**
+ * Puts the name of each marked day in the first row where it has space, so that
+ * names of close days do not cover each other. A label is about 2.4 days wide.
+ * The first and the last day grow inwards. Days that fit in no row get no name
+ * on the line, but their name still shows when the day is picked.
+ */
+export function placeMarks(markedDays: number[], dayCount: number): Map<number, number> {
+  const rowEnds: number[] = [];
+  const rows = new Map<number, number>();
+  for (const day of markedDays) {
+    const start = day === 1 ? 1 : day === dayCount ? day - 2.4 : day - 1.2;
+    const end = day === 1 ? 3.4 : day === dayCount ? day : day + 1.2;
+    let row = rowEnds.findIndex((rowEnd) => rowEnd <= start);
+    if (row === -1) row = rowEnds.length;
+    if (row >= MAX_ROWS) continue;
+    rowEnds[row] = end;
+    rows.set(day, row);
+  }
+  return rows;
+}
+
+interface FullLineProps extends LineProps {
+  milestones: Milestone[];
+  updates: Update[];
+  /** The day that the person picked, if any. */
+  picked: number | null;
+}
+
+export const LineOfDays = (props: FullLineProps) => {
+  const { startDate, dayCount, today, milestones, updates } = props;
+  const names = new Map<number, string[]>();
+  for (const { date, title } of milestones) {
+    const day = dayOfDate(startDate, date);
+    if (day >= 1 && day <= dayCount) names.set(day, [...(names.get(day) ?? []), title]);
+  }
+  const rows = placeMarks(
+    [...names.keys()].sort((a, b) => a - b),
+    dayCount,
+  );
+  const describe = (day: number) => {
+    const date = dateOfDay(startDate, day);
+    const updateNames = updates
+      .filter((update) => update.publishedOn === date)
+      .toReversed()
+      .map(({ title }) => `Update: ${title}`);
+    const events = [...(names.get(day) ?? []), ...updateNames];
+    return {
+      date: formatDate(date),
+      updateNames,
+      title: `${date === today ? 'Today' : `Day ${day}`}, ${formatDate(date)}.`,
+      text: events.length > 0 ? `${events.join('. ')}.` : 'Nothing is listed for this day.',
+    };
+  };
+  const current = Math.min(Math.max(dayOfDate(startDate, today), 1), dayCount);
+  const picked = props.picked ?? current;
+  const detail = describe(picked);
+
+  return (
+    <section class="line-panel" id="line" aria-label="Line of days">
+      <div class="line">
+        <ol class={`line-rows-${Math.max(0, ...[...rows.values()].map((row) => row + 1))}`}>
+          {days(props).map(({ day, state }) => {
+            const { title, text, date, updateNames } = describe(day);
+            const row = rows.get(day);
+            const edge = day === 1 ? 'first' : day === dayCount ? 'last' : 'middle';
+            const dateNames = names.get(day)?.join(', ');
+            // Screen readers hear one text, such as "Day 7 Tue, Jan 12 First demo"
+            return (
+              <li class={`line-day line-${state}`}>
+                <a
+                  href={`?day=${day}#line`}
+                  aria-current={day === picked ? 'true' : undefined}
+                  data-title={title}
+                  data-text={text}
+                >
+                  <span class="line-number">
+                    {state !== 'today' && <span class="visually-hidden">Day </span>}
+                    {state === 'today' ? 'Today' : day}
+                  </span>
+                  <span class="visually-hidden">{date}</span>
+                  <span class="line-dot" />
+                  {dateNames && (
+                    <span
+                      class={
+                        row === undefined
+                          ? 'visually-hidden'
+                          : `line-mark line-mark-${edge} line-mark-row-${row}`
+                      }
+                    >
+                      {dateNames}
+                    </span>
+                  )}
+                  {updateNames.length > 0 && (
+                    <span class="visually-hidden">{updateNames.join('. ')}</span>
+                  )}
+                </a>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+      <p class="line-detail" aria-live="polite">
+        <strong>{detail.title}</strong> <span>{detail.text}</span>
+      </p>
+      <script type="module" src="/line.js" />
+    </section>
+  );
+};

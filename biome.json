@@ -16,5 +16,12 @@
   },
   "files": {
     "includes": ["**", "!**/*.md"]
+  },
+  "linter": {
+    "rules": {
+      "style": {
+        "noDescendingSpecificity": "off"
+      }
+    }
   }
 }

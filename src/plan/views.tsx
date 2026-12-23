@@ -1,0 +1,218 @@
+import type { Child } from 'hono/jsx';
+import { dayOfDate, formatDate } from '../projects/days';
+import type { FailedForm } from '../projects/failed-form';
+import { Field } from '../ui/field';
+import { FEATURE_STATUSES, LINK_KINDS, MILESTONE_KINDS, type Plan } from './repository';
+
+interface PlanProps {
+  projectPath: string;
+  plan: Plan;
+  today: string;
+  isAgency: boolean;
+  failed?: FailedForm;
+}
+
+const Options = ({ of, selected }: { of: Record<string, string>; selected?: string }) => (
+  <>
+    {Object.entries(of).map(([value, label]) => (
+      <option value={value} selected={value === selected}>
+        {label}
+      </option>
+    ))}
+  </>
+);
+
+interface AddFormProps {
+  action: string;
+  label: string;
+  open: boolean;
+  children: Child;
+}
+
+const AddForm = ({ action, label, open, children }: AddFormProps) => (
+  <details open={open}>
+    <summary>{label}</summary>
+    <form method="post" action={action} class="stack">
+      {children}
+      <button type="submit" class="button button-light">
+        {label}
+      </button>
+    </form>
+  </details>
+);
+
+const RemoveForm = ({ action, title }: { action: string; title: string }) => (
+  <details>
+    <summary aria-label={`Remove ${title}`}>Remove</summary>
+    <form method="post" action={action}>
+      <button type="submit" class="button button-danger">
+        Yes, remove {title}
+      </button>
+    </form>
+  </details>
+);
+
+function describeDistance(date: string, today: string): string {
+  const days = dayOfDate(today, date) - 1;
+  if (days < 0) return 'Done';
+  if (days === 0) return 'Today';
+  return days === 1 ? 'in 1 day' : `in ${days} days`;
+}
+
+export const KeyDates = ({ projectPath, plan, today, isAgency, failed }: PlanProps) => {
+  const own = failed?.form === 'milestone' ? failed : undefined;
+  return (
+    <section class="card card-tint" aria-labelledby="dates">
+      <h2 id="dates">Key dates</h2>
+      {plan.milestones.length === 0 && <p class="empty">There are no dates yet.</p>}
+      <ul class="rows">
+        {plan.milestones.map(({ id, title, kind, date }) => (
+          <li>
+            <div class="row">
+              <span>
+                {title}
+                <small>{MILESTONE_KINDS[kind]}</small>
+              </span>
+              <strong class="row-end">
+                {formatDate(date)}
+                <small>{describeDistance(date, today)}</small>
+              </strong>
+            </div>
+            {isAgency && <RemoveForm action={`${projectPath}/dates/${id}/remove`} title={title} />}
+          </li>
+        ))}
+      </ul>
+      {isAgency && (
+        <AddForm action={`${projectPath}/dates`} label="Add a date" open={own !== undefined}>
+          <Field
+            label="Name of the date"
+            name="title"
+            value={own?.values.title}
+            error={own?.errors.title}
+            maxlength={90}
+            required
+          />
+          <Field
+            label="Date"
+            name="date"
+            type="date"
+            value={own?.values.date}
+            error={own?.errors.date}
+            required
+          />
+          <Field label="Kind" name="kind" error={own?.errors.kind}>
+            <Options of={MILESTONE_KINDS} selected={own?.values.kind} />
+          </Field>
+        </AddForm>
+      )}
+    </section>
+  );
+};
+
+export const Features = ({ projectPath, plan, isAgency, failed }: PlanProps) => {
+  const own = failed?.form === 'feature' ? failed : undefined;
+  const list = (
+    <ul class="rows">
+      {plan.features.map(({ id, title, status }) => (
+        <li class="row">
+          <span>{title}</span>
+          {isAgency ? (
+            <select
+              name={`status-${id}`}
+              aria-label={`Status of ${title}`}
+              class={`status status-${status}`}
+            >
+              <Options of={FEATURE_STATUSES} selected={status} />
+              <option value="remove">Remove</option>
+            </select>
+          ) : (
+            <span class={`pill status-${status}`}>{FEATURE_STATUSES[status]}</span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <section class="card" aria-labelledby="features">
+      <h2 id="features">Features</h2>
+      {plan.features.length === 0 && <p class="empty">There are no features yet.</p>}
+      {isAgency && plan.features.length > 0 ? (
+        <form method="post" action={`${projectPath}/features/status`} class="stack">
+          {list}
+          <button type="submit" class="button button-light">
+            Save features
+          </button>
+        </form>
+      ) : (
+        list
+      )}
+      {isAgency && (
+        <AddForm action={`${projectPath}/features`} label="Add a feature" open={own !== undefined}>
+          <Field
+            label="Feature"
+            name="title"
+            value={own?.values.title}
+            error={own?.errors.title}
+            maxlength={90}
+            required
+          />
+        </AddForm>
+      )}
+    </section>
+  );
+};
+
+export const Links = ({ projectPath, plan, isAgency, failed }: PlanProps) => {
+  const own = failed?.form === 'link' ? failed : undefined;
+  const group = (kind: keyof typeof LINK_KINDS, heading: string, empty: string) => {
+    const links = plan.links.filter((link) => link.kind === kind);
+    return (
+      <>
+        <h2>{heading}</h2>
+        {links.length === 0 && <p class="empty">{empty}</p>}
+        <ul class="rows">
+          {links.map(({ id, title, url }) => (
+            <li>
+              <a href={url} class="row outside-link" rel="noreferrer">
+                {title}
+                <span aria-hidden="true">↗</span>
+              </a>
+              {isAgency && (
+                <RemoveForm action={`${projectPath}/links/${id}/remove`} title={title} />
+              )}
+            </li>
+          ))}
+        </ul>
+      </>
+    );
+  };
+  return (
+    <section class="card" aria-label="Demos and documents">
+      {group('demo', 'Demos', 'There are no demos yet.')}
+      {group('document', 'Documents', 'There are no documents yet.')}
+      {isAgency && (
+        <AddForm action={`${projectPath}/links`} label="Add a link" open={own !== undefined}>
+          <Field label="Kind" name="kind" error={own?.errors.kind}>
+            <Options of={LINK_KINDS} selected={own?.values.kind} />
+          </Field>
+          <Field
+            label="Name of the link"
+            name="title"
+            value={own?.values.title}
+            error={own?.errors.title}
+            maxlength={90}
+            required
+          />
+          <Field
+            label="Link, starting with https://"
+            name="url"
+            type="url"
+            value={own?.values.url}
+            error={own?.errors.url}
+            required
+          />
+        </AddForm>
+      )}
+    </section>
+  );
+};

@@ -1,3 +1,5 @@
+import type { Project } from './projects/repository';
+
 export interface Bindings {
   DB: D1Database;
   AGENCY_NAME: string;
@@ -18,12 +20,16 @@ interface Person {
   name: string;
 }
 
-/** The signed-in person. Customers always carry the company that limits what they see. */
+/** The signed-in person. A customer is a member of one company or more. */
 export type Viewer =
-  | (Person & { role: 'agency' })
-  | (Person & { role: 'customer'; customerId: string; customerName: string });
+  (Person & { role: 'agency' }) | (Person & { role: 'customer'; companies: string[] });
 
 export interface AppEnv {
   Bindings: Bindings;
-  Variables: { viewer: Viewer };
+  Variables: {
+    /** Set by `requireViewer`. */
+    viewer: Viewer;
+    /** Set by `withProject`, only when the viewer can see the project. */
+    project: Project;
+  };
 }

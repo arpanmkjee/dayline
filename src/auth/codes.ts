@@ -19,8 +19,8 @@ const hashCode = (env: Bindings, browserHash: string, code: string) =>
 async function ensureOwner(env: Bindings, email: string): Promise<void> {
   if (!isOwner(env, email)) return;
   await env.DB.prepare(
-    `INSERT INTO users (id, role, customer_id, name, email, created_at)
-     VALUES (?, 'agency', NULL, ?, ?, ?) ON CONFLICT (email) DO NOTHING`,
+    `INSERT INTO users (id, role, name, email, created_at)
+     VALUES (?, 'agency', ?, ?, ?) ON CONFLICT (email) DO NOTHING`,
   )
     .bind(crypto.randomUUID(), env.OWNER_NAME, email, nowInSeconds())
     .run();

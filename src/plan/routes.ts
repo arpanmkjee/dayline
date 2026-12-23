@@ -1,0 +1,65 @@
+import { type Context, Hono } from 'hono';
+import type { AppEnv } from '../env';
+import { readFields, readForm } from '../lib/form';
+import { ID, idParam } from '../lib/id';
+import { withProject } from '../projects/middleware';
+import { showProject } from '../projects/page';
+import type { NoticeKey } from '../ui/notices';
+import { parseFeature, parseFeatureChanges, parseLink, parseMilestone } from './form';
+import { addFeature, addLink, addMilestone, changeFeatures, removeFrom } from './repository';
+
+const PROJECT = `/projects/${ID}` as const;
+
+/** Changes to the scope, the dates and the links, for the agency only. */
+export const planRoutes = new Hono<AppEnv>();
+
+const back = (c: Context<AppEnv>, notice: NoticeKey) =>
+  c.redirect(`/projects/${c.var.project.id}?notice=${notice}`, 303);
+
+planRoutes.post(`${PROJECT}/features`, withProject, async (c) => {
+  const values = await readFields(c, ['title']);
+  const parsed = parseFeature(values);
+  if (!parsed.ok) {
+    return showProject(c, { form: 'feature', values, errors: parsed.errors });
+  }
+  await addFeature(c.env.DB, c.var.project.id, parsed.value);
+  return back(c, 'feature-added');
+});
+
+planRoutes.post(`${PROJECT}/features/status`, withProject, async (c) => {
+  const changes = parseFeatureChanges(await readForm(c));
+  await changeFeatures(c.env.DB, c.var.project.id, changes);
+  return back(c, 'features-saved');
+});
+
+planRoutes.post(`${PROJECT}/dates`, withProject, async (c) => {
+  const values = await readFields(c, ['title', 'kind', 'date']);
+  const parsed = parseMilestone(values);
+  if (!parsed.ok) {
+    return showProject(c, { form: 'milestone', values, errors: parsed.errors });
+  }
+  await addMilestone(c.env.DB, c.var.project.id, parsed.value);
+  return back(c, 'date-added');
+});
+
+planRoutes.post(`${PROJECT}/dates/${idParam('dateId')}/remove`, withProject, async (c) => {
+  const id = c.req.param('dateId');
+  const removed = await removeFrom(c.env.DB, 'milestones', c.var.project.id, id);
+  return removed ? back(c, 'date-removed') : c.notFound();
+});
+
+planRoutes.post(`${PROJECT}/links`, withProject, async (c) => {
+  const values = await readFields(c, ['title', 'kind', 'url']);
+  const parsed = parseLink(values);
+  if (!parsed.ok) {
+    return showProject(c, { form: 'link', values, errors: parsed.errors });
+  }
+  await addLink(c.env.DB, c.var.project.id, parsed.value);
+  return back(c, 'link-added');
+});
+
+planRoutes.post(`${PROJECT}/links/${idParam('linkId')}/remove`, withProject, async (c) => {
+  const id = c.req.param('linkId');
+  const removed = await removeFrom(c.env.DB, 'links', c.var.project.id, id);
+  return removed ? back(c, 'link-removed') : c.notFound();
+});

@@ -2,10 +2,20 @@
 export const NOTICES = {
   'project-added': 'Project added.',
   'project-saved': 'Project saved.',
-  'customer-added': 'Customer added. Now select the projects they can see.',
-  'access-saved': 'Project access saved.',
+  'update-published': 'Update published.',
+  'update-saved': 'Update saved.',
+  'update-deleted': 'Update deleted.',
+  'draft-saved': 'Draft saved. Only you can see it.',
+  'feature-added': 'Feature added.',
+  'features-saved': 'Features saved.',
+  'date-added': 'Date added.',
+  'date-removed': 'Date removed.',
+  'link-added': 'Link added.',
+  'link-removed': 'Link removed.',
+  'customer-added': 'Customer added. Now you can choose them for a project.',
   'person-added': 'Person added. They can sign in now.',
-  'person-removed': 'Person removed. They can no longer sign in.',
+  'member-added': 'This person already had access, so they are now a member of this company too.',
+  'person-removed': 'Person removed. They can no longer see the projects of this company.',
 } as const;
 
 export type NoticeKey = keyof typeof NOTICES;
