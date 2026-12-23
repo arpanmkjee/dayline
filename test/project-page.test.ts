@@ -259,6 +259,34 @@ describe('the project page', () => {
       expect(page).not.toContain('Save payment link');
     });
 
+    it('shows the customer the status that the agency sets, and no button when paid', async () => {
+      await owner.post(`${path}/payment`, { label: 'Second half', url: PAY });
+      expect(await html(lina)).toContain('Not paid yet');
+      await owner.post(`${path}/payment/status`, { status: 'paid' });
+      const page = await html(lina);
+      expect(page).toContain('<span class="pill payment-paid">Paid</span>');
+      expect(page).not.toContain('Open payment page');
+      expect(page).not.toContain('Mark as');
+      await owner.post(`${path}/payment/status`, { status: 'due' });
+      expect(await html(lina)).toContain('Open payment page');
+    });
+
+    it('starts as not paid when the link changes, but not when only the text changes', async () => {
+      await owner.post(`${path}/payment`, { label: 'First half', url: PAY });
+      await owner.post(`${path}/payment/status`, { status: 'paid' });
+      await owner.post(`${path}/payment`, { label: 'First part', url: PAY });
+      expect((await readPlan(env.DB, project)).payment?.status).toBe('paid');
+      await owner.post(`${path}/payment`, { label: 'Second half', url: `${PAY}&part=2` });
+      expect((await readPlan(env.DB, project)).payment?.status).toBe('due');
+    });
+
+    it('has no status without a link, or with a status that does not exist', async () => {
+      expect((await owner.post(`${path}/payment/status`, { status: 'paid' })).status).toBe(404);
+      await owner.post(`${path}/payment`, { label: '', url: PAY });
+      expect((await owner.post(`${path}/payment/status`, { status: 'free' })).status).toBe(404);
+      expect((await readPlan(env.DB, project)).payment?.status).toBe('due');
+    });
+
     it('goes away when both fields are empty', async () => {
       await owner.post(`${path}/payment`, { label: '', url: PAY });
       expect(await html(lina)).toContain('Payment for this project');

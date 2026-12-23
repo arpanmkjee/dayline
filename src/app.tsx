@@ -7,6 +7,7 @@ import { requireAgency, requireViewer } from './auth/middleware';
 import { authRoutes } from './auth/routes';
 import { customerRoutes } from './customers/routes';
 import type { AppEnv } from './env';
+import { fileAdminRoutes, fileRoutes, isUpload } from './files/routes';
 import { landingRoutes } from './landing/routes';
 import { planRoutes } from './plan/routes';
 import { projectAdminRoutes, projectRoutes } from './projects/routes';
@@ -24,6 +25,7 @@ app.use(
       styleSrc: ["'self'"],
       fontSrc: ["'self'"],
       imgSrc: ["'self'"],
+      connectSrc: ["'self'"],
       formAction: ["'self'"],
       baseUri: ["'none'"],
       frameAncestors: ["'none'"],
@@ -39,7 +41,8 @@ app.use(async (c, next) => {
   c.header('Cache-Control', 'private, no-store');
 });
 app.use(csrf());
-app.use(bodyLimit({ maxSize: 64 * 1024 }));
+const formLimit = bodyLimit({ maxSize: 64 * 1024 });
+app.use((c, next) => (isUpload(c.req) ? next() : formLimit(c, next)));
 
 app.notFound((c) =>
   render(
@@ -73,10 +76,12 @@ app.route('/', authRoutes);
 app.use(requireViewer);
 app.route('/', projectRoutes);
 app.route('/', commentRoutes);
+app.route('/', fileRoutes);
 
 // 3. The agency.
 app.use(requireAgency);
 app.route('/', projectAdminRoutes);
 app.route('/', updateRoutes);
 app.route('/', planRoutes);
+app.route('/', fileAdminRoutes);
 app.route('/', customerRoutes);

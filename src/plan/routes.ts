@@ -5,7 +5,14 @@ import { ID, idParam } from '../lib/id';
 import { withProject } from '../projects/middleware';
 import { showProject } from '../projects/page';
 import type { NoticeKey } from '../ui/notices';
-import { parseFeature, parseFeatureChanges, parseLink, parseMilestone, parsePayment } from './form';
+import {
+  parseFeature,
+  parseFeatureChanges,
+  parseLink,
+  parseMilestone,
+  parsePayment,
+  parsePaymentStatus,
+} from './form';
 import {
   addFeature,
   addLink,
@@ -13,6 +20,7 @@ import {
   changeFeatures,
   removeFrom,
   setPayment,
+  setPaymentStatus,
 } from './repository';
 
 const PROJECT = `/projects/${ID}` as const;
@@ -77,4 +85,10 @@ planRoutes.post(`${PROJECT}/payment`, withProject, async (c) => {
   if (!parsed.ok) return showProject(c, { form: 'payment', values, errors: parsed.errors });
   await setPayment(c.env.DB, c.var.project.id, parsed.value);
   return back(c, parsed.value ? 'payment-saved' : 'payment-removed');
+});
+
+planRoutes.post(`${PROJECT}/payment/status`, withProject, async (c) => {
+  const status = parsePaymentStatus((await readFields(c, ['status'])).status);
+  if (!status || !(await setPaymentStatus(c.env.DB, c.var.project.id, status))) return c.notFound();
+  return back(c, `payment-${status}`);
 });

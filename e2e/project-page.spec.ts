@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import {
   addCustomer,
@@ -142,6 +143,12 @@ test('the agency adds and removes a payment link', async ({ page, browser }) => 
     'https://pay.example/first',
   );
 
+  await page.getByRole('button', { name: 'Mark as paid' }).click();
+  await expect(page.getByRole('status')).toHaveText('Marked as paid.');
+  await visitor.reload();
+  await expect(visitor.getByRole('region', { name: 'Payment' })).toContainText('Paid');
+  await expect(visitor.getByRole('link', { name: 'Open payment page' })).toHaveCount(0);
+
   await page.getByText('Change the payment link').click();
   await page.getByLabel('What is this payment for?').fill('');
   await page.getByLabel('Payment link', { exact: true }).fill('');
@@ -149,4 +156,46 @@ test('the agency adds and removes a payment link', async ({ page, browser }) => 
   await expect(page.getByRole('status')).toHaveText('Payment link removed.');
   await visitor.reload();
   await expect(visitor.getByRole('link', { name: 'Open payment page' })).toHaveCount(0);
+});
+
+test('the agency uploads files, and the customer opens and downloads them', async ({
+  page,
+  browser,
+}) => {
+  const customer = await addCustomer(page);
+  const project = await addProject(page, { start: daysFromToday(0), company: customer.company });
+  const upload = async (name: string, buffer: Buffer) => {
+    await page.getByText('Upload a file').click();
+    await page.getByLabel('File, up to 20 MB').setInputFiles({ name, mimeType: '', buffer });
+    await page.getByRole('button', { name: 'Upload file' }).click();
+  };
+  await upload('Too large.zip', Buffer.alloc(20 * 1024 * 1024 + 1));
+  await expect(page.getByText('This file is too large. The limit is 20 MB.')).toBeVisible();
+  await page.reload();
+  const large = Buffer.alloc(20 * 1024 * 1024, 'dayline');
+  await upload('Photos für Lina.zip', large);
+  await expect(page.getByRole('status')).toHaveText('File uploaded.');
+  await upload('Offer.pdf', Buffer.from('%PDF-1.4'));
+  await expect(page.getByText('Offer.pdf', { exact: true })).toBeVisible();
+
+  const visitor = await newVisitor(browser);
+  await signIn(visitor, customer.email);
+  await visitor.goto(project.path);
+  await expect(visitor.getByText('Upload a file')).toHaveCount(0);
+  const [download] = await Promise.all([
+    visitor.waitForEvent('download'),
+    visitor.getByRole('link', { name: 'Download Photos für Lina.zip' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe('Photos für Lina.zip');
+  expect(large.equals(await readFile(await download.path()))).toBe(true);
+
+  const link = visitor.getByRole('link', { name: 'Offer.pdf (opens in a new tab)' });
+  const preview = await visitor.request.get((await link.getAttribute('href')) ?? '');
+  expect(preview.headers()['content-type']).toBe('application/pdf');
+
+  await page.getByLabel('Remove Offer.pdf').click();
+  await page.getByRole('button', { name: 'Yes, remove Offer.pdf' }).click();
+  await expect(page.getByRole('status')).toHaveText('File removed.');
+  await visitor.reload();
+  await expect(visitor.getByText('Offer.pdf')).toHaveCount(0);
 });

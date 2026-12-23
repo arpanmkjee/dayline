@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { app } from '../src/app';
+import { setPayment } from '../src/plan/repository';
 import {
   addCustomer,
   addProject,
@@ -42,7 +43,12 @@ const ROUTES: Record<string, 'everyone' | 'signed in' | 'agency'> = {
   'POST /projects/:id/features/status': 'agency',
   'POST /projects/:id/dates': 'agency',
   'POST /projects/:id/dates/:dateId/remove': 'agency',
+  'GET /projects/:id/files/:fileId': 'signed in',
+  'GET /projects/:id/files/:fileId/view': 'signed in',
+  'POST /projects/:id/files': 'agency',
+  'POST /projects/:id/files/:fileId/remove': 'agency',
   'POST /projects/:id/payment': 'agency',
+  'POST /projects/:id/payment/status': 'agency',
   'POST /projects/:id/links': 'agency',
   'POST /projects/:id/links/:linkId/remove': 'agency',
   'GET /customers': 'agency',
@@ -61,12 +67,13 @@ const TABLES = [
   'features',
   'milestones',
   'links',
+  'files',
 ];
 
 /** Routes with an item of a project, such as an update, in the address. */
 const ITEM_ROUTES = Object.keys(ROUTES).filter(
   (route) =>
-    /:(updateId|dateId|linkId)/.test(route) &&
+    /:(updateId|dateId|linkId|fileId)/.test(route) &&
     // This one only leads to the project page, and shows nothing of the update.
     route !== 'GET /projects/:id/updates/:updateId',
 );
@@ -90,6 +97,7 @@ describe('access rules', () => {
     shop = await addProject('Online shop relaunch', fern);
     booking = await addProject('Appointment booking', harbor);
     own = await fillProject(shop);
+    await setPayment(env.DB, shop, { label: '', url: 'https://pay.example/' });
     others = await fillProject(booking);
     lina = await signInPerson('lina@fernfold.example');
   });
@@ -107,9 +115,12 @@ describe('access rules', () => {
       .replace(':updateId', items.updateId)
       .replace(':dateId', items.dateId)
       .replace(':linkId', items.linkId)
+      .replace(':fileId', items.fileId)
       .replace(':id', pattern.startsWith('/customers') ? fern : project);
     if (method === 'GET') return browser.get(path);
+    if (route === 'POST /projects/:id/files') return browser.upload(path, 'Changed.pdf', 'Changed');
     return browser.post(path, [
+      ['status', 'paid'],
       ['name', 'Changed'],
       ['summary', 'Changed'],
       ['start', '2027-01-01'],

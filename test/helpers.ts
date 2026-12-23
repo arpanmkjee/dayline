@@ -4,6 +4,7 @@ import { app } from '../src/app';
 import { createSession } from '../src/auth/sessions';
 import { createCustomer } from '../src/customers/repository';
 import type { Bindings } from '../src/env';
+import { addFile } from '../src/files/repository';
 import { addFeature, addLink, addMilestone, readPlan } from '../src/plan/repository';
 import { createProject } from '../src/projects/repository';
 import { createUpdate } from '../src/updates/repository';
@@ -37,6 +38,22 @@ export class Browser {
 
   get(path: string) {
     return this.request(path);
+  }
+
+  /** Sends a file like the upload script does. */
+  upload(path: string, name: string, contents: string, headers: Record<string, string> = {}) {
+    const body = new TextEncoder().encode(contents);
+    return this.request(path, {
+      method: 'POST',
+      headers: {
+        Origin: ORIGIN,
+        'Content-Type': 'application/octet-stream',
+        'Content-Length': String(body.byteLength),
+        'X-File-Name': encodeURIComponent(name),
+        ...headers,
+      },
+      body,
+    });
   }
 
   post(path: string, fields: Record<string, string> | [string, string][] = {}) {
@@ -108,6 +125,8 @@ export const addProject = (name: string, customerId: string | null = null) =>
 export const count = async (table: string) =>
   (await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first<{ n: number }>())?.n;
 
+const streamOf = (text: string) => new Response(text).body as ReadableStream;
+
 /** Adds one of everything to a project, and returns the ids. */
 export async function fillProject(projectId: string) {
   await addFeature(env.DB, projectId, { title: 'Checkout', status: 'planned' });
@@ -121,7 +140,8 @@ export async function fillProject(projectId: string) {
     kind: 'demo',
     url: 'https://example.com/',
   });
-  const { features, milestones, links } = await readPlan(env.DB, projectId);
+  await addFile(env, projectId, { name: 'Scope.pdf', size: 4 }, streamOf('%PDF'));
+  const { features, milestones, links, files } = await readPlan(env.DB, projectId);
   return {
     updateId: await createUpdate(
       env.DB,
@@ -132,6 +152,7 @@ export async function fillProject(projectId: string) {
     featureId: features[0]?.id as string,
     dateId: milestones[0]?.id as string,
     linkId: links[0]?.id as string,
+    fileId: files[0]?.id as string,
   };
 }
 

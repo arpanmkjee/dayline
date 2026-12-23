@@ -14,7 +14,11 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     trace: 'retain-on-failure',
     // Lets a computer with its own copy of Chromium use that one.
-    launchOptions: { executablePath: process.env.CHROMIUM_PATH },
+    // Without a language, Chromium on Linux drops file names with letters such as "ü".
+    launchOptions: {
+      executablePath: process.env.CHROMIUM_PATH,
+      env: { ...process.env, LC_ALL: 'C.UTF-8' } as Record<string, string>,
+    },
   },
   webServer: {
     command: 'sh e2e/server.sh',

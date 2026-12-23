@@ -1,3 +1,4 @@
+import type { StoredFile } from '../files/repository';
 import { nowInSeconds } from '../lib/time';
 
 export const FEATURE_STATUSES = {
@@ -8,6 +9,9 @@ export const FEATURE_STATUSES = {
 export const MILESTONE_KINDS = { commitment: 'Commitment', key_date: 'Key date' } as const;
 export const LINK_KINDS = { document: 'Document', demo: 'Demo' } as const;
 
+export const PAYMENT_STATUSES = { due: 'Not paid yet', paid: 'Paid' } as const;
+
+export type PaymentStatus = keyof typeof PAYMENT_STATUSES;
 export type FeatureStatus = keyof typeof FEATURE_STATUSES;
 
 export interface Feature {
@@ -34,19 +38,22 @@ export interface Payment {
   /** What the payment is for. It can be empty. */
   label: string;
   url: string;
+  /** The agency sets it by hand. */
+  status: PaymentStatus;
 }
 
-/** Everything that was agreed for a project: its scope, its dates and its links. */
+/** Everything that was agreed for a project: its scope, its dates, its links and its files. */
 export interface Plan {
   features: Feature[];
   milestones: Milestone[];
   links: Link[];
   payment: Payment | null;
+  files: StoredFile[];
 }
 
 /** The caller must have checked that the viewer can see the project. */
 export async function readPlan(db: D1Database, projectId: string): Promise<Plan> {
-  const [features, milestones, links, payment] = (await db.batch([
+  const [features, milestones, links, payment, files] = (await db.batch([
     db
       .prepare(
         'SELECT id, title, status FROM features WHERE project_id = ? ORDER BY created_at, rowid',
@@ -64,16 +71,27 @@ export async function readPlan(db: D1Database, projectId: string): Promise<Plan>
       .bind(projectId),
     db
       .prepare(
-        `SELECT payment_label AS label, payment_url AS url FROM projects
+        `SELECT payment_label AS label, payment_url AS url, payment_status AS status
+         FROM projects
          WHERE id = ? AND payment_url IS NOT NULL`,
       )
       .bind(projectId),
-  ])) as [D1Result<Feature>, D1Result<Milestone>, D1Result<Link>, D1Result<Payment>];
+    db
+      .prepare('SELECT id, name, size FROM files WHERE project_id = ? ORDER BY created_at, rowid')
+      .bind(projectId),
+  ])) as [
+    D1Result<Feature>,
+    D1Result<Milestone>,
+    D1Result<Link>,
+    D1Result<Payment>,
+    D1Result<StoredFile>,
+  ];
   return {
     features: features.results,
     milestones: milestones.results,
     links: links.results,
     payment: payment.results[0] ?? null,
+    files: files.results,
   };
 }
 
@@ -129,9 +147,33 @@ export async function removeFrom(
   return removed !== null;
 }
 
-/** Without a payment, the project page shows no button. */
-export const setPayment = (db: D1Database, projectId: string, payment: Payment | null) =>
+/** Without a payment, the page shows no button. A new link is a new payment, so it is not paid. */
+export const setPayment = (
+  db: D1Database,
+  projectId: string,
+  payment: Omit<Payment, 'status'> | null,
+) =>
   db
-    .prepare('UPDATE projects SET payment_label = ?, payment_url = ? WHERE id = ?')
+    .prepare(
+      `UPDATE projects SET payment_label = ?1, payment_url = ?2,
+         payment_status = CASE WHEN payment_url IS ?2 THEN payment_status ELSE 'due' END
+       WHERE id = ?3`,
+    )
     .bind(payment?.label ?? '', payment?.url ?? null, projectId)
     .run();
+
+/** Returns false when the project has no payment. */
+export async function setPaymentStatus(
+  db: D1Database,
+  projectId: string,
+  status: PaymentStatus,
+): Promise<boolean> {
+  const changed = await db
+    .prepare(
+      `UPDATE projects SET payment_status = ?
+       WHERE id = ? AND payment_url IS NOT NULL RETURNING id`,
+    )
+    .bind(status, projectId)
+    .first();
+  return changed !== null;
+}

@@ -14,7 +14,7 @@
 **Dayline is an open source client portal for freelancers and small agencies.** Each client project gets one calm page that shows which day it is on, what changed last and what comes next. You write a short update once, and your client no longer has to ask for it.
 
 > [!IMPORTANT]
-> **Dayline is being built.** Sign-in, customers, projects, access rules, the project page, email notices, the payment link, the landing page and a sample project work, and you can [run them on your computer](#run-it-on-your-computer). The pictures below are from the clickable design. This page describes the complete first version, and the [roadmap](#roadmap) shows what is finished.
+> **Dayline is being built.** Sign-in, customers, projects, access rules, the project page, email notices, payments, files, the landing page and a sample project work, and you can [run them on your computer](#run-it-on-your-computer). The pictures below are from the clickable design. This page describes the complete first version, and the [roadmap](#roadmap) shows what is finished.
 
 ## Why Dayline
 
@@ -62,8 +62,8 @@ The complete first version has these features:
 | **Comments** | Questions and answers stay under the update they belong to |
 | **Email notices** | Your client hears about each update and answer, and you hear about each comment |
 | **Scope** | One agreed feature list, with each item planned, in progress or done |
-| **Documents and demos** | Links to the files and demos you already keep elsewhere |
-| **Payment link** | Paste a link from any payment provider, and your client gets a button |
+| **Documents and demos** | Upload files up to 20 MB, or link to what you already keep elsewhere. PDFs open in the browser |
+| **Payment** | Paste a link from any payment provider, and your client gets a button. You mark it as paid |
 | **Sign-in by email** | A one-time code, with no password to forget |
 
 Dayline leaves out chat, task boards, time tracking, invoices and card processing. A feature belongs here only if it helps a client see where the project stands.
@@ -86,6 +86,7 @@ flowchart LR
 | Runtime | [Cloudflare Workers](https://developers.cloudflare.com/workers/) | No server to maintain |
 | Web framework | [Hono](https://hono.dev/) | Small, and built on web standards |
 | Database | [Cloudflare D1](https://developers.cloudflare.com/d1/) | SQL, in the same account as the app |
+| Files | [Workers KV](https://developers.cloudflare.com/kv/) | 1 GB free, in the same account as the app |
 | Email | [Resend](https://resend.com/) | Sends to your clients from your own domain |
 
 The design target is to run a small agency within the free plans of these services.
@@ -124,7 +125,7 @@ Client work is confidential, so these rules come first:
 - **Nobody can lock a client out.** Limits on sign-in codes count each network on its own, and the database keeps only a hash of the network address.
 - **One installation serves one agency.** Your project data stays in your own Cloudflare account. Email goes through your own Resend account.
 
-Documents and demos are links, so they keep the sharing settings of the place where they are stored.
+Uploaded files are only for people who can see the project. Links to documents and demos keep the sharing settings of the place where they are stored.
 
 Did you find a security problem? Please [report it in private](SECURITY.md).
 
@@ -137,9 +138,10 @@ Did you find a security problem? Please [report it in private](SECURITY.md).
 - [x] Add email notices and the payment link
 - [x] Add the landing page and a public sample project
 - [x] Review security and write the installation guide
+- [x] Add the payment status, file uploads and PDF preview
 - [ ] Install it on a real Cloudflare account and make the first release
 
-**Later:** payment status, formal approvals, file uploads and a project archive.
+**Later:** formal approvals and a project archive.
 
 ## Run it on your computer
 

@@ -2,6 +2,8 @@ import type { Project } from './projects/repository';
 
 export interface Bindings {
   DB: D1Database;
+  /** The contents of uploaded files. */
+  FILES: KVNamespace;
   AGENCY_NAME: string;
   OWNER_NAME: string;
   /** The one person who has agency access. */

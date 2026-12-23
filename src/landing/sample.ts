@@ -50,7 +50,12 @@ export function sampleProject(today: string): Sample {
         { id: 'agreed', title: 'Agreed scope', kind: 'document', url: 'https://example.com/' },
         { id: 'brand', title: 'Brand guide', kind: 'document', url: 'https://example.com/' },
       ],
-      payment: { label: 'Second half of the project', url: 'https://example.com/' },
+      payment: {
+        label: 'Second half of the project',
+        url: 'https://example.com/',
+        status: 'due',
+      },
+      files: [],
     },
     updates: [
       {

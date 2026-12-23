@@ -1,8 +1,15 @@
 import type { Child } from 'hono/jsx';
+import { FileRow, UploadForm } from '../files/views';
 import { dayOfDate, formatDate } from '../projects/days';
 import type { FailedForm } from '../projects/failed-form';
 import { Field } from '../ui/field';
-import { FEATURE_STATUSES, LINK_KINDS, MILESTONE_KINDS, type Plan } from './repository';
+import {
+  FEATURE_STATUSES,
+  LINK_KINDS,
+  MILESTONE_KINDS,
+  PAYMENT_STATUSES,
+  type Plan,
+} from './repository';
 
 interface PlanProps {
   projectPath: string;
@@ -166,10 +173,11 @@ export const Links = ({ projectPath, plan, isAgency, failed }: PlanProps) => {
   const own = failed?.form === 'link' ? failed : undefined;
   const group = (kind: keyof typeof LINK_KINDS, heading: string, empty: string) => {
     const links = plan.links.filter((link) => link.kind === kind);
+    const files = kind === 'document' ? plan.files : [];
     return (
       <>
         <h2>{heading}</h2>
-        {links.length === 0 && <p class="empty">{empty}</p>}
+        {links.length + files.length === 0 && <p class="empty">{empty}</p>}
         <ul class="rows">
           {links.map(({ id, title, url }) => (
             <li>
@@ -182,6 +190,14 @@ export const Links = ({ projectPath, plan, isAgency, failed }: PlanProps) => {
               )}
             </li>
           ))}
+          {files.map((file) => (
+            <li>
+              <FileRow projectPath={projectPath} file={file} />
+              {isAgency && (
+                <RemoveForm action={`${projectPath}/files/${file.id}/remove`} title={file.name} />
+              )}
+            </li>
+          ))}
         </ul>
       </>
     );
@@ -190,6 +206,7 @@ export const Links = ({ projectPath, plan, isAgency, failed }: PlanProps) => {
     <section class="card" aria-label="Demos and documents">
       {group('demo', 'Demos', 'There are no demos yet.')}
       {group('document', 'Documents', 'There are no documents yet.')}
+      {isAgency && <UploadForm projectPath={projectPath} />}
       {isAgency && (
         <AddForm action={`${projectPath}/links`} label="Add a link" open={own !== undefined}>
           <Field label="Kind" name="kind" error={own?.errors.kind}>
@@ -227,11 +244,30 @@ export const Payment = ({ projectPath, plan, isAgency, failed }: PlanProps) => {
       <h2 id="payment">Payment</h2>
       {payment && (
         <>
-          <p>{payment.label || 'Payment for this project'}</p>
-          <a href={payment.url} class="button" rel="noreferrer">
-            Open payment page
-          </a>
-          <p class="small">The payment page is on {new URL(payment.url).host}.</p>
+          <div class="row">
+            <span>{payment.label || 'Payment for this project'}</span>
+            <span class={`pill payment-${payment.status}`}>{PAYMENT_STATUSES[payment.status]}</span>
+          </div>
+          {payment.status === 'due' && (
+            <>
+              <a href={payment.url} class="button" rel="noreferrer">
+                Open payment page
+              </a>
+              <p class="small">The payment page is on {new URL(payment.url).host}.</p>
+            </>
+          )}
+          {isAgency && (
+            <form method="post" action={`${projectPath}/payment/status`}>
+              <button
+                type="submit"
+                name="status"
+                value={payment.status === 'due' ? 'paid' : 'due'}
+                class="button button-light"
+              >
+                {payment.status === 'due' ? 'Mark as paid' : 'Mark as not paid'}
+              </button>
+            </form>
+          )}
         </>
       )}
       {isAgency && (
