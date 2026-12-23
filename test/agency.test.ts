@@ -18,13 +18,13 @@ describe('the agency', () => {
   });
 
   it('adds a project and opens it to the chosen customer', async () => {
-    const customer = await addCustomer('Fern & Fold', 'lina@fernfold.example');
+    const customer = await addCustomer('Fern & Fold', 'lina@fernfold.test');
     const response = await owner.post('/projects', { ...PROJECT, customer });
     const page = await owner.get(response.headers.get('Location') as string);
     const html = await page.text();
     expect(html).toContain('Project added.');
     expect(html).toContain('Online shop relaunch');
-    const lina = await signInPerson('lina@fernfold.example');
+    const lina = await signInPerson('lina@fernfold.test');
     expect(await (await lina.get('/projects')).text()).toContain('Online shop relaunch');
   });
 
@@ -52,7 +52,7 @@ describe('the agency', () => {
   });
 
   it('lists the projects of each customer', async () => {
-    await addProject('Online shop', await addCustomer('Fern & Fold', 'lina@fernfold.example'));
+    await addProject('Online shop', await addCustomer('Fern & Fold', 'lina@fernfold.test'));
     expect(await (await owner.get('/customers')).text()).toContain('>Online shop</a>');
   });
 
@@ -72,21 +72,21 @@ describe('the agency', () => {
     const fields = {
       company: 'Fern & Fold',
       person: 'Lina Haddad',
-      email: 'lina@fernfold.example',
+      email: 'lina@fernfold.test',
     };
     const response = await owner.post('/customers', fields);
     const html = await (await owner.get(response.headers.get('Location') as string)).text();
-    for (const text of ['Fern &amp; Fold', 'Lina Haddad', 'lina@fernfold.example']) {
+    for (const text of ['Fern &amp; Fold', 'Lina Haddad', 'lina@fernfold.test']) {
       expect(html).toContain(text);
     }
   });
 
   it('cannot add its own email address, or a person twice', async () => {
-    const id = await addCustomer('Fern & Fold', 'lina@fernfold.example');
+    const id = await addCustomer('Fern & Fold', 'lina@fernfold.test');
     for (const [path, email, message] of [
       ['/customers', env.OWNER_EMAIL, 'This email address belongs to the agency.'],
       [`/customers/${id}/people`, env.OWNER_EMAIL, 'This email address belongs to the agency.'],
-      [`/customers/${id}/people`, 'LINA@fernfold.example', 'already a member of this company'],
+      [`/customers/${id}/people`, 'LINA@fernfold.test', 'already a member of this company'],
     ] as const) {
       const response = await owner.post(path, { company: 'New', person: 'Someone', email });
       expect(response.status).toBe(422);
@@ -96,11 +96,11 @@ describe('the agency', () => {
   });
 
   it('adds a known person to a second company, and keeps their name', async () => {
-    await addCustomer('Fern & Fold', 'lina@fernfold.example');
-    const id = await addCustomer('Harbor Clinic', 'omar@harborclinic.example');
+    await addCustomer('Fern & Fold', 'lina@fernfold.test');
+    const id = await addCustomer('Harbor Clinic', 'omar@harborclinic.test');
     const response = await owner.post(`/customers/${id}/people`, {
       person: 'Another name',
-      email: 'LINA@fernfold.example',
+      email: 'LINA@fernfold.test',
     });
     expect(response.headers.get('Location')).toBe('/customers?notice=member-added');
     expect([await count('users'), await count('memberships')]).toEqual([3, 3]);
@@ -108,15 +108,15 @@ describe('the agency', () => {
   });
 
   it('adds and removes a second person', async () => {
-    const id = await addCustomer('Fern & Fold', 'lina@fernfold.example');
+    const id = await addCustomer('Fern & Fold', 'lina@fernfold.test');
     await owner.post(`/customers/${id}/people`, {
       person: 'Jonas Weber',
-      email: 'jonas@fernfold.example',
+      email: 'jonas@fernfold.test',
     });
     const jonas = await env.DB.prepare("SELECT id FROM users WHERE name = 'Jonas Weber'").first<{
       id: string;
     }>();
-    const other = await addCustomer('Harbor Clinic', 'omar@harborclinic.example');
+    const other = await addCustomer('Harbor Clinic', 'omar@harborclinic.test');
     const wrongCompany = await owner.post(`/customers/${other}/people/${jonas?.id}/remove`);
     expect(wrongCompany.status).toBe(404);
     await owner.post(`/customers/${id}/people/${jonas?.id}/remove`);

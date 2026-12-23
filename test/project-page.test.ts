@@ -33,11 +33,11 @@ describe('the project page', () => {
   beforeEach(async () => {
     catchEmails();
     vi.useFakeTimers({ toFake: ['Date'], now: Date.parse(`${TODAY}T12:00:00Z`) });
-    const customer = await addCustomer('Fern & Fold', 'lina@fernfold.example');
+    const customer = await addCustomer('Fern & Fold', 'lina@fernfold.test');
     project = await addProject('Online shop relaunch', customer);
     path = `/projects/${project}`;
     owner = await signInOwner();
-    lina = await signInPerson('lina@fernfold.example');
+    lina = await signInPerson('lina@fernfold.test');
   });
 
   describe('updates', () => {

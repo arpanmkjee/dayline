@@ -4,6 +4,7 @@
 
 <p align="center">
   <a href="#why-dayline">Why Dayline</a> ·
+  <a href="#who-it-is-for">Who it is for</a> ·
   <a href="#what-a-client-sees">What a client sees</a> ·
   <a href="#features">Features</a> ·
   <a href="#how-it-works">How it works</a> ·
@@ -27,6 +28,21 @@ A client who cannot see progress has to ask about it. Every answer takes you awa
 | *What did we agree?* | The feature list, the documents and the demos |
 
 Many client portals also handle proposals, contracts and invoices. Dayline is small on purpose: it does one job, and your client has one page to learn.
+
+## Who it is for
+
+**For now, Dayline is single tenant: one installation serves one agency.** That agency has one owner account, and as many customers, people and projects as it needs. Another agency installs its own copy, with its own database.
+
+It is made for freelancers and small agencies. As a rough guide, think of up to about 20 active projects at the same time. This number is an estimate, because nobody has done a load test yet. It comes from the free plans, which stop at these limits:
+
+| Limit of the free plans | What it means for you |
+| --- | --- |
+| [100 emails each day, 3,000 each month](https://resend.com/pricing) | You reach this one first. With 20 projects, one update a day and two people for each project, updates use 40 emails. Comments and sign-in codes use the rest |
+| [1 GB of files](https://developers.cloudflare.com/kv/platform/limits/) | For example, 200 files of 5 MB |
+| [100,000 requests each day](https://developers.cloudflare.com/workers/platform/limits/) | Far more than the page views of a small agency |
+| [500 MB for the database](https://developers.cloudflare.com/d1/platform/limits/) | Text is small, so this lasts for years |
+
+Dayline is not made for several agencies in one installation, for teams that need more than one agency account, or for public sites with many visitors.
 
 ## What a client sees
 
@@ -106,6 +122,7 @@ erDiagram
   projects ||--o{ features : "has scope"
   projects ||--o{ milestones : "has dates"
   projects ||--o{ links : "has documents and demos"
+  projects ||--o{ files : "has uploaded"
   projects ||--o{ updates : "has"
   updates ||--o{ comments : "has"
   users ||--o{ login_codes : "signs in with"
@@ -121,6 +138,7 @@ Client work is confidential, so these rules come first:
 - **Clients see only their own projects.** Each project belongs to one company. The server checks access on every request, and [automated tests](test/access.test.ts) prove that one client cannot reach another client's project.
 - **Clients can comment, and nothing else.** Only the agency can change a project.
 - **Emails say little.** They name the project, the update and the person who wrote, with a link. The text of an update or a comment stays behind the sign-in.
+- **Test settings stay on your computer.** A live site with test or example settings shows no pages until you correct them.
 - **No passwords are stored.** Sign-in codes expire quickly, work once and allow few attempts. The database keeps only hashes of codes and session tokens.
 - **Nobody can lock a client out.** Limits on sign-in codes count each network on its own, and the database keeps only a hash of the network address.
 - **One installation serves one agency.** Your project data stays in your own Cloudflare account. Email goes through your own Resend account.
@@ -139,19 +157,20 @@ Did you find a security problem? Please [report it in private](SECURITY.md).
 - [x] Add the landing page and a public sample project
 - [x] Review security and write the installation guide
 - [x] Add the payment status, file uploads and PDF preview
+- [x] Add one command that installs and updates Dayline
 - [ ] Install it on a real Cloudflare account and make the first release
 
 **Later:** formal approvals and a project archive.
 
 ## Run it on your computer
 
-You need [Node.js](https://nodejs.org/) 22.12 or later. You do not need a Cloudflare account for this.
+You need [Node.js](https://nodejs.org/) 22.19 or later. You do not need a Cloudflare account for this.
 
 ```sh
 npm ci
 cp .dev.vars.example .dev.vars
 npm run setup   # creates the local database
-npm run seed    # adds demo customers and projects
+npm run seed    # adds demo customers and projects, or resets them
 npm run dev
 ```
 
@@ -161,7 +180,14 @@ Open the address that the last command prints. It shows the landing page and a s
 
 ## Install it for your agency
 
-The [installation guide](docs/install.md) shows how to run Dayline on your own Cloudflare account and domain, on the free plans.
+You need a Cloudflare account, and a domain that is verified in Resend for the emails. Then one command does the rest:
+
+```sh
+npm ci
+npm run deploy
+```
+
+It asks for your name, your email address and a few settings, creates the database and the file storage, and puts Dayline online. The database starts empty, unless you ask for demo data. Run the same command again to update. The [installation guide](docs/install.md) explains each step.
 
 ## License
 

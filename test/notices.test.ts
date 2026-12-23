@@ -11,8 +11,8 @@ import {
   signInPerson,
 } from './helpers';
 
-const LINA = 'lina@fernfold.example';
-const JONAS = 'jonas@fernfold.example';
+const LINA = 'lina@fernfold.test';
+const JONAS = 'jonas@fernfold.test';
 const MINUTE = 60_000;
 
 describe('email notices', () => {
@@ -31,7 +31,7 @@ describe('email notices', () => {
   beforeEach(async () => {
     mail = catchEmails();
     const fern = await addCustomer('Fern & Fold', LINA);
-    await addCustomer('Harbor Clinic', 'omar@harborclinic.example');
+    await addCustomer('Harbor Clinic', 'omar@harborclinic.test');
     owner = await signInOwner();
     await owner.post(`/customers/${fern}/people`, { person: 'Jonas Weber', email: JONAS });
     path = `/projects/${await addProject('Online shop relaunch', fern)}`;

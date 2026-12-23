@@ -83,13 +83,21 @@ export const Page = ({ title, viewer, agencyName, current, notice, children }: P
   );
 };
 
-export const MessagePage = ({ title, text }: { title: string; text: string }) => (
+export const MessagePage = ({
+  title,
+  text,
+  link = true,
+}: {
+  title: string;
+  text: string;
+  link?: boolean;
+}) => (
   <Document title={`${title} · Dayline`}>
     <main class="wrap page message">
       <Logo />
       <h1>{title}</h1>
       <p>{text}</p>
-      <a href="/projects">Go to your projects</a>
+      {link && <a href="/projects">Go to your projects</a>}
     </main>
   </Document>
 );

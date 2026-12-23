@@ -11,7 +11,7 @@ import {
   signInPerson,
 } from './helpers';
 
-const LINA = 'lina@fernfold.example';
+const LINA = 'lina@fernfold.test';
 const MINUTE = 60_000;
 
 /** A code that is certainly not the right one. */
@@ -30,7 +30,7 @@ describe('sign in', () => {
 
   it('signs a customer in with the emailed code', async () => {
     const browser = new Browser();
-    const asked = await browser.post('/sign-in', { email: 'LINA@fernfold.example' });
+    const asked = await browser.post('/sign-in', { email: 'LINA@fernfold.test' });
     expect(asked.headers.get('Location')).toBe('/sign-in/code');
     expect(mail.emails).toHaveLength(1);
     expect(mail.emails[0]).toMatchObject({
@@ -255,7 +255,7 @@ describe('sessions', () => {
 
   it('ends for the earlier owner when OWNER_EMAIL changes', async () => {
     const earlier = await signInOwner();
-    const browser = new Browser({ OWNER_EMAIL: 'new@northlight.example' });
+    const browser = new Browser({ OWNER_EMAIL: 'new@northlight.test' });
     for (const [name, value] of earlier.cookies) browser.cookies.set(name, value);
     expect((await browser.get('/projects')).headers.get('Location')).toBe('/sign-in');
   });

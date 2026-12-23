@@ -6,17 +6,18 @@
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.19"
   },
   "scripts": {
     "dev": "wrangler dev",
+    "deploy": "node scripts/deploy/index.ts",
     "setup": "wrangler d1 migrations apply DB --local",
-    "seed": "wrangler d1 execute DB --local --file=seed/demo.sql",
+    "seed": "wrangler d1 execute DB --local --file=seed/clear-demo.sql && wrangler d1 execute DB --local --file=seed/demo.sql",
     "types": "wrangler types",
     "format": "biome check --write .",
     "lint": "biome check .",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p e2e",
-    "test": "vitest run",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p e2e && tsc --noEmit -p scripts",
+    "test": "vitest run && node --test \"scripts/**/*.test.ts\"",
     "test:browser": "playwright test",
     "check": "npm run lint && npm run typecheck && npm test"
   },
