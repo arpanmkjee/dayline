@@ -163,16 +163,21 @@ export async function readCardDetails(
   );
 }
 
-/** The names of the customer people who can see the project. */
-export async function listReaders(db: D1Database, projectId: string): Promise<string[]> {
+export interface Reader {
+  name: string;
+  email: string;
+}
+
+/** The customer people who can see the project. */
+export async function listReaders(db: D1Database, projectId: string): Promise<Reader[]> {
   const { results } = await db
     .prepare(
-      `SELECT users.name FROM users
+      `SELECT users.name, users.email FROM users
        JOIN memberships ON memberships.user_id = users.id
        JOIN projects ON projects.customer_id = memberships.customer_id
        WHERE projects.id = ? ORDER BY users.name`,
     )
     .bind(projectId)
-    .all<{ name: string }>();
-  return results.map(({ name }) => name);
+    .all<Reader>();
+  return results;
 }

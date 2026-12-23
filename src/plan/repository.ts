@@ -30,16 +30,23 @@ export interface Link {
   url: string;
 }
 
+export interface Payment {
+  /** What the payment is for. It can be empty. */
+  label: string;
+  url: string;
+}
+
 /** Everything that was agreed for a project: its scope, its dates and its links. */
 export interface Plan {
   features: Feature[];
   milestones: Milestone[];
   links: Link[];
+  payment: Payment | null;
 }
 
 /** The caller must have checked that the viewer can see the project. */
 export async function readPlan(db: D1Database, projectId: string): Promise<Plan> {
-  const [features, milestones, links] = (await db.batch([
+  const [features, milestones, links, payment] = (await db.batch([
     db
       .prepare(
         'SELECT id, title, status FROM features WHERE project_id = ? ORDER BY created_at, rowid',
@@ -55,8 +62,19 @@ export async function readPlan(db: D1Database, projectId: string): Promise<Plan>
         'SELECT id, title, kind, url FROM links WHERE project_id = ? ORDER BY created_at, rowid',
       )
       .bind(projectId),
-  ])) as [D1Result<Feature>, D1Result<Milestone>, D1Result<Link>];
-  return { features: features.results, milestones: milestones.results, links: links.results };
+    db
+      .prepare(
+        `SELECT payment_label AS label, payment_url AS url FROM projects
+         WHERE id = ? AND payment_url IS NOT NULL`,
+      )
+      .bind(projectId),
+  ])) as [D1Result<Feature>, D1Result<Milestone>, D1Result<Link>, D1Result<Payment>];
+  return {
+    features: features.results,
+    milestones: milestones.results,
+    links: links.results,
+    payment: payment.results[0] ?? null,
+  };
 }
 
 export const addFeature = (db: D1Database, projectId: string, feature: Omit<Feature, 'id'>) =>
@@ -110,3 +128,10 @@ export async function removeFrom(
     .first();
   return removed !== null;
 }
+
+/** Without a payment, the project page shows no button. */
+export const setPayment = (db: D1Database, projectId: string, payment: Payment | null) =>
+  db
+    .prepare('UPDATE projects SET payment_label = ?, payment_url = ? WHERE id = ?')
+    .bind(payment?.label ?? '', payment?.url ?? null, projectId)
+    .run();

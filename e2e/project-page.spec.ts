@@ -3,6 +3,7 @@ import {
   addCustomer,
   addProject,
   daysFromToday,
+  linkInEmail,
   newVisitor,
   openAddForm,
   publishUpdate,
@@ -20,7 +21,7 @@ test('the agency publishes an update, and the customer gets an answer', async ({
 
   // A draft stays hidden from the customer.
   await page.getByRole('link', { name: 'Write an update' }).click();
-  await expect(page.getByText(`${customer.person} can read this update.`)).toBeVisible();
+  await expect(page.getByText(`${customer.person} gets an email with a link`)).toBeVisible();
   await page.getByLabel('What changed?').fill('Checkout works');
   await page.getByLabel('Tell your customer').fill('You can place a test order.');
   const preview = page.getByRole('region', { name: 'Your customer sees' });
@@ -32,8 +33,10 @@ test('the agency publishes an update, and the customer gets an answer', async ({
   await expect(visitor.getByText('There are no updates yet.')).toBeVisible();
 
   await page.getByRole('link', { name: 'Edit Checkout works' }).click();
-  await page.getByRole('button', { name: 'Publish' }).click();
-  await expect(page.getByRole('status')).toHaveText('Update published.');
+  await page.getByRole('button', { name: 'Publish and email customer' }).click();
+  await expect(page.getByRole('status')).toHaveText(
+    'Update published. Your customer gets an email.',
+  );
 
   await visitor.goto('/projects');
   await expect(visitor.getByText('Checkout works')).toBeVisible();
@@ -100,4 +103,50 @@ test('the agency changes features and links, and the customer sees them', async 
   );
   await expect(visitor.getByRole('combobox')).toHaveCount(0);
   await expect(visitor.getByText('Remove')).toHaveCount(0);
+});
+
+test('the emails lead to the update, also through the sign-in', async ({ page, browser }) => {
+  const customer = await addCustomer(page);
+  const project = await addProject(page, { start: daysFromToday(0), company: customer.company });
+  const title = `Update for ${customer.company}`;
+  await publishUpdate(page, title);
+
+  const visitor = await newVisitor(browser);
+  await visitor.goto(await linkInEmail(customer.email, `${project.name}: ${title}`));
+  await expect(visitor).toHaveURL('/sign-in');
+  await signIn(visitor, customer.email, /#update-/);
+  await expect(visitor.getByRole('heading', { name: title })).toBeInViewport();
+  await visitor.getByLabel('Ask a question').fill('When can we test it?');
+  await visitor.getByRole('button', { name: 'Send' }).click();
+  await expect(visitor.getByText('When can we test it?')).toBeVisible();
+
+  const subject = `${project.name}: new comment from ${customer.person}`;
+  await page.goto(await linkInEmail('maya@northlight.example', subject));
+  await expect(page.getByText('When can we test it?')).toBeInViewport();
+});
+
+test('the agency adds and removes a payment link', async ({ page, browser }) => {
+  const customer = await addCustomer(page);
+  const project = await addProject(page, { start: daysFromToday(0), company: customer.company });
+  await page.getByText('Add a payment link').click();
+  await page.getByLabel('What is this payment for?').fill('First half');
+  await page.getByLabel('Payment link', { exact: true }).fill('https://pay.example/first');
+  await page.getByRole('button', { name: 'Save payment link' }).click();
+  await expect(page.getByRole('status')).toHaveText('Payment link saved.');
+
+  const visitor = await newVisitor(browser);
+  await signIn(visitor, customer.email);
+  await visitor.goto(project.path);
+  await expect(visitor.getByRole('link', { name: 'Open payment page' })).toHaveAttribute(
+    'href',
+    'https://pay.example/first',
+  );
+
+  await page.getByText('Change the payment link').click();
+  await page.getByLabel('What is this payment for?').fill('');
+  await page.getByLabel('Payment link', { exact: true }).fill('');
+  await page.getByRole('button', { name: 'Save payment link' }).click();
+  await expect(page.getByRole('status')).toHaveText('Payment link removed.');
+  await visitor.reload();
+  await expect(visitor.getByRole('link', { name: 'Open payment page' })).toHaveCount(0);
 });

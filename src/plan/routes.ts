@@ -5,8 +5,15 @@ import { ID, idParam } from '../lib/id';
 import { withProject } from '../projects/middleware';
 import { showProject } from '../projects/page';
 import type { NoticeKey } from '../ui/notices';
-import { parseFeature, parseFeatureChanges, parseLink, parseMilestone } from './form';
-import { addFeature, addLink, addMilestone, changeFeatures, removeFrom } from './repository';
+import { parseFeature, parseFeatureChanges, parseLink, parseMilestone, parsePayment } from './form';
+import {
+  addFeature,
+  addLink,
+  addMilestone,
+  changeFeatures,
+  removeFrom,
+  setPayment,
+} from './repository';
 
 const PROJECT = `/projects/${ID}` as const;
 
@@ -62,4 +69,12 @@ planRoutes.post(`${PROJECT}/links/${idParam('linkId')}/remove`, withProject, asy
   const id = c.req.param('linkId');
   const removed = await removeFrom(c.env.DB, 'links', c.var.project.id, id);
   return removed ? back(c, 'link-removed') : c.notFound();
+});
+
+planRoutes.post(`${PROJECT}/payment`, withProject, async (c) => {
+  const values = await readFields(c, ['label', 'url']);
+  const parsed = parsePayment(values);
+  if (!parsed.ok) return showProject(c, { form: 'payment', values, errors: parsed.errors });
+  await setPayment(c.env.DB, c.var.project.id, parsed.value);
+  return back(c, parsed.value ? 'payment-saved' : 'payment-removed');
 });

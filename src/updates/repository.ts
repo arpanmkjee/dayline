@@ -145,13 +145,14 @@ export async function deleteUpdate(
   return deleted !== null;
 }
 
-/** Returns false when the project has no such published update. Drafts have no comments. */
+/** Returns null when the project has no such published update. Drafts have no comments. */
 export async function addComment(
   db: D1Database,
   projectId: string,
   updateId: string,
   comment: Comment,
-): Promise<boolean> {
+): Promise<{ id: string; updateTitle: string } | null> {
+  const id = crypto.randomUUID();
   const added = await db
     .prepare(
       `INSERT INTO comments
@@ -160,10 +161,10 @@ export async function addComment(
               CASE ?2 WHEN 'customer' THEN projects.customer_id END
        FROM updates JOIN projects ON projects.id = updates.project_id
        WHERE updates.id = ?7 AND projects.id = ?8 AND published_at IS NOT NULL
-       RETURNING id`,
+       RETURNING (SELECT title FROM updates WHERE id = update_id) AS title`,
     )
     .bind(
-      crypto.randomUUID(),
+      id,
       comment.authorRole,
       comment.authorName,
       comment.authorCompany,
@@ -172,6 +173,22 @@ export async function addComment(
       updateId,
       projectId,
     )
+    .first<{ title: string }>();
+  return added && { id, updateTitle: added.title };
+}
+
+const BURST = 10 * 60;
+
+/** False when the same side wrote on the same update in the ten minutes before. */
+export async function isFirstOfBurst(db: D1Database, commentId: string): Promise<boolean> {
+  const earlier = await db
+    .prepare(
+      `SELECT 1 FROM comments AS new JOIN comments AS earlier
+         ON earlier.update_id = new.update_id AND earlier.author_role = new.author_role
+        AND earlier.rowid < new.rowid AND earlier.created_at > new.created_at - ?
+       WHERE new.id = ? LIMIT 1`,
+    )
+    .bind(BURST, commentId)
     .first();
-  return added !== null;
+  return earlier === null;
 }

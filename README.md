@@ -14,7 +14,7 @@
 **Dayline is an open source client portal for freelancers and small agencies.** Each client project gets one calm page that shows which day it is on, what changed last and what comes next. You write a short update once, and your client no longer has to ask for it.
 
 > [!IMPORTANT]
-> **Dayline is being built.** Sign-in, customers, projects, access rules and the full project page work, and you can [run them on your computer](#run-it-on-your-computer). The pictures below are from the clickable design and use made-up data. This page describes the complete first version, and the [roadmap](#roadmap) shows what is finished.
+> **Dayline is being built.** Sign-in, customers, projects, access rules, the project page, email notices and the payment link work, and you can [run them on your computer](#run-it-on-your-computer). The pictures below are from the clickable design. This page describes the complete first version, and the [roadmap](#roadmap) shows what is finished.
 
 ## Why Dayline
 
@@ -60,7 +60,7 @@ The complete first version has these features:
 | **Line of days** | The whole project at a glance, with today lit and key dates marked |
 | **Updates** | Short posts, newest first, with drafts and a preview |
 | **Comments** | Questions and answers stay under the update they belong to |
-| **Email notices** | Your client hears about each update, and you hear about each comment |
+| **Email notices** | Your client hears about each update and answer, and you hear about each comment |
 | **Scope** | One agreed feature list, with each item planned, in progress or done |
 | **Documents and demos** | Links to the files and demos you already keep elsewhere |
 | **Payment link** | Paste a link from any payment provider, and your client gets a button |
@@ -119,6 +119,7 @@ Client work is confidential, so these rules come first:
 
 - **Clients see only their own projects.** Each project belongs to one company. The server checks access on every request, and [automated tests](test/access.test.ts) prove that one client cannot reach another client's project.
 - **Clients can comment, and nothing else.** Only the agency can change a project.
+- **Emails say little.** They name the project, the update and the person who wrote, with a link. The text of an update or a comment stays behind the sign-in.
 - **No passwords are stored.** Sign-in codes expire quickly, work once and allow few attempts. The database keeps only hashes of codes and session tokens.
 - **One installation serves one agency.** Your project data stays in your own Cloudflare account. Email goes through your own Resend account.
 
@@ -130,7 +131,7 @@ Documents and demos are links, so they keep the sharing settings of the place wh
 - [x] Approve the clickable design
 - [x] Build sign-in, clients, projects and access rules, with tests
 - [x] Build the project page: line of days, updates, comments, scope, dates and links
-- [ ] Add email notices and the payment link
+- [x] Add email notices and the payment link
 - [ ] Add the landing page and a public sample project
 - [ ] Review security and write the installation guide
 
@@ -144,7 +145,7 @@ You need [Node.js](https://nodejs.org/) 22.12 or later. You do not need a Cloudf
 npm ci
 cp .dev.vars.example .dev.vars
 npm run setup   # creates the local database
-npm run seed    # adds made-up customers and projects
+npm run seed    # adds demo customers and projects
 npm run dev
 ```
 
@@ -161,6 +162,5 @@ Dayline is open source under the [MIT License](LICENSE).
 ---
 
 <p align="center">
-  Built by <strong>8tomic labs</strong>, a one-person software agency.<br>
-  The projects, companies and people in the pictures are made up.
+  Built by <strong>8tomic labs</strong>, a one-person software agency.
 </p>

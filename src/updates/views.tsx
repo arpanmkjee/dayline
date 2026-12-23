@@ -106,7 +106,7 @@ interface FormProps {
   update?: Update;
   values: UpdateValues;
   errors?: Errors<UpdateField>;
-  /** The people who can read the update when it is published. */
+  /** The names of the people who get an email when the update is published. */
   readers: string[];
   today: string;
 }
@@ -148,13 +148,17 @@ export const UpdateForm = ({ project, update, values, errors = {}, readers, toda
           {!isPublished && (
             <p>
               {readers.length > 0
-                ? `When you publish, ${joinNames(readers)} can read this update.`
+                ? `When you publish, ${joinNames(readers)} ${readers.length > 1 ? 'get' : 'gets'} an email with a link to this update.`
                 : 'No customer can see this project yet, so nobody can read this update.'}
             </p>
           )}
           <div class="actions">
             <button type="submit" name="action" value="publish" class="button">
-              {isPublished ? 'Save update' : 'Publish'}
+              {isPublished
+                ? 'Save update'
+                : readers.length > 0
+                  ? 'Publish and email customer'
+                  : 'Publish'}
             </button>
             {!isPublished && (
               <button type="submit" name="action" value="draft" class="button button-light">

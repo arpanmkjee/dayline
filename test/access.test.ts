@@ -5,6 +5,7 @@ import {
   addCustomer,
   addProject,
   Browser,
+  catchEmails,
   count,
   fillProject,
   type ProjectItems,
@@ -25,6 +26,7 @@ const ROUTES: Record<string, 'everyone' | 'signed in' | 'agency'> = {
   'POST /sign-out': 'everyone',
   'GET /projects': 'signed in',
   'GET /projects/:id': 'signed in',
+  'GET /projects/:id/updates/:updateId': 'signed in',
   'POST /projects/:id/updates/:updateId/comments': 'signed in',
   'GET /projects/new': 'agency',
   'POST /projects': 'agency',
@@ -39,6 +41,7 @@ const ROUTES: Record<string, 'everyone' | 'signed in' | 'agency'> = {
   'POST /projects/:id/features/status': 'agency',
   'POST /projects/:id/dates': 'agency',
   'POST /projects/:id/dates/:dateId/remove': 'agency',
+  'POST /projects/:id/payment': 'agency',
   'POST /projects/:id/links': 'agency',
   'POST /projects/:id/links/:linkId/remove': 'agency',
   'GET /customers': 'agency',
@@ -60,7 +63,12 @@ const TABLES = [
 ];
 
 /** Routes with an item of a project, such as an update, in the address. */
-const ITEM_ROUTES = Object.keys(ROUTES).filter((route) => /:(updateId|dateId|linkId)/.test(route));
+const ITEM_ROUTES = Object.keys(ROUTES).filter(
+  (route) =>
+    /:(updateId|dateId|linkId)/.test(route) &&
+    // This one only leads to the project page, and shows nothing of the update.
+    route !== 'GET /projects/:id/updates/:updateId',
+);
 
 const routesFor = (access: string) =>
   Object.keys(ROUTES).filter((route) => ROUTES[route] === access);
@@ -75,6 +83,7 @@ describe('access rules', () => {
   let lina: Browser;
 
   beforeEach(async () => {
+    catchEmails();
     fern = await addCustomer('Fern & Fold', 'lina@fernfold.example');
     harbor = await addCustomer('Harbor Clinic', 'omar@harborclinic.example');
     shop = await addProject('Online shop relaunch', fern);

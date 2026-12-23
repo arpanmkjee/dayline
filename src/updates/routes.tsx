@@ -6,6 +6,7 @@ import { todayIn } from '../projects/days';
 import { withProject } from '../projects/middleware';
 import { showInProjects, showProject } from '../projects/page';
 import { listReaders } from '../projects/repository';
+import type { NoticeKey } from '../ui/notices';
 import {
   MAX_COMMENT,
   parseUpdate,
@@ -13,6 +14,7 @@ import {
   type UpdateField,
   type UpdateValues,
 } from './form';
+import { announceComment, announceUpdate } from './notices';
 import {
   addComment,
   createUpdate,
@@ -26,8 +28,13 @@ import { UpdateForm } from './views';
 const UPDATES = `/projects/${ID}/updates` as const;
 const UPDATE = `${UPDATES}/${idParam('updateId')}` as const;
 
-/** The one change that a customer can make. */
+/** What every reader can use. A comment is the one change that a customer can make. */
 export const commentRoutes = new Hono<AppEnv>();
+
+// Emails link here, because an address with a "#" gets lost during sign-in.
+commentRoutes.get(UPDATE, withProject, (c) =>
+  c.redirect(`/projects/${c.var.project.id}#update-${c.req.param('updateId')}`, 303),
+);
 
 commentRoutes.post(`${UPDATE}/comments`, withProject, async (c) => {
   const { project, viewer } = c.var;
@@ -41,13 +48,24 @@ commentRoutes.post(`${UPDATE}/comments`, withProject, async (c) => {
       errors: { comment: error },
     });
   }
-  const added = await addComment(c.env.DB, project.id, updateId, {
+  const comment = {
     authorRole: viewer.role,
     authorName: viewer.name,
     authorCompany: viewer.role === 'agency' ? c.env.AGENCY_NAME : (project.customer?.name ?? ''),
     body: values.comment,
-  });
+  };
+  const added = await addComment(c.env.DB, project.id, updateId, comment);
   if (!added) return c.notFound();
+  const subject = {
+    origin: new URL(c.req.url).origin,
+    project,
+    update: { id: updateId, title: added.updateTitle },
+  };
+  c.executionCtx.waitUntil(
+    announceComment(c.env, subject, { id: added.id, ...comment }).catch((cause) =>
+      console.error('The email about a comment was not sent.', cause),
+    ),
+  );
   return c.redirect(`/projects/${project.id}#update-${updateId}`, 303);
 });
 
@@ -69,11 +87,26 @@ async function showForm(
       update={update}
       values={values}
       errors={errors}
-      readers={await listReaders(c.env.DB, project.id)}
+      readers={(await listReaders(c.env.DB, project.id)).map(({ name }) => name)}
       today={todayIn(c.env.TIME_ZONE)}
     />,
     errors ? 422 : 200,
   );
+}
+
+/** Emails the customer, and returns the notice that says what happened. */
+async function announce(
+  c: Context<AppEnv>,
+  update: { id: string; title: string },
+): Promise<NoticeKey> {
+  const { origin } = new URL(c.req.url);
+  try {
+    const people = await announceUpdate(c.env, { origin, project: c.var.project, update });
+    return people > 0 ? 'update-published' : 'update-published-unseen';
+  } catch (cause) {
+    console.error('The email about an update was not sent.', cause);
+    return 'update-published-no-email';
+  }
 }
 
 updateRoutes.get(`${UPDATES}/new`, withProject, (c) => showForm(c, { title: '', body: '' }));
@@ -85,8 +118,9 @@ updateRoutes.post(UPDATES, withProject, async (c) => {
   // Only a clear "publish" shows the update to customers.
   const publish = action === 'publish';
   const { project } = c.var;
-  await createUpdate(c.env.DB, project.id, parsed.value, publish ? todayIn(c.env.TIME_ZONE) : null);
-  const notice = publish ? 'update-published' : 'draft-saved';
+  const day = publish ? todayIn(c.env.TIME_ZONE) : null;
+  const id = await createUpdate(c.env.DB, project.id, parsed.value, day);
+  const notice = publish ? await announce(c, { id, title: parsed.value.title }) : 'draft-saved';
   return c.redirect(`/projects/${project.id}?notice=${notice}`, 303);
 });
 
@@ -105,7 +139,8 @@ updateRoutes.post(`${UPDATE}/edit`, withProject, async (c) => {
   const publish = !update.publishedOn && action === 'publish';
   const day = publish ? todayIn(c.env.TIME_ZONE) : null;
   if (!(await saveUpdate(c.env.DB, project.id, update.id, parsed.value, day))) return c.notFound();
-  const notice = publish ? 'update-published' : update.publishedOn ? 'update-saved' : 'draft-saved';
+  const saved = update.publishedOn ? 'update-saved' : 'draft-saved';
+  const notice = publish ? await announce(c, { id: update.id, title: parsed.value.title }) : saved;
   return c.redirect(`/projects/${project.id}?notice=${notice}`, 303);
 });
 

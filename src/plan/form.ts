@@ -8,6 +8,7 @@ import {
   type Link,
   MILESTONE_KINDS,
   type Milestone,
+  type Payment,
 } from './repository';
 
 const MAX_TITLE = 90;
@@ -68,6 +69,22 @@ export function parseLink(values: {
     {
       title: checkText(values.title, 'a name for the link', MAX_TITLE),
       kind: kind ? undefined : 'Choose a kind from the list.',
+      url,
+    },
+  );
+}
+
+/** Two empty fields remove the payment. */
+export function parsePayment(values: {
+  label: string;
+  url: string;
+}): Parsed<Payment | null, 'label' | 'url'> {
+  if (!values.url && !values.label) return { ok: true, value: null };
+  const url = checkUrl(values.url);
+  return result(
+    { label: values.label, url: url ? '' : new URL(values.url).href },
+    {
+      label: values.label ? checkText(values.label, 'a text', MAX_TITLE) : undefined,
       url,
     },
   );
