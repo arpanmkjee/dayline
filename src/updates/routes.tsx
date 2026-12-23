@@ -44,7 +44,7 @@ commentRoutes.post(`${UPDATE}/comments`, withProject, async (c) => {
   const added = await addComment(c.env.DB, project.id, updateId, {
     authorRole: viewer.role,
     authorName: viewer.name,
-    authorCompany: viewer.role === 'agency' ? c.env.AGENCY_NAME : viewer.customerName,
+    authorCompany: viewer.role === 'agency' ? c.env.AGENCY_NAME : (project.customer?.name ?? ''),
     body: values.comment,
   });
   if (!added) return c.notFound();

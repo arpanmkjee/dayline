@@ -1,30 +1,33 @@
 -- Made-up data for local work. The dates move with today, so the main project
 -- is always on day 14 of 21. This replaces everything in the local database.
-DELETE FROM customers;
 DELETE FROM projects;
+DELETE FROM users WHERE role = 'customer';
+DELETE FROM customers;
 
 INSERT INTO customers (id, name, created_at) VALUES
   ('00000000-0000-4000-8000-0000000000c1', 'Fern & Fold', unixepoch()),
   ('00000000-0000-4000-8000-0000000000c2', 'Harbor Clinic', unixepoch()),
   ('00000000-0000-4000-8000-0000000000c3', 'Oak Street Books', unixepoch());
 
-INSERT INTO users (id, role, customer_id, name, email, created_at) VALUES
-  ('00000000-0000-4000-8000-0000000000a1', 'customer', '00000000-0000-4000-8000-0000000000c1', 'Lina Haddad', 'lina@fernfold.example', unixepoch()),
-  ('00000000-0000-4000-8000-0000000000a2', 'customer', '00000000-0000-4000-8000-0000000000c1', 'Jonas Weber', 'jonas@fernfold.example', unixepoch()),
-  ('00000000-0000-4000-8000-0000000000a3', 'customer', '00000000-0000-4000-8000-0000000000c2', 'Omar Said', 'omar@harborclinic.example', unixepoch()),
-  ('00000000-0000-4000-8000-0000000000a4', 'customer', '00000000-0000-4000-8000-0000000000c3', 'Ellen Park', 'ellen@oakstreet.example', unixepoch());
+INSERT INTO users (id, role, name, email, created_at) VALUES
+  ('00000000-0000-4000-8000-0000000000a1', 'customer', 'Lina Haddad', 'lina@fernfold.example', unixepoch()),
+  ('00000000-0000-4000-8000-0000000000a2', 'customer', 'Jonas Weber', 'jonas@fernfold.example', unixepoch()),
+  ('00000000-0000-4000-8000-0000000000a3', 'customer', 'Omar Said', 'omar@harborclinic.example', unixepoch()),
+  ('00000000-0000-4000-8000-0000000000a4', 'customer', 'Ellen Park', 'ellen@oakstreet.example', unixepoch());
 
-INSERT INTO projects (id, name, summary, start_date, day_count, created_at) VALUES
-  ('00000000-0000-4000-8000-0000000000b1', 'Online shop relaunch', 'A faster shop with a simple checkout, ready for the spring collection.', date('now', '-13 days'), 21, unixepoch()),
-  ('00000000-0000-4000-8000-0000000000b2', 'Newsletter signup', 'A signup form and a welcome email for new readers.', date('now', '+14 days'), 10, unixepoch()),
-  ('00000000-0000-4000-8000-0000000000b3', 'Appointment booking', 'Patients book, move and cancel their own appointments.', date('now', '-4 days'), 21, unixepoch()),
-  ('00000000-0000-4000-8000-0000000000b4', 'Stock dashboard', 'One screen that shows which books to order again.', date('now', '-18 days'), 21, unixepoch());
+-- Jonas works for two companies.
+INSERT INTO memberships (user_id, customer_id, created_at) VALUES
+  ('00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000c1', unixepoch()),
+  ('00000000-0000-4000-8000-0000000000a2', '00000000-0000-4000-8000-0000000000c1', unixepoch()),
+  ('00000000-0000-4000-8000-0000000000a2', '00000000-0000-4000-8000-0000000000c3', unixepoch()),
+  ('00000000-0000-4000-8000-0000000000a3', '00000000-0000-4000-8000-0000000000c2', unixepoch()),
+  ('00000000-0000-4000-8000-0000000000a4', '00000000-0000-4000-8000-0000000000c3', unixepoch());
 
-INSERT INTO project_customers (project_id, customer_id) VALUES
-  ('00000000-0000-4000-8000-0000000000b1', '00000000-0000-4000-8000-0000000000c1'),
-  ('00000000-0000-4000-8000-0000000000b2', '00000000-0000-4000-8000-0000000000c1'),
-  ('00000000-0000-4000-8000-0000000000b3', '00000000-0000-4000-8000-0000000000c2'),
-  ('00000000-0000-4000-8000-0000000000b4', '00000000-0000-4000-8000-0000000000c3');
+INSERT INTO projects (id, name, summary, start_date, day_count, customer_id, created_at) VALUES
+  ('00000000-0000-4000-8000-0000000000b1', 'Online shop relaunch', 'A faster shop with a simple checkout, ready for the spring collection.', date('now', '-13 days'), 21, '00000000-0000-4000-8000-0000000000c1', unixepoch()),
+  ('00000000-0000-4000-8000-0000000000b2', 'Newsletter signup', 'A signup form and a welcome email for new readers.', date('now', '+14 days'), 10, '00000000-0000-4000-8000-0000000000c1', unixepoch()),
+  ('00000000-0000-4000-8000-0000000000b3', 'Appointment booking', 'Patients book, move and cancel their own appointments.', date('now', '-4 days'), 21, '00000000-0000-4000-8000-0000000000c2', unixepoch()),
+  ('00000000-0000-4000-8000-0000000000b4', 'Stock dashboard', 'One screen that shows which books to order again.', date('now', '-18 days'), 21, '00000000-0000-4000-8000-0000000000c3', unixepoch());
 
 INSERT INTO updates (id, project_id, title, body, created_at, published_at, published_on) VALUES
   ('00000000-0000-4000-8000-000000001001', '00000000-0000-4000-8000-0000000000b1', 'Checkout works from cart to receipt', 'You can now place a test order from start to finish. Card payments and the receipt page both work.' || char(10) || 'Next, I will finish the order emails and check the shop on older phones.', unixepoch('now', '+0 days'), unixepoch('now', '+0 days'), date('now', '+0 days')),
@@ -34,10 +37,10 @@ INSERT INTO updates (id, project_id, title, body, created_at, published_at, publ
   ('00000000-0000-4000-8000-000000001008', '00000000-0000-4000-8000-0000000000b3', 'The calendar shows free times', 'The calendar now reads the clinic opening hours.', unixepoch('now', '-1 days'), unixepoch('now', '-1 days'), date('now', '-1 days')),
   ('00000000-0000-4000-8000-000000001009', '00000000-0000-4000-8000-0000000000b4', 'Low stock alerts are on', 'You get an alert when fewer than three copies remain.', unixepoch('now', '-1 days'), unixepoch('now', '-1 days'), date('now', '-1 days'));
 
-INSERT INTO comments (id, update_id, author_role, author_name, author_company, body, created_at) VALUES
-  ('00000000-0000-4000-8000-000000001002', '00000000-0000-4000-8000-000000001001', 'customer', 'Lina Haddad', 'Fern & Fold', 'This looks great. Can customers add a gift note?', unixepoch('now', '+0 days')),
-  ('00000000-0000-4000-8000-000000001003', '00000000-0000-4000-8000-000000001001', 'agency', 'Maya Rao', 'Northlight Studio', 'Yes. I added gift notes to the feature list, and they fit before launch.', unixepoch('now', '+0 days')),
-  ('00000000-0000-4000-8000-000000001006', '00000000-0000-4000-8000-000000001005', 'customer', 'Lina Haddad', 'Fern & Fold', 'The photos look right to us.', unixepoch('now', '-7 days'));
+INSERT INTO comments (id, update_id, author_role, author_name, author_company, body, created_at, customer_id) VALUES
+  ('00000000-0000-4000-8000-000000001002', '00000000-0000-4000-8000-000000001001', 'customer', 'Lina Haddad', 'Fern & Fold', 'This looks great. Can customers add a gift note?', unixepoch('now', '+0 days'), '00000000-0000-4000-8000-0000000000c1'),
+  ('00000000-0000-4000-8000-000000001003', '00000000-0000-4000-8000-000000001001', 'agency', 'Maya Rao', 'Northlight Studio', 'Yes. I added gift notes to the feature list, and they fit before launch.', unixepoch('now', '+0 days'), NULL),
+  ('00000000-0000-4000-8000-000000001006', '00000000-0000-4000-8000-000000001005', 'customer', 'Lina Haddad', 'Fern & Fold', 'The photos look right to us.', unixepoch('now', '-7 days'), '00000000-0000-4000-8000-0000000000c1');
 
 INSERT INTO features (id, project_id, title, status, created_at) VALUES
   ('00000000-0000-4000-8000-000000001010', '00000000-0000-4000-8000-0000000000b1', 'Product pages', 'done', unixepoch()),

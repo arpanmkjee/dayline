@@ -95,19 +95,18 @@ The design target is to run a small agency within the free plans of these servic
 
 <br>
 
-A client is a company with one or more people. `project_customers` decides which projects a company can open.
+A client is a company with one or more people. Each project belongs to one company, and a person can be a member of more than one company.
 
 ```mermaid
 erDiagram
-  customers ||--o{ users : "has people"
-  customers ||--o{ project_customers : "is given"
-  projects ||--o{ project_customers : "is opened to"
+  customers ||--o{ memberships : "has people"
+  users ||--o{ memberships : "is a member through"
+  customers |o--o{ projects : "owns"
   projects ||--o{ features : "has scope"
   projects ||--o{ milestones : "has dates"
   projects ||--o{ links : "has documents and demos"
   projects ||--o{ updates : "has"
   updates ||--o{ comments : "has"
-  users ||--o{ comments : "writes"
   users ||--o{ login_codes : "signs in with"
   users ||--o{ sessions : "has"
 ```
@@ -118,7 +117,7 @@ erDiagram
 
 Client work is confidential, so these rules come first:
 
-- **Clients see only their own projects.** The server checks access on every request, and [automated tests](test/access.test.ts) prove that one client cannot reach another client's project.
+- **Clients see only their own projects.** Each project belongs to one company. The server checks access on every request, and [automated tests](test/access.test.ts) prove that one client cannot reach another client's project.
 - **Clients can comment, and nothing else.** Only the agency can change a project.
 - **No passwords are stored.** Sign-in codes expire quickly, work once and allow few attempts. The database keeps only hashes of codes and session tokens.
 - **One installation serves one agency.** Your project data stays in your own Cloudflare account. Email goes through your own Resend account.

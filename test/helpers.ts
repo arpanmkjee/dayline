@@ -70,8 +70,8 @@ async function browserFor(userId: string): Promise<Browser> {
 export async function signInOwner(): Promise<Browser> {
   const id = crypto.randomUUID();
   await env.DB.prepare(
-    `INSERT INTO users (id, role, customer_id, name, email, created_at)
-     VALUES (?, 'agency', NULL, 'Maya Rao', ?, 0)`,
+    `INSERT INTO users (id, role, name, email, created_at)
+     VALUES (?, 'agency', 'Maya Rao', ?, 0)`,
   )
     .bind(id, env.OWNER_EMAIL)
     .run();
@@ -88,10 +88,10 @@ export async function signInPerson(email: string): Promise<Browser> {
 
 export async function addCustomer(company: string, email: string): Promise<string> {
   await createCustomer(env.DB, company, { name: `Contact at ${company}`, email });
-  const row = await env.DB.prepare('SELECT customer_id FROM users WHERE email = ?')
-    .bind(email)
-    .first<{ customer_id: string }>();
-  return row?.customer_id as string;
+  const row = await env.DB.prepare('SELECT id FROM customers WHERE name = ?')
+    .bind(company)
+    .first<{ id: string }>();
+  return row?.id as string;
 }
 
 export const addProject = (name: string, customerId: string | null = null) =>

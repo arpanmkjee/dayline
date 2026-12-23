@@ -43,7 +43,6 @@ const ROUTES: Record<string, 'everyone' | 'signed in' | 'agency'> = {
   'POST /projects/:id/links/:linkId/remove': 'agency',
   'GET /customers': 'agency',
   'POST /customers': 'agency',
-  'POST /customers/:id/access': 'agency',
   'POST /customers/:id/people': 'agency',
   'POST /customers/:id/people/:personId/remove': 'agency',
 };
@@ -52,7 +51,7 @@ const TABLES = [
   'customers',
   'users',
   'projects',
-  'project_customers',
+  'memberships',
   'updates',
   'comments',
   'features',
@@ -88,7 +87,9 @@ describe('access rules', () => {
   /** Sends a request that would work for the agency, with Lina's own ids. */
   const send = async (browser: Browser, route: string, project = shop, items = own) => {
     const [method, pattern = ''] = route.split(' ');
-    const person = await env.DB.prepare('SELECT id FROM users WHERE customer_id = ?')
+    const person = await env.DB.prepare(
+      'SELECT user_id AS id FROM memberships WHERE customer_id = ?',
+    )
       .bind(fern)
       .first<{ id: string }>();
     const path = pattern
@@ -106,7 +107,7 @@ describe('access rules', () => {
       ['company', 'Changed'],
       ['person', 'Changed'],
       ['email', 'changed@example.com'],
-      ['project', booking],
+      ['customer', ''],
       ['title', 'Changed'],
       ['body', 'Changed'],
       ['action', 'publish'],
@@ -185,11 +186,48 @@ describe('access rules', () => {
     expect(await snapshot()).toBe(before);
   });
 
-  it('do not show a customer which other companies share the project', async () => {
-    await env.DB.prepare('INSERT INTO project_customers VALUES (?, ?)').bind(shop, harbor).run();
+  it('open a project to every member of its company, and to nobody else', async () => {
+    const owner = await signInOwner();
+    await owner.post(`/customers/${fern}/people`, {
+      person: 'Jonas Weber',
+      email: 'jonas@fernfold.example',
+    });
+    const jonas = await signInPerson('jonas@fernfold.example');
+    const omar = await signInPerson('omar@harborclinic.example');
+    expect((await jonas.get(`/projects/${shop}`)).status).toBe(200);
+    expect((await omar.get(`/projects/${shop}`)).status).toBe(404);
+  });
+
+  it('show a member of two companies the projects of both, with the company', async () => {
+    const owner = await signInOwner();
+    await owner.post(`/customers/${harbor}/people`, {
+      person: 'Lina',
+      email: 'lina@fernfold.example',
+    });
+    const list = await (await lina.get('/projects')).text();
+    for (const text of ['Online shop relaunch', 'Appointment booking', 'Harbor Clinic']) {
+      expect(list).toContain(text);
+    }
+    expect(
+      (await send(lina, 'POST /projects/:id/updates/:updateId/comments', booking, others)).status,
+    ).toBe(303);
+    const page = await (await lina.get(`/projects/${booking}`)).text();
+    expect(page).toContain(
+      '<strong>Contact at Fern &amp; Fold</strong> <span>Harbor Clinic</span>',
+    );
+
+    // Leaving one company keeps the other one, and the session.
+    const { id } = (await env.DB.prepare("SELECT id FROM users WHERE email LIKE 'lina%'").first<{
+      id: string;
+    }>()) as { id: string };
+    await owner.post(`/customers/${harbor}/people/${id}/remove`);
+    expect((await lina.get(`/projects/${booking}`)).status).toBe(404);
+    expect((await lina.get(`/projects/${shop}`)).status).toBe(200);
+  });
+
+  it('do not show a customer the pages of the agency', async () => {
     for (const path of ['/projects', `/projects/${shop}`]) {
       const page = await (await lina.get(path)).text();
-      expect(page).not.toContain('Harbor Clinic');
       expect(page).not.toContain('/edit');
       expect(page).not.toContain('/customers');
     }
@@ -202,12 +240,33 @@ describe('access rules', () => {
     }
   });
 
-  it('take effect at once when the agency closes a project', async () => {
+  const move = async (owner: Browser, project: string, customer: string) =>
+    owner.post(`/projects/${project}/edit`, {
+      name: 'Moved',
+      summary: 'Moved',
+      start: '2027-01-06',
+      days: '21',
+      customer,
+    });
+
+  it('take effect at once when the project gets another customer', async () => {
     const owner = await signInOwner();
-    await owner.post(`/customers/${fern}/access`);
+    expect((await move(owner, shop, '')).status).toBe(303);
     expect((await lina.get(`/projects/${shop}`)).status).toBe(404);
-    await owner.post(`/customers/${fern}/access`, { project: booking });
+    await move(owner, booking, fern);
     expect((await lina.get(`/projects/${booking}`)).status).toBe(200);
+  });
+
+  it('never show the comments of one company to another one', async () => {
+    const owner = await signInOwner();
+    await send(lina, 'POST /projects/:id/updates/:updateId/comments');
+    for (const step of ['directly', 'after a time without a customer']) {
+      const response = await move(owner, shop, harbor);
+      expect(response.status, step).toBe(422);
+      expect(await response.text()).toContain('Another customer wrote comments on this project.');
+      expect((await move(owner, shop, '')).status).toBe(303);
+    }
+    expect((await move(owner, shop, fern)).status).toBe(303);
   });
 
   it('sign a removed person out at once', async () => {
@@ -217,12 +276,8 @@ describe('access rules', () => {
     expect(await count('sessions')).toBe(1);
   });
 
-  it('cannot be passed with a role that does not fit', async () => {
-    const insert = (role: string, customerId: string | null) =>
-      env.DB.prepare('INSERT INTO users VALUES (?, ?, ?, ?, ?, 0)')
-        .bind('x', role, customerId, 'X', 'x@example.com')
-        .run();
-    await expect(insert('customer', null)).rejects.toThrow('CHECK');
-    await expect(insert('agency', fern)).rejects.toThrow('CHECK');
+  it('give nothing to a person without a company', async () => {
+    await env.DB.prepare('DELETE FROM memberships').run();
+    expect((await lina.get('/projects')).headers.get('Location')).toBe('/sign-in');
   });
 });

@@ -10,22 +10,21 @@ import { describePosition, formatDate } from './days';
 import type { FailedForm } from './failed-form';
 import { MAX_DAYS, type ProjectField, type ProjectValues } from './form';
 import { LineOfDays, MiniLine } from './line-of-days';
-import type { CardDetails, ProjectWithCustomers } from './repository';
+import type { CardDetails, Project } from './repository';
 
-const audience = ({ customerNames }: ProjectWithCustomers) =>
-  customerNames.join(', ') || 'No customer yet';
+const customerName = ({ customer }: Project) => customer?.name ?? 'No customer yet';
 
 interface CardProps {
-  project: ProjectWithCustomers;
+  project: Project;
   details?: CardDetails;
   today: string;
-  isAgency: boolean;
+  showCustomer: boolean;
 }
 
-const ProjectCard = ({ project, details, today, isAgency }: CardProps) => (
+const ProjectCard = ({ project, details, today, showCustomer }: CardProps) => (
   <article class="card project-card">
     <div class="card-meta">
-      {isAgency && <span>{audience(project)}</span>}
+      {showCustomer && <span>{customerName(project)}</span>}
       <span>{describePosition(project.startDate, project.dayCount, today)}</span>
     </div>
     <h2>{project.name}</h2>
@@ -55,44 +54,47 @@ const ProjectCard = ({ project, details, today, isAgency }: CardProps) => (
 );
 
 interface ListProps {
-  projects: ProjectWithCustomers[];
+  projects: Project[];
   details: Map<string, CardDetails>;
   today: string;
-  isAgency: boolean;
+  viewer: Viewer;
 }
 
-export const ProjectList = ({ projects, details, today, isAgency }: ListProps) => (
-  <>
-    <div class="heading-row">
-      <h1>{isAgency ? 'All projects' : 'Your projects'}</h1>
-      {isAgency && (
-        <a href="/projects/new" class="button">
-          New project
-        </a>
+export const ProjectList = ({ projects, details, today, viewer }: ListProps) => {
+  const isAgency = viewer.role === 'agency';
+  return (
+    <>
+      <div class="heading-row">
+        <h1>{isAgency ? 'All projects' : 'Your projects'}</h1>
+        {isAgency && (
+          <a href="/projects/new" class="button">
+            New project
+          </a>
+        )}
+      </div>
+      {projects.length === 0 && (
+        <p class="card">
+          {isAgency
+            ? 'There are no projects yet. Add the first one.'
+            : 'There are no projects here yet. You see a project as soon as your agency opens it.'}
+        </p>
       )}
-    </div>
-    {projects.length === 0 && (
-      <p class="card">
-        {isAgency
-          ? 'There are no projects yet. Add the first one.'
-          : 'There are no projects here yet. You see a project as soon as it is opened to you.'}
-      </p>
-    )}
-    <div class="project-grid">
-      {projects.map((project) => (
-        <ProjectCard
-          project={project}
-          details={details.get(project.id)}
-          today={today}
-          isAgency={isAgency}
-        />
-      ))}
-    </div>
-  </>
-);
+      <div class="project-grid">
+        {projects.map((project) => (
+          <ProjectCard
+            project={project}
+            details={details.get(project.id)}
+            today={today}
+            showCustomer={isAgency || viewer.companies.length > 1}
+          />
+        ))}
+      </div>
+    </>
+  );
+};
 
 interface DetailProps {
-  project: ProjectWithCustomers;
+  project: Project;
   plan: Plan;
   updates: Update[];
   viewer: Viewer;
@@ -127,8 +129,7 @@ export const ProjectDetail = (props: DetailProps) => {
       {isAgency && (
         <div class="heading-row">
           <p>
-            Who can see this project: <strong>{audience(project)}</strong>.{' '}
-            <a href="/customers">Change access</a>
+            Customer: <strong>{customerName(project)}</strong>
           </p>
           <a href={`/projects/${project.id}/edit`} class="button button-light">
             Edit project
@@ -150,8 +151,7 @@ export const ProjectDetail = (props: DetailProps) => {
 interface FormProps {
   /** The project that is edited, or nothing for a new project. */
   projectId?: string;
-  /** The customers to choose from, for a new project. */
-  customers?: CustomerName[];
+  customers: CustomerName[];
   values: ProjectValues;
   errors?: Errors<ProjectField>;
 }
@@ -174,16 +174,14 @@ export const ProjectForm = ({ projectId, customers, values, errors = {} }: FormP
           maxlength={90}
           required
         />
-        {customers && (
-          <Field label="Customer" name="customer" error={errors.customer}>
-            <option value="">Choose later</option>
-            {customers.map(({ id, name }) => (
-              <option value={id} selected={id === values.customer}>
-                {name}
-              </option>
-            ))}
-          </Field>
-        )}
+        <Field label="Customer" name="customer" error={errors.customer}>
+          <option value="">No customer yet</option>
+          {customers.map(({ id, name }) => (
+            <option value={id} selected={id === values.customer}>
+              {name}
+            </option>
+          ))}
+        </Field>
         <Field
           label="First day"
           name="start"

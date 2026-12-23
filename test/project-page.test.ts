@@ -122,6 +122,18 @@ describe('the project page', () => {
       expect(page).toContain('<strong>Maya Rao</strong> <span>Northlight Studio</span>');
     });
 
+    it('take no comment from the agency as a comment of a company', async () => {
+      await owner.post(comments, { comment: 'Hello.' });
+      await lina.post(comments, { comment: 'Hello.' });
+      const rows = await env.DB.prepare(
+        'SELECT author_role, customer_id IS NULL AS none FROM comments ORDER BY rowid',
+      ).all();
+      expect(rows.results).toEqual([
+        { author_role: 'agency', none: 1 },
+        { author_role: 'customer', none: 0 },
+      ]);
+    });
+
     it('stay after their author is removed', async () => {
       await lina.post(comments, { comment: 'The photos look right.' });
       await env.DB.prepare("DELETE FROM users WHERE role = 'customer'").run();

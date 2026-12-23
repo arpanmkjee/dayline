@@ -101,3 +101,11 @@ export async function publishUpdate(page: Page, title: string): Promise<void> {
   await page.getByRole('button', { name: 'Publish' }).click();
   await expect(page.getByRole('status')).toHaveText('Update published.');
 }
+
+/** Changes the customer of a project, starting from any page. */
+export async function chooseCustomer(page: Page, path: string, company: string): Promise<void> {
+  await page.goto(`${path}/edit`);
+  await page.getByRole('combobox', { name: 'Customer' }).selectOption(company);
+  await page.getByRole('button', { name: 'Save project' }).click();
+  await expect(page.getByRole('status')).toHaveText('Project saved.');
+}

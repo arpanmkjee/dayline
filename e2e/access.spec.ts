@@ -3,6 +3,7 @@ import {
   addCustomer,
   addProject,
   askForCode,
+  chooseCustomer,
   customerCard,
   daysFromToday,
   newVisitor,
@@ -28,14 +29,11 @@ test('a customer sees only the project that the agency opens', async ({ page, br
     await expect(visitor.getByRole('heading', { name: 'Page not found' })).toBeVisible();
   }
 
-  // The agency opens the second project and closes the first one.
+  // The agency gives the second project to this customer, and takes the first one away.
+  await chooseCustomer(page, hidden.path, customer.company);
+  await chooseCustomer(page, theirs.path, 'No customer yet');
   await page.goto('/customers');
-  const card = customerCard(page, customer);
-  await card.getByLabel(hidden.name).check();
-  await card.getByLabel(theirs.name).uncheck();
-  await card.getByRole('button', { name: 'Save access' }).click();
-  await expect(page.getByRole('status')).toHaveText('Project access saved.');
-  await expect(customerCard(page, customer).getByLabel(hidden.name)).toBeChecked();
+  await expect(customerCard(page, customer).getByRole('link')).toHaveText([hidden.name]);
 
   await visitor.goto('/projects');
   await expect(visitor.getByRole('heading', { name: hidden.name })).toBeVisible();
@@ -86,12 +84,40 @@ test('a wrong code shows an error, and signing out ends the session', async ({ p
   await expect(visitor).toHaveURL('/sign-in');
 });
 
-test('an email address that is taken shows an error and keeps the text', async ({ page }) => {
-  const customer = await addCustomer(page);
+test('a person at two companies sees the projects of both', async ({ page, browser }) => {
+  const first = await addCustomer(page);
+  const second = await addCustomer(page);
+  const firstProject = await addProject(page, { start: daysFromToday(0), company: first.company });
+  const secondProject = await addProject(page, {
+    start: daysFromToday(0),
+    company: second.company,
+  });
+  await page.goto('/customers');
+  const card = customerCard(page, second);
+  await card.getByText('Add a person').click();
+  await card.getByLabel('Name').fill(first.person);
+  await card.getByLabel('Email address').fill(first.email);
+  await card.getByRole('button', { name: 'Add person' }).click();
+  await expect(page.getByRole('status')).toContainText('a member of this company too');
+
+  const visitor = await newVisitor(browser);
+  await signIn(visitor, first.email);
+  await expect(visitor.getByRole('article')).toHaveCount(2);
+  for (const [project, { company }] of [
+    [firstProject, first],
+    [secondProject, second],
+  ] as const) {
+    const card = visitor.getByRole('article').filter({ hasText: project.name });
+    await expect(card).toContainText(company);
+  }
+});
+
+test('an email address of the agency shows an error and keeps the text', async ({ page }) => {
+  await page.goto('/customers');
   await page.getByLabel('Company').fill('Another company');
   await page.getByLabel('Contact person').fill('Another person');
-  await page.getByLabel('Email address').last().fill(customer.email);
+  await page.getByLabel('Email address').last().fill('maya@northlight.example');
   await page.getByRole('button', { name: 'Add customer' }).click();
-  await expect(page.getByText('This email address already has access.')).toBeVisible();
+  await expect(page.getByText('This email address belongs to the agency.')).toBeVisible();
   await expect(page.getByLabel('Company')).toHaveValue('Another company');
 });

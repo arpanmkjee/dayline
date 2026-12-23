@@ -23,18 +23,19 @@ interface SessionRow {
   role: 'agency' | 'customer';
   name: string;
   email: string;
-  customer_id: string | null;
-  customer_name: string | null;
+  companies: string;
 }
 
 /** Reads the person again on every request, so removed access ends at once. */
 export async function findViewer(env: Bindings, token: string): Promise<Viewer | null> {
   const row = await env.DB.prepare(
-    `SELECT users.id AS user_id, users.role, users.name, users.email, users.customer_id,
-            customers.name AS customer_name
+    `SELECT users.id AS user_id, users.role, users.name, users.email,
+            (SELECT json_group_array(name) FROM (
+               SELECT customers.name FROM memberships
+               JOIN customers ON customers.id = memberships.customer_id
+               WHERE memberships.user_id = users.id ORDER BY customers.name)) AS companies
      FROM sessions
      JOIN users ON users.id = sessions.user_id
-     LEFT JOIN customers ON customers.id = users.customer_id
      WHERE sessions.token_hash = ? AND sessions.expires_at > ?`,
   )
     .bind(await hashToken(token), nowInSeconds())
@@ -42,13 +43,8 @@ export async function findViewer(env: Bindings, token: string): Promise<Viewer |
   if (!row) return null;
   const person = { userId: row.user_id, name: row.name };
   if (row.role === 'agency') return isOwner(env, row.email) ? { ...person, role: 'agency' } : null;
-  if (row.customer_id === null || row.customer_name === null) return null;
-  return {
-    ...person,
-    role: 'customer',
-    customerId: row.customer_id,
-    customerName: row.customer_name,
-  };
+  const companies = JSON.parse(row.companies) as string[];
+  return companies.length > 0 ? { ...person, role: 'customer', companies } : null;
 }
 
 export const deleteSession = async (db: D1Database, token: string) =>

@@ -155,9 +155,11 @@ export async function addComment(
   const added = await db
     .prepare(
       `INSERT INTO comments
-         (id, update_id, author_role, author_name, author_company, body, created_at)
-       SELECT ?, id, ?, ?, ?, ?, ? FROM updates
-       WHERE id = ? AND project_id = ? AND published_at IS NOT NULL
+         (id, update_id, author_role, author_name, author_company, body, created_at, customer_id)
+       SELECT ?1, updates.id, ?2, ?3, ?4, ?5, ?6,
+              CASE ?2 WHEN 'customer' THEN projects.customer_id END
+       FROM updates JOIN projects ON projects.id = updates.project_id
+       WHERE updates.id = ?7 AND projects.id = ?8 AND published_at IS NOT NULL
        RETURNING id`,
     )
     .bind(

@@ -51,6 +51,11 @@ describe('the agency', () => {
     expect(await count('projects')).toBe(0);
   });
 
+  it('lists the projects of each customer', async () => {
+    await addProject('Online shop', await addCustomer('Fern & Fold', 'lina@fernfold.example'));
+    expect(await (await owner.get('/customers')).text()).toContain('>Online shop</a>');
+  });
+
   it('edits a project', async () => {
     const id = await addProject('Old name');
     const response = await owner.post(`/projects/${id}/edit`, { ...PROJECT, name: 'New name' });
@@ -76,18 +81,30 @@ describe('the agency', () => {
     }
   });
 
-  it('cannot use one email address for two people', async () => {
+  it('cannot add its own email address, or a person twice', async () => {
     const id = await addCustomer('Fern & Fold', 'lina@fernfold.example');
-    const person = { person: 'Lina', email: 'LINA@fernfold.example' };
-    for (const response of [
-      await owner.post('/customers', { company: 'Harbor Clinic', ...person }),
-      await owner.post(`/customers/${id}/people`, person),
-    ]) {
+    for (const [path, email, message] of [
+      ['/customers', env.OWNER_EMAIL, 'This email address belongs to the agency.'],
+      [`/customers/${id}/people`, env.OWNER_EMAIL, 'This email address belongs to the agency.'],
+      [`/customers/${id}/people`, 'LINA@fernfold.example', 'already a member of this company'],
+    ] as const) {
+      const response = await owner.post(path, { company: 'New', person: 'Someone', email });
       expect(response.status).toBe(422);
-      expect(await response.text()).toContain('This email address already has access.');
+      expect(await response.text()).toContain(message);
     }
-    // The company must not stay behind without its contact person.
-    expect(await count('customers')).toBe(1);
+    expect([await count('customers'), await count('memberships')]).toEqual([1, 1]);
+  });
+
+  it('adds a known person to a second company, and keeps their name', async () => {
+    await addCustomer('Fern & Fold', 'lina@fernfold.example');
+    const id = await addCustomer('Harbor Clinic', 'omar@harborclinic.example');
+    const response = await owner.post(`/customers/${id}/people`, {
+      person: 'Another name',
+      email: 'LINA@fernfold.example',
+    });
+    expect(response.headers.get('Location')).toBe('/customers?notice=member-added');
+    expect([await count('users'), await count('memberships')]).toEqual([3, 3]);
+    expect(await (await owner.get('/customers')).text()).not.toContain('Another name');
   });
 
   it('adds and removes a second person', async () => {

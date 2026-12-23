@@ -1,5 +1,4 @@
 import type { Errors } from '../lib/form';
-import type { Project } from '../projects/repository';
 import { Field } from '../ui/field';
 import type { CustomerField, CustomerValues } from './form';
 import type { Customer } from './repository';
@@ -40,11 +39,10 @@ const PersonFields = ({ failed, personLabel }: PersonFieldsProps) => (
 
 interface CardProps {
   customer: Customer;
-  projects: Project[];
   failed?: FailedForm;
 }
 
-const CustomerCard = ({ customer, projects, failed }: CardProps) => (
+const CustomerCard = ({ customer, failed }: CardProps) => (
   <article class="card stack">
     <h2>{customer.name}</h2>
     {customer.people.length === 0 && <p>Nobody at this company can sign in.</p>}
@@ -76,50 +74,41 @@ const CustomerCard = ({ customer, projects, failed }: CardProps) => (
         </button>
       </form>
     </details>
-    <form method="post" action={`/customers/${customer.id}/access`} class="stack">
-      <fieldset>
-        <legend>Projects they can see</legend>
-        {projects.length === 0 && <p>There are no projects yet.</p>}
-        {projects.map((project) => (
-          <label class="check">
-            <input
-              type="checkbox"
-              name="project"
-              value={project.id}
-              checked={customer.projectIds.has(project.id)}
-            />
-            {project.name}
-          </label>
-        ))}
-      </fieldset>
-      {projects.length > 0 && (
-        <button type="submit" class="button button-light">
-          Save access<span class="visually-hidden"> for {customer.name}</span>
-        </button>
+    <div class="stack-small">
+      <h3>Projects</h3>
+      {customer.projects.length === 0 && (
+        <p>No projects yet. You choose the customer on the page of a project.</p>
       )}
-    </form>
+      <ul class="plain-list">
+        {customer.projects.map((project) => (
+          <li>
+            <a href={`/projects/${project.id}`}>{project.name}</a>
+          </li>
+        ))}
+      </ul>
+    </div>
   </article>
 );
 
 interface PageProps {
   customers: Customer[];
-  projects: Project[];
   failed?: FailedForm;
 }
 
-export const CustomersPage = ({ customers, projects, failed }: PageProps) => {
+export const CustomersPage = ({ customers, failed }: PageProps) => {
   const failedNew = failed?.customerId === null ? failed : undefined;
   return (
     <>
       <div class="stack-small">
         <h1>Customers</h1>
-        <p class="lead">Each person sees only the projects you select for their company.</p>
+        <p class="lead">
+          A person can be at more than one company, and sees only the projects of their companies.
+        </p>
       </div>
       <div class="customer-grid">
         {customers.map((customer) => (
           <CustomerCard
             customer={customer}
-            projects={projects}
             failed={failed?.customerId === customer.id ? failed : undefined}
           />
         ))}

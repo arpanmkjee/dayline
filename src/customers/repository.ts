@@ -13,29 +13,35 @@ export interface Person {
 
 export interface Customer extends CustomerName {
   people: Person[];
-  /** The projects that this company can see. */
-  projectIds: Set<string>;
+  projects: { id: string; name: string }[];
 }
 
-/** Every company, with its people and its access. */
+/** Every company, with its people and its projects. */
 export async function listCustomers(db: D1Database): Promise<Customer[]> {
-  const [customers, people, access] = (await db.batch([
+  const [customers, people, projects] = (await db.batch([
     db.prepare('SELECT id, name FROM customers ORDER BY name, created_at'),
     db.prepare(
-      'SELECT id, name, email, customer_id FROM users WHERE customer_id IS NOT NULL ORDER BY created_at, name',
+      `SELECT users.id, name, email, customer_id
+       FROM memberships JOIN users ON users.id = memberships.user_id
+       ORDER BY memberships.created_at, name`,
     ),
-    db.prepare('SELECT customer_id, project_id FROM project_customers'),
+    db.prepare(
+      `SELECT id, name, customer_id FROM projects WHERE customer_id IS NOT NULL
+       ORDER BY start_date DESC, name`,
+    ),
   ])) as [
     D1Result<CustomerName>,
     D1Result<Person & { customer_id: string }>,
-    D1Result<{ customer_id: string; project_id: string }>,
+    D1Result<{ id: string; name: string; customer_id: string }>,
   ];
   const byId = new Map<string, Customer>(
-    customers.results.map(({ id, name }) => [id, { id, name, people: [], projectIds: new Set() }]),
+    customers.results.map(({ id, name }) => [id, { id, name, people: [], projects: [] }]),
   );
   for (const { customer_id, ...person } of people.results)
     byId.get(customer_id)?.people.push(person);
-  for (const row of access.results) byId.get(row.customer_id)?.projectIds.add(row.project_id);
+  for (const { customer_id, ...project } of projects.results) {
+    byId.get(customer_id)?.projects.push(project);
+  }
   return [...byId.values()];
 }
 
@@ -45,75 +51,84 @@ export const listCustomerNames = async (db: D1Database) =>
 export const customerExists = async (db: D1Database, id: string) =>
   (await db.prepare('SELECT 1 FROM customers WHERE id = ?').bind(id).first()) !== null;
 
-const insertPerson = (db: D1Database, customerId: string, person: Omit<Person, 'id'>) =>
+type NewPerson = Omit<Person, 'id'>;
+
+/**
+ * Makes the person a member of the company, and creates the person if the email
+ * address is new. A known person keeps their name. Agency people cannot become
+ * members, so the last statement adds nothing for them.
+ */
+const joinStatements = (db: D1Database, customerId: string, person: NewPerson) => [
   db
     .prepare(
-      `INSERT INTO users (id, role, customer_id, name, email, created_at)
-       VALUES (?, 'customer', ?, ?, ?, ?)`,
+      `INSERT INTO users (id, role, name, email, created_at) VALUES (?, 'customer', ?, ?, ?)
+       ON CONFLICT (email) DO NOTHING`,
     )
-    .bind(crypto.randomUUID(), customerId, person.name, person.email, nowInSeconds());
+    .bind(crypto.randomUUID(), person.name, person.email, nowInSeconds()),
+  db
+    .prepare(
+      `INSERT INTO memberships (user_id, customer_id, created_at)
+       SELECT id, ?, ? FROM users WHERE email = ? AND role = 'customer'
+       ON CONFLICT DO NOTHING`,
+    )
+    .bind(customerId, nowInSeconds(), person.email),
+];
 
-/** Runs the statements together. Returns false when an email address is taken. */
-async function runUnlessEmailTaken(
-  db: D1Database,
-  statements: D1PreparedStatement[],
-): Promise<boolean> {
-  try {
-    await db.batch(statements);
-    return true;
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('UNIQUE constraint failed: users.email')) {
-      return false;
-    }
-    throw error;
-  }
-}
+const isAgencyEmail = async (db: D1Database, email: string) =>
+  (await db
+    .prepare("SELECT 1 FROM users WHERE email = ? AND role = 'agency'")
+    .bind(email)
+    .first()) !== null;
 
-export function createCustomer(
+/** "joined" means that the person already existed at another company. */
+export type AddResult = 'added' | 'joined' | 'already a member' | 'agency';
+
+export async function createCustomer(
   db: D1Database,
   name: string,
-  person: Omit<Person, 'id'>,
-): Promise<boolean> {
+  person: NewPerson,
+): Promise<AddResult> {
+  if (await isAgencyEmail(db, person.email)) return 'agency';
   const id = crypto.randomUUID();
-  return runUnlessEmailTaken(db, [
+  const [, added] = await db.batch([
     db
       .prepare('INSERT INTO customers (id, name, created_at) VALUES (?, ?, ?)')
       .bind(id, name, nowInSeconds()),
-    insertPerson(db, id, person),
+    ...joinStatements(db, id, person),
   ]);
+  return added?.meta.changes ? 'added' : 'joined';
 }
 
-export const addPerson = (db: D1Database, customerId: string, person: Omit<Person, 'id'>) =>
-  runUnlessEmailTaken(db, [insertPerson(db, customerId, person)]);
+export async function addPerson(
+  db: D1Database,
+  customerId: string,
+  person: NewPerson,
+): Promise<AddResult> {
+  if (await isAgencyEmail(db, person.email)) return 'agency';
+  const [added, joined] = await db.batch(joinStatements(db, customerId, person));
+  if (!joined?.meta.changes) return 'already a member';
+  return added?.meta.changes ? 'added' : 'joined';
+}
 
-/** Their sessions and codes go too, because the database deletes them together. */
+/**
+ * Ends the membership. A person without any company is deleted, and their
+ * sessions and codes go with them.
+ */
 export async function removePerson(
   db: D1Database,
   customerId: string,
   personId: string,
 ): Promise<boolean> {
-  const removed = await db
-    .prepare(
-      `DELETE FROM users WHERE id = ? AND customer_id = ? AND role = 'customer' RETURNING id`,
-    )
-    .bind(personId, customerId)
-    .first();
-  return removed !== null;
-}
-
-/** Replaces the company's access with exactly these projects. */
-export async function setAccess(
-  db: D1Database,
-  customerId: string,
-  projectIds: string[],
-): Promise<void> {
-  await db.batch([
-    db.prepare('DELETE FROM project_customers WHERE customer_id = ?').bind(customerId),
+  const [ended] = await db.batch([
+    db
+      .prepare('DELETE FROM memberships WHERE user_id = ? AND customer_id = ?')
+      .bind(personId, customerId),
     db
       .prepare(
-        `INSERT INTO project_customers (project_id, customer_id)
-         SELECT id, ? FROM projects WHERE id IN (SELECT value FROM json_each(?))`,
+        `DELETE FROM users WHERE id = ?1 AND role = 'customer'
+         AND NOT EXISTS (SELECT 1 FROM memberships WHERE user_id = ?1)`,
       )
-      .bind(customerId, JSON.stringify(projectIds)),
+      .bind(personId),
   ]);
+  return Boolean(ended?.meta.changes);
 }

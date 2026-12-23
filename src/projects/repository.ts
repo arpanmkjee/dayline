@@ -1,3 +1,4 @@
+import type { CustomerName } from '../customers/repository';
 import type { Viewer } from '../env';
 import { nowInSeconds } from '../lib/time';
 
@@ -7,14 +8,11 @@ export interface Project {
   summary: string;
   startDate: string;
   dayCount: number;
+  /** The one company that can see the project, if any. */
+  customer: CustomerName | null;
 }
 
-export type ProjectInput = Omit<Project, 'id'>;
-
-export interface ProjectWithCustomers extends Project {
-  /** Companies that can see the project. Empty for a customer's own view. */
-  customerNames: string[];
-}
+export type ProjectInput = Omit<Project, 'id' | 'customer'>;
 
 interface ProjectRow {
   id: string;
@@ -22,38 +20,33 @@ interface ProjectRow {
   summary: string;
   start_date: string;
   day_count: number;
-  customer_names: string;
+  customer_id: string | null;
+  customer_name: string | null;
 }
 
 /**
  * The access rule, in one place. The agency sees every project, and a customer
- * sees only the projects that were opened to their company. Every read of a
+ * sees only the projects of the companies they are a member of. Every read of a
  * project goes through here.
  */
 async function selectVisible(
   db: D1Database,
   viewer: Viewer,
   projectId: string | null,
-): Promise<ProjectWithCustomers[]> {
+): Promise<Project[]> {
   const isAgency = viewer.role === 'agency';
-  // A customer never learns which other companies can see the project.
-  const names = isAgency
-    ? `(SELECT json_group_array(name) FROM (
-         SELECT customers.name FROM project_customers
-         JOIN customers ON customers.id = project_customers.customer_id
-         WHERE project_customers.project_id = projects.id ORDER BY customers.name))`
-    : `'[]'`;
   const access = isAgency
     ? '?1 IS NULL'
-    : 'EXISTS (SELECT 1 FROM project_customers WHERE project_id = projects.id AND customer_id = ?1)';
+    : 'projects.customer_id IN (SELECT customer_id FROM memberships WHERE user_id = ?1)';
   const { results } = await db
     .prepare(
-      `SELECT id, name, summary, start_date, day_count, ${names} AS customer_names
-       FROM projects
-       WHERE ${access} AND (?2 IS NULL OR id = ?2)
-       ORDER BY start_date DESC, name`,
+      `SELECT projects.id, projects.name, summary, start_date, day_count,
+              customer_id, customers.name AS customer_name
+       FROM projects LEFT JOIN customers ON customers.id = projects.customer_id
+       WHERE ${access} AND (?2 IS NULL OR projects.id = ?2)
+       ORDER BY start_date DESC, projects.name`,
     )
-    .bind(isAgency ? null : viewer.customerId, projectId)
+    .bind(isAgency ? null : viewer.userId, projectId)
     .all<ProjectRow>();
   return results.map((row) => ({
     id: row.id,
@@ -61,7 +54,10 @@ async function selectVisible(
     summary: row.summary,
     startDate: row.start_date,
     dayCount: row.day_count,
-    customerNames: JSON.parse(row.customer_names) as string[],
+    customer:
+      row.customer_id !== null && row.customer_name !== null
+        ? { id: row.customer_id, name: row.customer_name }
+        : null,
   }));
 }
 
@@ -72,38 +68,51 @@ export const listVisibleProjects = (db: D1Database, viewer: Viewer) =>
 export const findVisibleProject = async (db: D1Database, viewer: Viewer, id: string) =>
   (await selectVisible(db, viewer, id))[0] ?? null;
 
-/** Adds a project and opens it to one customer, if there is one. */
 export async function createProject(
   db: D1Database,
   input: ProjectInput,
   customerId: string | null,
 ): Promise<string> {
   const id = crypto.randomUUID();
-  const project = db
+  await db
     .prepare(
-      `INSERT INTO projects (id, name, summary, start_date, day_count, created_at)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO projects (id, name, summary, start_date, day_count, customer_id, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
     )
-    .bind(id, input.name, input.summary, input.startDate, input.dayCount, nowInSeconds());
-  const access = db
-    .prepare('INSERT INTO project_customers (project_id, customer_id) VALUES (?, ?)')
-    .bind(id, customerId);
-  await db.batch(customerId ? [project, access] : [project]);
+    .bind(
+      id,
+      input.name,
+      input.summary,
+      input.startDate,
+      input.dayCount,
+      customerId,
+      nowInSeconds(),
+    )
+    .run();
   return id;
 }
 
-/** Returns false when the project does not exist. */
+/**
+ * Returns false, and changes nothing, when the project has comments from
+ * another company. The new company must not read those.
+ */
 export async function updateProject(
   db: D1Database,
   id: string,
   input: ProjectInput,
+  customerId: string | null,
 ): Promise<boolean> {
   const updated = await db
     .prepare(
-      `UPDATE projects SET name = ?, summary = ?, start_date = ?, day_count = ?
-       WHERE id = ? RETURNING id`,
+      `UPDATE projects
+       SET name = ?1, summary = ?2, start_date = ?3, day_count = ?4, customer_id = ?5
+       WHERE id = ?6 AND (?5 IS NULL OR NOT EXISTS (
+         SELECT 1 FROM comments JOIN updates ON updates.id = comments.update_id
+         WHERE updates.project_id = ?6 AND comments.author_role = 'customer'
+           AND comments.customer_id IS NOT ?5))
+       RETURNING id`,
     )
-    .bind(input.name, input.summary, input.startDate, input.dayCount, id)
+    .bind(input.name, input.summary, input.startDate, input.dayCount, customerId, id)
     .first();
   return updated !== null;
 }
@@ -159,8 +168,9 @@ export async function listReaders(db: D1Database, projectId: string): Promise<st
   const { results } = await db
     .prepare(
       `SELECT users.name FROM users
-       JOIN project_customers ON project_customers.customer_id = users.customer_id
-       WHERE project_customers.project_id = ? ORDER BY users.name`,
+       JOIN memberships ON memberships.user_id = users.id
+       JOIN projects ON projects.customer_id = memberships.customer_id
+       WHERE projects.id = ? ORDER BY users.name`,
     )
     .bind(projectId)
     .all<{ name: string }>();
