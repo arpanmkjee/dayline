@@ -14,7 +14,7 @@
 **Dayline is an open source client portal for freelancers and small agencies.** Each client project gets one calm page that shows which day it is on, what changed last and what comes next. You write a short update once, and your client no longer has to ask for it.
 
 > [!IMPORTANT]
-> **Dayline is being built.** Sign-in, customers, projects and access rules work, and you can [run them on your computer](#run-it-on-your-computer). The pictures below are from the clickable design and use made-up data. This page describes the complete first version, and the [roadmap](#roadmap) shows what is finished.
+> **Dayline is being built.** Sign-in, customers, projects, access rules and the full project page work, and you can [run them on your computer](#run-it-on-your-computer). The pictures below are from the clickable design and use made-up data. This page describes the complete first version, and the [roadmap](#roadmap) shows what is finished.
 
 ## Why Dayline
 
@@ -130,7 +130,7 @@ Documents and demos are links, so they keep the sharing settings of the place wh
 - [x] Plan the first version
 - [x] Approve the clickable design
 - [x] Build sign-in, clients, projects and access rules, with tests
-- [ ] Build the project page: line of days, updates, comments, scope, dates and links
+- [x] Build the project page: line of days, updates, comments, scope, dates and links
 - [ ] Add email notices and the payment link
 - [ ] Add the landing page and a public sample project
 - [ ] Review security and write the installation guide
@@ -151,7 +151,7 @@ npm run dev
 
 Open the address that the last command prints. Sign in as the agency with `maya@northlight.example`, or as a client with `lina@fernfold.example`. No email is sent: the code appears in the terminal.
 
-`npm run check` runs the linter, the type check and the tests.
+`npm run check` runs the linter, the type check and the tests. `npm run test:browser` clicks through the main steps in Chromium, at desktop and phone size. It needs `npx playwright install chromium` once.
 
 The guide for your own Cloudflare account will come with the first release.
 

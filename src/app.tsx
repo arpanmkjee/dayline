@@ -7,9 +7,11 @@ import { requireAgency, requireViewer } from './auth/middleware';
 import { authRoutes } from './auth/routes';
 import { customerRoutes } from './customers/routes';
 import type { AppEnv } from './env';
+import { planRoutes } from './plan/routes';
 import { projectAdminRoutes, projectRoutes } from './projects/routes';
 import { MessagePage } from './ui/layout';
 import { render } from './ui/render';
+import { commentRoutes, updateRoutes } from './updates/routes';
 
 export const app = new Hono<AppEnv>();
 
@@ -67,8 +69,11 @@ app.route('/', authRoutes);
 // 2. Signed-in people. Each query limits customers to their own projects.
 app.use(requireViewer);
 app.route('/', projectRoutes);
+app.route('/', commentRoutes);
 
 // 3. The agency.
 app.use(requireAgency);
 app.route('/', projectAdminRoutes);
+app.route('/', updateRoutes);
+app.route('/', planRoutes);
 app.route('/', customerRoutes);

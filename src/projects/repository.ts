@@ -107,3 +107,62 @@ export async function updateProject(
     .first();
   return updated !== null;
 }
+
+export interface CardDetails {
+  /** The title of the newest published update. */
+  latestUpdate: string | null;
+  nextDate: { title: string; date: string } | null;
+}
+
+/** What the cards show, for projects that the viewer can see. */
+export async function readCardDetails(
+  db: D1Database,
+  projects: Project[],
+  today: string,
+): Promise<Map<string, CardDetails>> {
+  const { results } = await db
+    .prepare(
+      `SELECT projects.id,
+         (SELECT title FROM updates
+          WHERE project_id = projects.id AND published_at IS NOT NULL
+          ORDER BY published_at DESC, created_at DESC, rowid DESC LIMIT 1) AS latest_update,
+         next.title AS next_title, next.date AS next_date
+       FROM projects
+       LEFT JOIN milestones AS next ON next.rowid = (
+         SELECT rowid FROM milestones WHERE project_id = projects.id AND date >= ?1
+         ORDER BY date, rowid LIMIT 1)
+       WHERE projects.id IN (SELECT value FROM json_each(?2))`,
+    )
+    .bind(today, JSON.stringify(projects.map(({ id }) => id)))
+    .all<{
+      id: string;
+      latest_update: string | null;
+      next_title: string | null;
+      next_date: string | null;
+    }>();
+  return new Map(
+    results.map((row) => [
+      row.id,
+      {
+        latestUpdate: row.latest_update,
+        nextDate:
+          row.next_title !== null && row.next_date !== null
+            ? { title: row.next_title, date: row.next_date }
+            : null,
+      },
+    ]),
+  );
+}
+
+/** The names of the customer people who can see the project. */
+export async function listReaders(db: D1Database, projectId: string): Promise<string[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT users.name FROM users
+       JOIN project_customers ON project_customers.customer_id = users.customer_id
+       WHERE project_customers.project_id = ? ORDER BY users.name`,
+    )
+    .bind(projectId)
+    .all<{ name: string }>();
+  return results.map(({ name }) => name);
+}

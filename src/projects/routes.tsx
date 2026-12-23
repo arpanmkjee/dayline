@@ -1,65 +1,31 @@
-import { type Context, Hono } from 'hono';
-import type { ContentfulStatusCode } from 'hono/utils/http-status';
+import { Hono } from 'hono';
 import { listCustomerNames } from '../customers/repository';
 import type { AppEnv } from '../env';
 import { readFields } from '../lib/form';
 import { ID } from '../lib/id';
-import { Page } from '../ui/layout';
-import { readNotice } from '../ui/notices';
-import { type Markup, render } from '../ui/render';
 import { todayIn } from './days';
 import { PROJECT_FIELDS, parseProject } from './form';
-import {
-  createProject,
-  findVisibleProject,
-  listVisibleProjects,
-  updateProject,
-} from './repository';
-import { ProjectDetail, ProjectForm, ProjectList } from './views';
-
-const show = (
-  c: Context<AppEnv>,
-  title: string,
-  content: Markup,
-  status: ContentfulStatusCode = 200,
-) =>
-  render(
-    c,
-    <Page
-      title={title}
-      viewer={c.var.viewer}
-      agencyName={c.env.AGENCY_NAME}
-      current="projects"
-      notice={readNotice(c.req.query('notice'))}
-    >
-      {content}
-    </Page>,
-    status,
-  );
+import { withProject } from './middleware';
+import { showInProjects, showProject } from './page';
+import { createProject, listVisibleProjects, readCardDetails, updateProject } from './repository';
+import { ProjectForm, ProjectList } from './views';
 
 /** Pages for everyone who is signed in. */
 export const projectRoutes = new Hono<AppEnv>();
 
 projectRoutes.get('/projects', async (c) => {
+  const today = todayIn(c.env.TIME_ZONE);
   const projects = await listVisibleProjects(c.env.DB, c.var.viewer);
+  const details = await readCardDetails(c.env.DB, projects, today);
   const isAgency = c.var.viewer.role === 'agency';
-  return show(
+  return showInProjects(
     c,
     'Projects',
-    <ProjectList projects={projects} today={todayIn(c.env.TIME_ZONE)} isAgency={isAgency} />,
+    <ProjectList projects={projects} details={details} today={today} isAgency={isAgency} />,
   );
 });
 
-projectRoutes.get(`/projects/${ID}`, async (c) => {
-  const project = await findVisibleProject(c.env.DB, c.var.viewer, c.req.param('id'));
-  if (!project) return c.notFound();
-  const isAgency = c.var.viewer.role === 'agency';
-  return show(
-    c,
-    project.name,
-    <ProjectDetail project={project} today={todayIn(c.env.TIME_ZONE)} isAgency={isAgency} />,
-  );
-});
+projectRoutes.get(`/projects/${ID}`, withProject, (c) => showProject(c));
 
 /** Changes, for the agency only. */
 export const projectAdminRoutes = new Hono<AppEnv>();
@@ -73,7 +39,7 @@ projectAdminRoutes.get('/projects/new', async (c) => {
     customer: '',
   };
   const customers = await listCustomerNames(c.env.DB);
-  return show(c, 'New project', <ProjectForm customers={customers} values={values} />);
+  return showInProjects(c, 'New project', <ProjectForm customers={customers} values={values} />);
 });
 
 projectAdminRoutes.post('/projects', async (c) => {
@@ -85,7 +51,7 @@ projectAdminRoutes.post('/projects', async (c) => {
     errors.customer = 'Choose a customer from the list.';
   }
   if (!parsed.ok || errors.customer) {
-    return show(
+    return showInProjects(
       c,
       'New project',
       <ProjectForm customers={customers} values={values} errors={errors} />,
@@ -96,9 +62,8 @@ projectAdminRoutes.post('/projects', async (c) => {
   return c.redirect(`/projects/${id}?notice=project-added`, 303);
 });
 
-projectAdminRoutes.get(`/projects/${ID}/edit`, async (c) => {
-  const project = await findVisibleProject(c.env.DB, c.var.viewer, c.req.param('id'));
-  if (!project) return c.notFound();
+projectAdminRoutes.get(`/projects/${ID}/edit`, withProject, (c) => {
+  const { project } = c.var;
   const values = {
     name: project.name,
     summary: project.summary,
@@ -106,7 +71,7 @@ projectAdminRoutes.get(`/projects/${ID}/edit`, async (c) => {
     days: String(project.dayCount),
     customer: '',
   };
-  return show(c, 'Edit project', <ProjectForm projectId={project.id} values={values} />);
+  return showInProjects(c, 'Edit project', <ProjectForm projectId={project.id} values={values} />);
 });
 
 projectAdminRoutes.post(`/projects/${ID}/edit`, async (c) => {
@@ -114,7 +79,7 @@ projectAdminRoutes.post(`/projects/${ID}/edit`, async (c) => {
   const values = { ...(await readFields(c, PROJECT_FIELDS)), customer: '' };
   const parsed = parseProject(values);
   if (!parsed.ok) {
-    return show(
+    return showInProjects(
       c,
       'Edit project',
       <ProjectForm projectId={id} values={values} errors={parsed.errors} />,

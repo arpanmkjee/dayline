@@ -1,0 +1,74 @@
+import { checkText, type Parsed, result } from '../lib/form';
+import { isDate } from '../projects/days';
+import {
+  FEATURE_STATUSES,
+  type Feature,
+  type FeatureStatus,
+  LINK_KINDS,
+  type Link,
+  MILESTONE_KINDS,
+  type Milestone,
+} from './repository';
+
+const MAX_TITLE = 90;
+const MAX_URL = 2000;
+
+const isKeyOf = <Key extends string>(options: Record<Key, string>, value: string): value is Key =>
+  Object.hasOwn(options, value);
+
+export function parseFeature(values: { title: string }): Parsed<Omit<Feature, 'id'>, 'title'> {
+  const title = checkText(values.title, 'a feature', MAX_TITLE);
+  return result({ title: values.title, status: 'planned' }, { title });
+}
+
+/** Reads the fields named "status-<id>". Anything else in the form is ignored. */
+export function parseFeatureChanges(form: FormData): Map<string, FeatureStatus | 'remove'> {
+  const changes = new Map<string, FeatureStatus | 'remove'>();
+  for (const [name, value] of form) {
+    if (!name.startsWith('status-') || typeof value !== 'string') continue;
+    if (value === 'remove' || isKeyOf(FEATURE_STATUSES, value)) {
+      changes.set(name.slice('status-'.length), value);
+    }
+  }
+  return changes;
+}
+
+export function parseMilestone(values: {
+  title: string;
+  kind: string;
+  date: string;
+}): Parsed<Omit<Milestone, 'id'>, 'title' | 'kind' | 'date'> {
+  const kind = isKeyOf(MILESTONE_KINDS, values.kind) ? values.kind : undefined;
+  return result(
+    { title: values.title, kind: kind ?? 'key_date', date: values.date },
+    {
+      title: checkText(values.title, 'a name for the date', MAX_TITLE),
+      kind: kind ? undefined : 'Choose a kind from the list.',
+      date: isDate(values.date) ? undefined : 'Enter a date.',
+    },
+  );
+}
+
+/** Only https, so a link can never run a script or open an unsafe page. */
+function checkUrl(value: string): string | undefined {
+  if (value.length > MAX_URL || !URL.canParse(value) || new URL(value).protocol !== 'https:') {
+    return 'Enter a full link that starts with https://.';
+  }
+}
+
+export function parseLink(values: {
+  title: string;
+  kind: string;
+  url: string;
+}): Parsed<Omit<Link, 'id'>, 'title' | 'kind' | 'url'> {
+  const kind = isKeyOf(LINK_KINDS, values.kind) ? values.kind : undefined;
+  const url = checkUrl(values.url);
+  return result(
+    { title: values.title, kind: kind ?? 'document', url: url ? '' : new URL(values.url).href },
+    {
+      title: checkText(values.title, 'a name for the link', MAX_TITLE),
+      kind: kind ? undefined : 'Choose a kind from the list.',
+      url,
+    },
+  );
+}

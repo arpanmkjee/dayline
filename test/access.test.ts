@@ -1,7 +1,16 @@
 import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { app } from '../src/app';
-import { addCustomer, addProject, Browser, count, signInOwner, signInPerson } from './helpers';
+import {
+  addCustomer,
+  addProject,
+  Browser,
+  count,
+  fillProject,
+  type ProjectItems,
+  signInOwner,
+  signInPerson,
+} from './helpers';
 
 /**
  * Who can use each route. A new route fails the first test below until it is
@@ -16,16 +25,43 @@ const ROUTES: Record<string, 'everyone' | 'signed in' | 'agency'> = {
   'POST /sign-out': 'everyone',
   'GET /projects': 'signed in',
   'GET /projects/:id': 'signed in',
+  'POST /projects/:id/updates/:updateId/comments': 'signed in',
   'GET /projects/new': 'agency',
   'POST /projects': 'agency',
   'GET /projects/:id/edit': 'agency',
   'POST /projects/:id/edit': 'agency',
+  'GET /projects/:id/updates/new': 'agency',
+  'POST /projects/:id/updates': 'agency',
+  'GET /projects/:id/updates/:updateId/edit': 'agency',
+  'POST /projects/:id/updates/:updateId/edit': 'agency',
+  'POST /projects/:id/updates/:updateId/delete': 'agency',
+  'POST /projects/:id/features': 'agency',
+  'POST /projects/:id/features/status': 'agency',
+  'POST /projects/:id/dates': 'agency',
+  'POST /projects/:id/dates/:dateId/remove': 'agency',
+  'POST /projects/:id/links': 'agency',
+  'POST /projects/:id/links/:linkId/remove': 'agency',
   'GET /customers': 'agency',
   'POST /customers': 'agency',
   'POST /customers/:id/access': 'agency',
   'POST /customers/:id/people': 'agency',
   'POST /customers/:id/people/:personId/remove': 'agency',
 };
+
+const TABLES = [
+  'customers',
+  'users',
+  'projects',
+  'project_customers',
+  'updates',
+  'comments',
+  'features',
+  'milestones',
+  'links',
+];
+
+/** Routes with an item of a project, such as an update, in the address. */
+const ITEM_ROUTES = Object.keys(ROUTES).filter((route) => /:(updateId|dateId|linkId)/.test(route));
 
 const routesFor = (access: string) =>
   Object.keys(ROUTES).filter((route) => ROUTES[route] === access);
@@ -35,6 +71,8 @@ describe('access rules', () => {
   let harbor: string;
   let shop: string;
   let booking: string;
+  let own: ProjectItems;
+  let others: ProjectItems;
   let lina: Browser;
 
   beforeEach(async () => {
@@ -42,18 +80,23 @@ describe('access rules', () => {
     harbor = await addCustomer('Harbor Clinic', 'omar@harborclinic.example');
     shop = await addProject('Online shop relaunch', fern);
     booking = await addProject('Appointment booking', harbor);
+    own = await fillProject(shop);
+    others = await fillProject(booking);
     lina = await signInPerson('lina@fernfold.example');
   });
 
   /** Sends a request that would work for the agency, with Lina's own ids. */
-  const send = async (browser: Browser, route: string) => {
+  const send = async (browser: Browser, route: string, project = shop, items = own) => {
     const [method, pattern = ''] = route.split(' ');
     const person = await env.DB.prepare('SELECT id FROM users WHERE customer_id = ?')
       .bind(fern)
       .first<{ id: string }>();
     const path = pattern
       .replace(':personId', person?.id ?? '')
-      .replace(':id', pattern.startsWith('/customers') ? fern : shop);
+      .replace(':updateId', items.updateId)
+      .replace(':dateId', items.dateId)
+      .replace(':linkId', items.linkId)
+      .replace(':id', pattern.startsWith('/customers') ? fern : project);
     if (method === 'GET') return browser.get(path);
     return browser.post(path, [
       ['name', 'Changed'],
@@ -64,18 +107,22 @@ describe('access rules', () => {
       ['person', 'Changed'],
       ['email', 'changed@example.com'],
       ['project', booking],
+      ['title', 'Changed'],
+      ['body', 'Changed'],
+      ['action', 'publish'],
+      ['comment', 'Changed'],
+      ['kind', pattern.includes('/dates') ? 'commitment' : 'demo'],
+      ['date', '2027-01-20'],
+      ['url', 'https://example.com/changed'],
+      [`status-${items.featureId}`, 'done'],
     ]);
   };
 
   const snapshot = async () =>
     JSON.stringify(
-      (
-        await env.DB.batch(
-          ['customers', 'users', 'projects', 'project_customers'].map((table) =>
-            env.DB.prepare(`SELECT * FROM ${table}`),
-          ),
-        )
-      ).map(({ results }) => results),
+      (await env.DB.batch(TABLES.map((table) => env.DB.prepare(`SELECT * FROM ${table}`)))).map(
+        ({ results }) => results,
+      ),
     );
 
   it('are decided for every route', () => {
@@ -119,6 +166,23 @@ describe('access rules', () => {
     const missing = await lina.get(`/projects/${crypto.randomUUID()}`);
     expect([hidden.status, missing.status]).toEqual([404, 404]);
     expect(await hidden.text()).toBe(await missing.text());
+  });
+
+  it('let a customer comment on their own project, and nowhere else', async () => {
+    const route = 'POST /projects/:id/updates/:updateId/comments';
+    expect((await send(lina, route)).status).toBe(303);
+    const before = await snapshot();
+    expect((await send(lina, route, booking, others)).status).toBe(404);
+    // Their own project in the address must not open an update of another one.
+    expect((await send(lina, route, shop, others)).status).toBe(404);
+    expect(await snapshot()).toBe(before);
+  });
+
+  it.each(ITEM_ROUTES)('keep items inside their project: %s', async (route) => {
+    const owner = await signInOwner();
+    const before = await snapshot();
+    expect((await send(owner, route, shop, others)).status).toBe(404);
+    expect(await snapshot()).toBe(before);
   });
 
   it('do not show a customer which other companies share the project', async () => {

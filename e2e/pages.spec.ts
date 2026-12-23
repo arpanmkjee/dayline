@@ -1,0 +1,53 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { addCustomer, addProject, daysFromToday, openAddForm, publishUpdate } from './helpers';
+
+test('every page fits the screen, is accessible and has no errors', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  page.on('pageerror', (error) => errors.push(error.message));
+
+  const { company } = await addCustomer(page);
+  // Sixty days is the longest line.
+  const { path } = await addProject(page, { start: daysFromToday(-40), days: 60, company });
+
+  for (const title of ['Scope agreed', 'A longer name for the first demo', 'Launch']) {
+    const dates = await openAddForm(page, 'Add a date');
+    await dates.getByLabel('Name of the date').fill(title);
+    await dates.getByLabel('Date', { exact: true }).fill(daysFromToday(title.length - 10));
+    await dates.getByRole('button', { name: 'Add a date' }).click();
+  }
+  const feature = await openAddForm(page, 'Add a feature');
+  await feature.getByLabel('Feature').fill('Checkout');
+  await feature.getByRole('button', { name: 'Add a feature' }).click();
+  await publishUpdate(page, 'An update');
+
+  const addresses = [
+    '/projects',
+    path,
+    `${path}/updates/new`,
+    `${path}/edit`,
+    '/projects/new',
+    '/customers',
+  ];
+  for (const address of addresses) {
+    await page.goto(address);
+    await check(address);
+  }
+  await page.context().clearCookies();
+  await page.goto('/sign-in');
+  await check('/sign-in');
+  expect(errors).toEqual([]);
+
+  async function check(address: string) {
+    const extra = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(extra, `sideways scroll on ${address}`).toBe(0);
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    const found = violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.html}`);
+    expect(found, `accessibility problems on ${address}`).toEqual([]);
+  }
+});

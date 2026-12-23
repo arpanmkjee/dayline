@@ -1,0 +1,16 @@
+import { checkText, type Parsed, result } from '../lib/form';
+import type { UpdateInput } from './repository';
+
+export const UPDATE_FIELDS = ['title', 'body'] as const;
+export const MAX_TITLE = 90;
+export const MAX_BODY = 4000;
+export const MAX_COMMENT = 2000;
+
+export type UpdateField = (typeof UPDATE_FIELDS)[number];
+export type UpdateValues = Record<UpdateField, string>;
+
+export const parseUpdate = (values: UpdateValues): Parsed<UpdateInput, UpdateField> =>
+  result(values, {
+    title: checkText(values.title, 'a title', MAX_TITLE),
+    body: checkText(values.body, 'a few sentences', MAX_BODY),
+  });

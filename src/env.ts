@@ -1,3 +1,5 @@
+import type { ProjectWithCustomers } from './projects/repository';
+
 export interface Bindings {
   DB: D1Database;
   AGENCY_NAME: string;
@@ -25,5 +27,10 @@ export type Viewer =
 
 export interface AppEnv {
   Bindings: Bindings;
-  Variables: { viewer: Viewer };
+  Variables: {
+    /** Set by `requireViewer`. */
+    viewer: Viewer;
+    /** Set by `withProject`, only when the viewer can see the project. */
+    project: ProjectWithCustomers;
+  };
 }

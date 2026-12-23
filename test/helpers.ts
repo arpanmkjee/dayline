@@ -4,7 +4,9 @@ import { app } from '../src/app';
 import { createSession } from '../src/auth/sessions';
 import { createCustomer } from '../src/customers/repository';
 import type { Bindings } from '../src/env';
+import { addFeature, addLink, addMilestone, readPlan } from '../src/plan/repository';
 import { createProject } from '../src/projects/repository';
+import { createUpdate } from '../src/updates/repository';
 
 export const ORIGIN = 'https://dayline.example';
 
@@ -101,3 +103,32 @@ export const addProject = (name: string, customerId: string | null = null) =>
 
 export const count = async (table: string) =>
   (await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first<{ n: number }>())?.n;
+
+/** Adds one of everything to a project, and returns the ids. */
+export async function fillProject(projectId: string) {
+  await addFeature(env.DB, projectId, { title: 'Checkout', status: 'planned' });
+  await addMilestone(env.DB, projectId, {
+    title: 'First demo',
+    kind: 'commitment',
+    date: '2027-01-12',
+  });
+  await addLink(env.DB, projectId, {
+    title: 'Shop demo',
+    kind: 'demo',
+    url: 'https://example.com/',
+  });
+  const { features, milestones, links } = await readPlan(env.DB, projectId);
+  return {
+    updateId: await createUpdate(
+      env.DB,
+      projectId,
+      { title: 'Search is ready', body: 'It finds every product.' },
+      '2027-01-15',
+    ),
+    featureId: features[0]?.id as string,
+    dateId: milestones[0]?.id as string,
+    linkId: links[0]?.id as string,
+  };
+}
+
+export type ProjectItems = Awaited<ReturnType<typeof fillProject>>;

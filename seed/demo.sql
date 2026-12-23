@@ -25,3 +25,52 @@ INSERT INTO project_customers (project_id, customer_id) VALUES
   ('00000000-0000-4000-8000-0000000000b2', '00000000-0000-4000-8000-0000000000c1'),
   ('00000000-0000-4000-8000-0000000000b3', '00000000-0000-4000-8000-0000000000c2'),
   ('00000000-0000-4000-8000-0000000000b4', '00000000-0000-4000-8000-0000000000c3');
+
+INSERT INTO updates (id, project_id, title, body, created_at, published_at, published_on) VALUES
+  ('00000000-0000-4000-8000-000000001001', '00000000-0000-4000-8000-0000000000b1', 'Checkout works from cart to receipt', 'You can now place a test order from start to finish. Card payments and the receipt page both work.' || char(10) || 'Next, I will finish the order emails and check the shop on older phones.', unixepoch('now', '+0 days'), unixepoch('now', '+0 days'), date('now', '+0 days')),
+  ('00000000-0000-4000-8000-000000001004', '00000000-0000-4000-8000-0000000000b1', 'Product pages and search are ready', 'All 48 products have their new pages. Search finds products by name, color and size.', unixepoch('now', '-4 days'), unixepoch('now', '-4 days'), date('now', '-4 days')),
+  ('00000000-0000-4000-8000-000000001005', '00000000-0000-4000-8000-0000000000b1', 'First demo is online', 'The demo link is on this page. Please look at the home page and tell me what you think of the photo sizes.', unixepoch('now', '-7 days'), unixepoch('now', '-7 days'), date('now', '-7 days')),
+  ('00000000-0000-4000-8000-000000001007', '00000000-0000-4000-8000-0000000000b1', 'Order emails are ready', 'Customers now get an email when they order and when you ship.' || char(10) || 'Please send me the final logo for the email header.', unixepoch(), NULL, NULL),
+  ('00000000-0000-4000-8000-000000001008', '00000000-0000-4000-8000-0000000000b3', 'The calendar shows free times', 'The calendar now reads the clinic opening hours.', unixepoch('now', '-1 days'), unixepoch('now', '-1 days'), date('now', '-1 days')),
+  ('00000000-0000-4000-8000-000000001009', '00000000-0000-4000-8000-0000000000b4', 'Low stock alerts are on', 'You get an alert when fewer than three copies remain.', unixepoch('now', '-1 days'), unixepoch('now', '-1 days'), date('now', '-1 days'));
+
+INSERT INTO comments (id, update_id, author_role, author_name, author_company, body, created_at) VALUES
+  ('00000000-0000-4000-8000-000000001002', '00000000-0000-4000-8000-000000001001', 'customer', 'Lina Haddad', 'Fern & Fold', 'This looks great. Can customers add a gift note?', unixepoch('now', '+0 days')),
+  ('00000000-0000-4000-8000-000000001003', '00000000-0000-4000-8000-000000001001', 'agency', 'Maya Rao', 'Northlight Studio', 'Yes. I added gift notes to the feature list, and they fit before launch.', unixepoch('now', '+0 days')),
+  ('00000000-0000-4000-8000-000000001006', '00000000-0000-4000-8000-000000001005', 'customer', 'Lina Haddad', 'Fern & Fold', 'The photos look right to us.', unixepoch('now', '-7 days'));
+
+INSERT INTO features (id, project_id, title, status, created_at) VALUES
+  ('00000000-0000-4000-8000-000000001010', '00000000-0000-4000-8000-0000000000b1', 'Product pages', 'done', unixepoch()),
+  ('00000000-0000-4000-8000-000000001011', '00000000-0000-4000-8000-0000000000b1', 'Search and filters', 'done', unixepoch()),
+  ('00000000-0000-4000-8000-000000001012', '00000000-0000-4000-8000-0000000000b1', 'Checkout', 'in_progress', unixepoch()),
+  ('00000000-0000-4000-8000-000000001013', '00000000-0000-4000-8000-0000000000b1', 'Order emails', 'in_progress', unixepoch()),
+  ('00000000-0000-4000-8000-000000001014', '00000000-0000-4000-8000-0000000000b1', 'Gift notes', 'planned', unixepoch()),
+  ('00000000-0000-4000-8000-000000001015', '00000000-0000-4000-8000-0000000000b2', 'Signup form', 'planned', unixepoch()),
+  ('00000000-0000-4000-8000-000000001016', '00000000-0000-4000-8000-0000000000b2', 'Welcome email', 'planned', unixepoch()),
+  ('00000000-0000-4000-8000-000000001017', '00000000-0000-4000-8000-0000000000b3', 'Calendar', 'in_progress', unixepoch()),
+  ('00000000-0000-4000-8000-000000001018', '00000000-0000-4000-8000-0000000000b3', 'Reminders', 'planned', unixepoch()),
+  ('00000000-0000-4000-8000-000000001019', '00000000-0000-4000-8000-0000000000b4', 'Stock list', 'done', unixepoch()),
+  ('00000000-0000-4000-8000-000000001020', '00000000-0000-4000-8000-0000000000b4', 'Low stock alerts', 'done', unixepoch()),
+  ('00000000-0000-4000-8000-000000001021', '00000000-0000-4000-8000-0000000000b4', 'Export', 'in_progress', unixepoch());
+
+INSERT INTO milestones (id, project_id, title, kind, date) VALUES
+  ('00000000-0000-4000-8000-000000001022', '00000000-0000-4000-8000-0000000000b1', 'Scope agreed', 'key_date', date('now', '-13 days')),
+  ('00000000-0000-4000-8000-000000001023', '00000000-0000-4000-8000-0000000000b1', 'First demo', 'commitment', date('now', '-7 days')),
+  ('00000000-0000-4000-8000-000000001024', '00000000-0000-4000-8000-0000000000b1', 'Checkout ready to test', 'commitment', date('now', '+2 days')),
+  ('00000000-0000-4000-8000-000000001025', '00000000-0000-4000-8000-0000000000b1', 'Launch', 'commitment', date('now', '+7 days')),
+  ('00000000-0000-4000-8000-000000001026', '00000000-0000-4000-8000-0000000000b2', 'Start', 'key_date', date('now', '+14 days')),
+  ('00000000-0000-4000-8000-000000001027', '00000000-0000-4000-8000-0000000000b2', 'Launch', 'commitment', date('now', '+23 days')),
+  ('00000000-0000-4000-8000-000000001028', '00000000-0000-4000-8000-0000000000b3', 'Scope agreed', 'key_date', date('now', '-4 days')),
+  ('00000000-0000-4000-8000-000000001029', '00000000-0000-4000-8000-0000000000b3', 'First demo', 'commitment', date('now', '+3 days')),
+  ('00000000-0000-4000-8000-000000001030', '00000000-0000-4000-8000-0000000000b3', 'Launch', 'commitment', date('now', '+16 days')),
+  ('00000000-0000-4000-8000-000000001031', '00000000-0000-4000-8000-0000000000b4', 'Scope agreed', 'key_date', date('now', '-18 days')),
+  ('00000000-0000-4000-8000-000000001032', '00000000-0000-4000-8000-0000000000b4', 'First demo', 'commitment', date('now', '-9 days')),
+  ('00000000-0000-4000-8000-000000001033', '00000000-0000-4000-8000-0000000000b4', 'Launch', 'commitment', date('now', '+2 days'));
+
+INSERT INTO links (id, project_id, kind, title, url, created_at) VALUES
+  ('00000000-0000-4000-8000-000000001034', '00000000-0000-4000-8000-0000000000b1', 'demo', 'Shop demo', 'https://example.com/', unixepoch()),
+  ('00000000-0000-4000-8000-000000001035', '00000000-0000-4000-8000-0000000000b1', 'document', 'Agreed scope', 'https://example.com/', unixepoch()),
+  ('00000000-0000-4000-8000-000000001036', '00000000-0000-4000-8000-0000000000b1', 'document', 'Brand guide', 'https://example.com/', unixepoch()),
+  ('00000000-0000-4000-8000-000000001037', '00000000-0000-4000-8000-0000000000b2', 'document', 'Agreed scope', 'https://example.com/', unixepoch()),
+  ('00000000-0000-4000-8000-000000001038', '00000000-0000-4000-8000-0000000000b3', 'document', 'Agreed scope', 'https://example.com/', unixepoch()),
+  ('00000000-0000-4000-8000-000000001039', '00000000-0000-4000-8000-0000000000b4', 'demo', 'Dashboard demo', 'https://example.com/', unixepoch());
