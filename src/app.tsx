@@ -28,6 +28,8 @@ app.use(
       baseUri: ["'none'"],
       frameAncestors: ["'none'"],
     },
+    // Without "includeSubDomains": other sites of the agency are not our business.
+    strictTransportSecurity: 'max-age=31536000',
     referrerPolicy: 'same-origin',
     xFrameOptions: 'DENY',
   }),

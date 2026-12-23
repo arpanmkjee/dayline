@@ -119,14 +119,49 @@ describe('sign in', () => {
     expect((await browser.post('/sign-in/code', { code })).status).toBe(422);
   });
 
-  it('sends at most five codes in an hour, also for parallel requests', async () => {
-    await Promise.all(
-      Array.from({ length: 8 }, () => new Browser().post('/sign-in', { email: LINA })),
-    );
+  const askFrom = (address: string) =>
+    new Browser().request('/sign-in', {
+      method: 'POST',
+      headers: { Origin: ORIGIN, 'CF-Connecting-IP': address },
+      body: new URLSearchParams({ email: LINA }),
+    });
+
+  it('sends one network at most five codes in an hour, also for parallel requests', async () => {
+    await Promise.all(Array.from({ length: 8 }, () => askFrom('192.0.2.1')));
     expect(mail.emails).toHaveLength(5);
     travel(61 * MINUTE);
-    await new Browser().post('/sign-in', { email: LINA });
+    await askFrom('192.0.2.1');
     expect(mail.emails).toHaveLength(6);
+  });
+
+  it('does not let a stranger use up the codes of a person', async () => {
+    for (let hour = 0; hour < 4; hour++) {
+      await Promise.all(Array.from({ length: 6 }, () => askFrom('192.0.2.1')));
+      travel(61 * MINUTE);
+    }
+    expect(mail.emails).toHaveLength(10);
+    await askFrom('198.51.100.7');
+    expect(mail.emails).toHaveLength(11);
+  });
+
+  it('counts one IPv6 home as one network', async () => {
+    const homes = ['2001:db8::1', '2001:db8:0:0:9::', '2001:0db8:0:0:1:2:3:4', '2001:db8::5:6'];
+    for (const address of [...homes, ...homes]) await askFrom(address);
+    expect(mail.emails.length).toBe(5);
+    await askFrom('2001:db8:0:1::1');
+    expect(mail.emails.length).toBe(6);
+  });
+
+  it('sends one person at most ten codes in an hour, from all networks', async () => {
+    for (let host = 1; host <= 12; host++) await askFrom(`192.0.2.${host}`);
+    expect(mail.emails).toHaveLength(10);
+  });
+
+  it('keeps no network address in the database', async () => {
+    await askFrom('192.0.2.1');
+    const row = await env.DB.prepare('SELECT * FROM login_codes').first();
+    expect(row?.network_hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(JSON.stringify(row)).not.toContain('192.0.2.1');
   });
 
   it('keeps no code and no session token in the database', async () => {
@@ -255,6 +290,7 @@ describe('every response', () => {
     expect(response.headers.get('Content-Security-Policy')).toContain(
       "default-src 'none'; script-src 'self';",
     );
+    expect(response.headers.get('Strict-Transport-Security')).toBe('max-age=31536000');
     expect(response.headers.get('Cache-Control')).toBe('private, no-store');
     expect(await response.text()).toMatch(/^<!doctype html>/);
   });
