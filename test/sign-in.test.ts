@@ -159,6 +159,41 @@ describe('sign in', () => {
   });
 });
 
+describe('a link from an email', () => {
+  const page = `/projects/${crypto.randomUUID()}/updates/${crypto.randomUUID()}`;
+
+  const signInAfter = async (visit: (browser: Browser) => Promise<unknown>) => {
+    const mail = catchEmails();
+    await addCustomer('Fern & Fold', LINA);
+    const browser = new Browser();
+    await visit(browser);
+    await browser.post('/sign-in', { email: LINA });
+    const response = await browser.post('/sign-in/code', { code: mail.lastCode() });
+    expect(browser.cookies.has('__Host-dayline_return')).toBe(false);
+    return response.headers.get('Location');
+  };
+
+  it('opens its page after the sign-in', async () => {
+    expect(await signInAfter((browser) => browser.get(page))).toBe(page);
+  });
+
+  it.each([
+    'https://evil.example/',
+    '//evil.example',
+    `${page}/../../..//evil.example`,
+    '/sign-out',
+  ])('never leads to "%s"', async (address) => {
+    const location = await signInAfter(async (browser) => {
+      browser.cookies.set('__Host-dayline_return', address);
+    });
+    expect(location).toBe('/projects');
+  });
+
+  it('does not repeat a form that was sent without a session', async () => {
+    expect(await signInAfter((browser) => browser.post(`${page}/comments`))).toBe('/projects');
+  });
+});
+
 describe('sessions', () => {
   it('uses strict cookies', async () => {
     const response = await new Browser().post('/sign-in', { email: LINA });

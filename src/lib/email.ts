@@ -6,21 +6,41 @@ export interface Email {
   text: string;
 }
 
-export async function sendEmail(env: Bindings, email: Email): Promise<void> {
+/** The limit of Resend for one call. */
+const MAX_BATCH = 100;
+
+async function callResend(env: Bindings, path: string, body: unknown, key?: string) {
+  const response = await fetch(`https://api.resend.com${path}`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${env.RESEND_API_KEY}`,
+      'Content-Type': 'application/json',
+      ...(key ? { 'Idempotency-Key': key } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error(`Resend refused the email with status ${response.status}.`);
+}
+
+/**
+ * Sends each person their own email, so nobody sees the address of another
+ * person. With a key, Resend sends the same emails only once in 24 hours.
+ */
+export async function sendEmails(env: Bindings, emails: Email[], key?: string): Promise<void> {
   if (env.EMAIL_MODE === 'log') {
-    console.log(`Email to ${email.to}\nSubject: ${email.subject}\n\n${email.text}`);
+    for (const { to, subject, text } of emails) {
+      console.log(`Email to ${to}\nSubject: ${subject}\n\n${text}`);
+    }
     return;
   }
   if (!env.RESEND_API_KEY || !env.EMAIL_FROM) {
     throw new Error('Set RESEND_API_KEY and EMAIL_FROM to send emails.');
   }
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${env.RESEND_API_KEY}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ from: env.EMAIL_FROM, ...email }),
-  });
-  if (!response.ok) throw new Error(`Resend refused the email with status ${response.status}.`);
+  const messages = emails.map((email) => ({ from: env.EMAIL_FROM, ...email }));
+  for (let start = 0; start < messages.length; start += MAX_BATCH) {
+    const batch = messages.slice(start, start + MAX_BATCH);
+    await callResend(env, '/emails/batch', batch, key && `${key}/${start}`);
+  }
 }
+
+export const sendEmail = (env: Bindings, email: Email) => sendEmails(env, [email]);

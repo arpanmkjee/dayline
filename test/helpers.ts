@@ -51,12 +51,16 @@ export class Browser {
 /** Catches emails instead of sending them. */
 export function catchEmails() {
   const emails: { from: string; to: string; subject: string; text: string }[] = [];
-  vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
-    emails.push(JSON.parse(String(init?.body)));
+  const keys: (string | null)[] = [];
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+    if (String(url) !== 'https://api.resend.com/emails/batch') throw new Error(`Wrong URL ${url}`);
+    emails.push(...JSON.parse(String(init?.body)));
+    keys.push(new Headers(init?.headers).get('Idempotency-Key'));
     return new Response('{}');
   });
   return {
     emails,
+    keys,
     lastCode: () => emails.at(-1)?.text.match(/\d{6}/)?.[0] ?? 'no email',
   };
 }

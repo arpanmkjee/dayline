@@ -2,7 +2,7 @@ import type { CustomerName } from '../customers/repository';
 import type { Viewer } from '../env';
 import type { Errors } from '../lib/form';
 import type { Plan } from '../plan/repository';
-import { Features, KeyDates, Links } from '../plan/views';
+import { Features, KeyDates, Links, Payment } from '../plan/views';
 import { Field } from '../ui/field';
 import type { Update } from '../updates/repository';
 import { UpdateList } from '../updates/views';
@@ -142,6 +142,7 @@ export const ProjectDetail = (props: DetailProps) => {
           <KeyDates {...planProps} />
           <Features {...planProps} />
           <Links {...planProps} />
+          <Payment {...planProps} />
         </aside>
       </div>
     </>

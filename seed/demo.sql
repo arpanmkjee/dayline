@@ -1,4 +1,4 @@
--- Made-up data for local work. The dates move with today, so the main project
+-- Demo data for local work. The dates move with today, so the main project
 -- is always on day 14 of 21. This replaces everything in the local database.
 DELETE FROM projects;
 DELETE FROM users WHERE role = 'customer';
@@ -77,3 +77,6 @@ INSERT INTO links (id, project_id, kind, title, url, created_at) VALUES
   ('00000000-0000-4000-8000-000000001037', '00000000-0000-4000-8000-0000000000b2', 'document', 'Agreed scope', 'https://example.com/', unixepoch()),
   ('00000000-0000-4000-8000-000000001038', '00000000-0000-4000-8000-0000000000b3', 'document', 'Agreed scope', 'https://example.com/', unixepoch()),
   ('00000000-0000-4000-8000-000000001039', '00000000-0000-4000-8000-0000000000b4', 'demo', 'Dashboard demo', 'https://example.com/', unixepoch());
+
+UPDATE projects SET payment_label = 'Second half of the sprint', payment_url = 'https://example.com/pay'
+  WHERE id = '00000000-0000-4000-8000-0000000000b1';

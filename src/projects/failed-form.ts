@@ -3,7 +3,7 @@
  * with the errors and with the text that the person typed.
  */
 export interface FailedForm {
-  form: 'feature' | 'milestone' | 'link' | `comment-${string}`;
+  form: 'feature' | 'milestone' | 'link' | 'payment' | `comment-${string}`;
   values: Partial<Record<string, string>>;
   errors: Partial<Record<string, string>>;
 }

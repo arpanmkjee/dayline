@@ -3,7 +3,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import type { CookieOptions } from 'hono/utils/cookie';
 import type { AppEnv } from '../env';
 
-type CookieName = 'dayline_session' | 'dayline_sign_in';
+type CookieName = 'dayline_session' | 'dayline_sign_in' | 'dayline_return';
 
 /**
  * On HTTPS the cookies get the strict __Host- prefix. Plain HTTP happens only

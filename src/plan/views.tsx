@@ -216,3 +216,49 @@ export const Links = ({ projectPath, plan, isAgency, failed }: PlanProps) => {
     </section>
   );
 };
+
+export const Payment = ({ projectPath, plan, isAgency, failed }: PlanProps) => {
+  const { payment } = plan;
+  if (!payment && !isAgency) return null;
+  const own = failed?.form === 'payment' ? failed : undefined;
+  const values = own?.values ?? payment ?? {};
+  return (
+    <section class="card card-tint stack" aria-labelledby="payment">
+      <h2 id="payment">Payment</h2>
+      {payment && (
+        <>
+          <p>{payment.label || 'Payment for this project'}</p>
+          <a href={payment.url} class="button" rel="noreferrer">
+            Open payment page
+          </a>
+          <p class="small">The payment page is on {new URL(payment.url).host}.</p>
+        </>
+      )}
+      {isAgency && (
+        <details open={own !== undefined}>
+          <summary>{payment ? 'Change the payment link' : 'Add a payment link'}</summary>
+          <form method="post" action={`${projectPath}/payment`} class="stack">
+            <Field
+              label="What is this payment for?"
+              name="label"
+              value={values.label}
+              error={own?.errors.label}
+              maxlength={90}
+            />
+            <Field
+              label="Payment link"
+              name="url"
+              type="url"
+              value={values.url}
+              error={own?.errors.url}
+            />
+            {payment && <p class="small">To remove the button, empty both fields and save.</p>}
+            <button type="submit" class="button button-light">
+              Save payment link
+            </button>
+          </form>
+        </details>
+      )}
+    </section>
+  );
+};

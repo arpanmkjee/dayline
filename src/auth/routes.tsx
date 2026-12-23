@@ -5,6 +5,7 @@ import { checkEmail, readFields } from '../lib/form';
 import { render } from '../ui/render';
 import { CODE_LIFETIME, checkCode, sendCode } from './codes';
 import { clearCookie, readCookie, writeCookie } from './cookies';
+import { returnPage } from './return-to';
 import { createSession, deleteSession, findViewer, SESSION_LIFETIME } from './sessions';
 import { CodePage, EmailPage } from './views';
 
@@ -52,7 +53,9 @@ authRoutes.post('/sign-in/code', async (c) => {
   }
   clearCookie(c, 'dayline_sign_in');
   writeCookie(c, 'dayline_session', await createSession(c.env.DB, userId), SESSION_LIFETIME);
-  return c.redirect('/projects', 303);
+  const page = returnPage(readCookie(c, 'dayline_return'));
+  clearCookie(c, 'dayline_return');
+  return c.redirect(page, 303);
 });
 
 authRoutes.post('/sign-out', async (c) => {

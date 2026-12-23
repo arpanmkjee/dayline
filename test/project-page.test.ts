@@ -2,7 +2,15 @@ import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readPlan } from '../src/plan/repository';
 import { placeMarks } from '../src/projects/line-of-days';
-import { addCustomer, addProject, type Browser, count, signInOwner, signInPerson } from './helpers';
+import {
+  addCustomer,
+  addProject,
+  type Browser,
+  catchEmails,
+  count,
+  signInOwner,
+  signInPerson,
+} from './helpers';
 
 const TODAY = '2027-01-19';
 
@@ -23,6 +31,7 @@ describe('the project page', () => {
     )?.id;
 
   beforeEach(async () => {
+    catchEmails();
     vi.useFakeTimers({ toFake: ['Date'], now: Date.parse(`${TODAY}T12:00:00Z`) });
     const customer = await addCustomer('Fern & Fold', 'lina@fernfold.example');
     project = await addProject('Online shop relaunch', customer);
@@ -96,7 +105,7 @@ describe('the project page', () => {
 
     it('show who can read them before they are published', async () => {
       expect(await html(owner, `${path}/updates/new`)).toContain(
-        'When you publish, Contact at Fern &amp; Fold can read this update.',
+        'When you publish, Contact at Fern &amp; Fold gets an email with a link to this update.',
       );
       const nobody = await addProject('Internal');
       expect(await html(owner, `/projects/${nobody}/updates/new`)).toContain(
@@ -234,6 +243,34 @@ describe('the project page', () => {
       const [added] = (await readPlan(env.DB, project)).links;
       await owner.post(`${path}/links/${added?.id}/remove`);
       expect(await html(lina)).not.toContain('Brand guide');
+    });
+  });
+
+  describe('the payment link', () => {
+    const PAY = 'https://pay.example/abc?x=1';
+
+    it('gives the customer a button, and shows where it goes', async () => {
+      expect(await html(lina)).not.toContain('Payment');
+      await owner.post(`${path}/payment`, { label: 'Second half', url: PAY });
+      const page = await html(lina);
+      expect(page).toContain(`href="${PAY}"`);
+      expect(page).toContain('Second half');
+      expect(page).toContain('The payment page is on pay.example.');
+      expect(page).not.toContain('Save payment link');
+    });
+
+    it('goes away when both fields are empty', async () => {
+      await owner.post(`${path}/payment`, { label: '', url: PAY });
+      expect(await html(lina)).toContain('Payment for this project');
+      await owner.post(`${path}/payment`, { label: '', url: '' });
+      expect(await html(lina)).not.toContain('Payment');
+    });
+
+    it.each(['', 'http://pay.example', 'javascript:alert(1)'])('refuses "%s"', async (url) => {
+      const response = await owner.post(`${path}/payment`, { label: 'Second half', url });
+      expect(response.status).toBe(422);
+      expect(await response.text()).toContain('value="Second half"');
+      expect((await readPlan(env.DB, project)).payment).toBeNull();
     });
   });
 

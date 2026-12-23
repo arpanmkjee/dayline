@@ -2,7 +2,12 @@
 export const NOTICES = {
   'project-added': 'Project added.',
   'project-saved': 'Project saved.',
-  'update-published': 'Update published.',
+  'update-published': 'Update published. Your customer gets an email.',
+  'update-published-unseen': 'Update published. This project has no customer who can read it yet.',
+  'update-published-no-email':
+    'Update published, but the email was not sent. Please tell your customer yourself.',
+  'payment-saved': 'Payment link saved.',
+  'payment-removed': 'Payment link removed.',
   'update-saved': 'Update saved.',
   'update-deleted': 'Update deleted.',
   'draft-saved': 'Draft saved. Only you can see it.',
