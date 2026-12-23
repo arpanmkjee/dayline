@@ -1,6 +1,8 @@
 node_modules/
 .wrangler/
 .dev.vars
+# The settings of your own installation
+wrangler.live.json
 dist/
 coverage/
 playwright-report/

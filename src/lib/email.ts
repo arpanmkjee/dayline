@@ -1,4 +1,5 @@
 import type { Bindings } from '../env';
+import { isExampleAddress } from './settings';
 
 export interface Email {
   to: string;
@@ -36,7 +37,9 @@ export async function sendEmails(env: Bindings, emails: Email[], key?: string): 
   if (!env.RESEND_API_KEY || !env.EMAIL_FROM) {
     throw new Error('Set RESEND_API_KEY and EMAIL_FROM to send emails.');
   }
-  const messages = emails.map((email) => ({ from: env.EMAIL_FROM, ...email }));
+  // The people in the demo data have addresses that cannot get email.
+  const real = emails.filter(({ to }) => !isExampleAddress(to));
+  const messages = real.map((email) => ({ from: env.EMAIL_FROM, ...email }));
   for (let start = 0; start < messages.length; start += MAX_BATCH) {
     const batch = messages.slice(start, start + MAX_BATCH);
     await callResend(env, '/emails/batch', batch, key && `${key}/${start}`);

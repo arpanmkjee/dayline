@@ -12,7 +12,7 @@ import {
   signInPerson,
 } from './helpers';
 
-const LINA = 'lina@fernfold.example';
+const LINA = 'lina@fernfold.test';
 
 describe('files', () => {
   let owner: Browser;

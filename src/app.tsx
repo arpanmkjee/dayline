@@ -9,6 +9,7 @@ import { customerRoutes } from './customers/routes';
 import type { AppEnv } from './env';
 import { fileAdminRoutes, fileRoutes, isUpload } from './files/routes';
 import { landingRoutes } from './landing/routes';
+import { isLocal, secretProblems, settingProblems } from './lib/settings';
 import { planRoutes } from './plan/routes';
 import { projectAdminRoutes, projectRoutes } from './projects/routes';
 import { MessagePage } from './ui/layout';
@@ -39,6 +40,22 @@ app.use(
 app.use(async (c, next) => {
   await next();
   c.header('Cache-Control', 'private, no-store');
+});
+// A live site with test settings could print sign-in codes, so it stays closed.
+app.use(async (c, next) => {
+  if (isLocal(new URL(c.req.url).hostname)) return next();
+  const problems = [...settingProblems(c.env), ...secretProblems(c.env)];
+  if (problems.length === 0) return next();
+  console.error(`Dayline is closed until you correct these settings:\n${problems.join('\n')}`);
+  return render(
+    c,
+    <MessagePage
+      title="This site is not ready yet"
+      text="The person who installed it can find the reason in its logs."
+      link={false}
+    />,
+    503,
+  );
 });
 app.use(csrf());
 const formLimit = bodyLimit({ maxSize: 64 * 1024 });

@@ -92,14 +92,14 @@ describe('access rules', () => {
 
   beforeEach(async () => {
     catchEmails();
-    fern = await addCustomer('Fern & Fold', 'lina@fernfold.example');
-    harbor = await addCustomer('Harbor Clinic', 'omar@harborclinic.example');
+    fern = await addCustomer('Fern & Fold', 'lina@fernfold.test');
+    harbor = await addCustomer('Harbor Clinic', 'omar@harborclinic.test');
     shop = await addProject('Online shop relaunch', fern);
     booking = await addProject('Appointment booking', harbor);
     own = await fillProject(shop);
     await setPayment(env.DB, shop, { label: '', url: 'https://pay.example/' });
     others = await fillProject(booking);
-    lina = await signInPerson('lina@fernfold.example');
+    lina = await signInPerson('lina@fernfold.test');
   });
 
   /** Sends a request that would work for the agency, with Lina's own ids. */
@@ -211,10 +211,10 @@ describe('access rules', () => {
     const owner = await signInOwner();
     await owner.post(`/customers/${fern}/people`, {
       person: 'Jonas Weber',
-      email: 'jonas@fernfold.example',
+      email: 'jonas@fernfold.test',
     });
-    const jonas = await signInPerson('jonas@fernfold.example');
-    const omar = await signInPerson('omar@harborclinic.example');
+    const jonas = await signInPerson('jonas@fernfold.test');
+    const omar = await signInPerson('omar@harborclinic.test');
     expect((await jonas.get(`/projects/${shop}`)).status).toBe(200);
     expect((await omar.get(`/projects/${shop}`)).status).toBe(404);
   });
@@ -223,7 +223,7 @@ describe('access rules', () => {
     const owner = await signInOwner();
     await owner.post(`/customers/${harbor}/people`, {
       person: 'Lina',
-      email: 'lina@fernfold.example',
+      email: 'lina@fernfold.test',
     });
     const list = await (await lina.get('/projects')).text();
     for (const text of ['Online shop relaunch', 'Appointment booking', 'Harbor Clinic']) {

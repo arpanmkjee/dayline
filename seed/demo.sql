@@ -1,9 +1,6 @@
--- Demo data for local work. The dates move with today, so the main project
--- is always on day 14 of 21. This replaces everything in the local database.
-DELETE FROM projects;
-DELETE FROM users WHERE role = 'customer';
-DELETE FROM customers;
-
+-- Demo data. The dates move with today, so the main project is always on day 14
+-- of 21. All ids start with 00000000-0000-4000-8000-, which `clear-demo.sql` uses.
+-- No email can arrive at the addresses.
 INSERT INTO customers (id, name, created_at) VALUES
   ('00000000-0000-4000-8000-0000000000c1', 'Fern & Fold', unixepoch()),
   ('00000000-0000-4000-8000-0000000000c2', 'Harbor Clinic', unixepoch()),
