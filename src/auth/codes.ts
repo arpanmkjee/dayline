@@ -8,8 +8,15 @@ const MINUTE = 60;
 const HOUR = 60 * MINUTE;
 export const CODE_LIFETIME = 10 * MINUTE;
 const MAX_ATTEMPTS = 5;
-const MAX_CODES_PER_HOUR = 5;
-const MAX_CODES_PER_DAY = 15;
+
+/**
+ * How many codes one person can get. The limits for one network are lower, so
+ * a stranger who asks for codes again and again does not lock the person out.
+ */
+const LIMITS = {
+  network: { hour: 5, day: 10 },
+  person: { hour: 10, day: 30 },
+};
 
 /** The code's hash includes the browser, so two equal codes never share a hash. */
 const hashCode = (env: Bindings, browserHash: string, code: string) =>
@@ -30,7 +37,12 @@ async function ensureOwner(env: Bindings, email: string): Promise<void> {
  * Emails a code when the address has access. It returns nothing on purpose:
  * the page must look the same for known and unknown addresses.
  */
-export async function sendCode(env: Bindings, email: string, browserToken: string): Promise<void> {
+export async function sendCode(
+  env: Bindings,
+  email: string,
+  browserToken: string,
+  network: string | null,
+): Promise<void> {
   await ensureOwner(env, email);
   const user = await env.DB.prepare('SELECT id, role, email FROM users WHERE email = ?')
     .bind(email)
@@ -39,13 +51,19 @@ export async function sendCode(env: Bindings, email: string, browserToken: strin
 
   const code = randomCode();
   const browserHash = await hashToken(browserToken);
+  const networkHash = network && (await keyedHash(env.AUTH_SECRET, `network:${network}`));
   const now = nowInSeconds();
   // The limits are part of the insert, so parallel requests cannot pass them.
   const created = await env.DB.prepare(
-    `INSERT INTO login_codes (browser_hash, user_id, code_hash, created_at, expires_at)
-     SELECT ?1, ?2, ?3, ?4, ?5
-     WHERE (SELECT COUNT(*) FROM login_codes WHERE user_id = ?2 AND created_at > ?6) < ?7
-       AND (SELECT COUNT(*) FROM login_codes WHERE user_id = ?2 AND created_at > ?8) < ?9
+    `INSERT INTO login_codes
+       (browser_hash, user_id, code_hash, created_at, expires_at, network_hash)
+     SELECT ?1, ?2, ?3, ?4, ?5, ?6
+     FROM (SELECT COUNT(*) AS day,
+                  COUNT(*) FILTER (WHERE created_at > ?7) AS hour,
+                  COUNT(*) FILTER (WHERE network_hash = ?6) AS network_day,
+                  COUNT(*) FILTER (WHERE network_hash = ?6 AND created_at > ?7) AS network_hour
+           FROM login_codes WHERE user_id = ?2 AND created_at > ?8)
+     WHERE hour < ?9 AND day < ?10 AND network_hour < ?11 AND network_day < ?12
      RETURNING user_id`,
   )
     .bind(
@@ -54,10 +72,13 @@ export async function sendCode(env: Bindings, email: string, browserToken: strin
       await hashCode(env, browserHash, code),
       now,
       now + CODE_LIFETIME,
+      networkHash,
       now - HOUR,
-      MAX_CODES_PER_HOUR,
       now - 24 * HOUR,
-      MAX_CODES_PER_DAY,
+      LIMITS.person.hour,
+      LIMITS.person.day,
+      LIMITS.network.hour,
+      LIMITS.network.day,
     )
     .first();
   if (!created) return;

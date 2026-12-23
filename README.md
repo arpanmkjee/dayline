@@ -121,9 +121,12 @@ Client work is confidential, so these rules come first:
 - **Clients can comment, and nothing else.** Only the agency can change a project.
 - **Emails say little.** They name the project, the update and the person who wrote, with a link. The text of an update or a comment stays behind the sign-in.
 - **No passwords are stored.** Sign-in codes expire quickly, work once and allow few attempts. The database keeps only hashes of codes and session tokens.
+- **Nobody can lock a client out.** Limits on sign-in codes count each network on its own, and the database keeps only a hash of the network address.
 - **One installation serves one agency.** Your project data stays in your own Cloudflare account. Email goes through your own Resend account.
 
 Documents and demos are links, so they keep the sharing settings of the place where they are stored.
+
+Did you find a security problem? Please [report it in private](SECURITY.md).
 
 ## Roadmap
 
@@ -133,7 +136,8 @@ Documents and demos are links, so they keep the sharing settings of the place wh
 - [x] Build the project page: line of days, updates, comments, scope, dates and links
 - [x] Add email notices and the payment link
 - [x] Add the landing page and a public sample project
-- [ ] Review security and write the installation guide
+- [x] Review security and write the installation guide
+- [ ] Install it on a real Cloudflare account and make the first release
 
 **Later:** payment status, formal approvals, file uploads and a project archive.
 
@@ -153,7 +157,9 @@ Open the address that the last command prints. It shows the landing page and a s
 
 `npm run check` runs the linter, the type check and the tests. `npm run test:browser` clicks through the main steps in Chromium, at desktop and phone size. It needs `npx playwright install chromium` once.
 
-The guide for your own Cloudflare account will come with the first release.
+## Install it for your agency
+
+The [installation guide](docs/install.md) shows how to run Dayline on your own Cloudflare account and domain, on the free plans.
 
 ## License
 

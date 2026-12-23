@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import type { AppEnv } from '../env';
 import { randomToken } from '../lib/crypto';
 import { checkEmail, readFields } from '../lib/form';
+import { networkOf } from '../lib/network';
 import { render } from '../ui/render';
 import { CODE_LIFETIME, checkCode, sendCode } from './codes';
 import { clearCookie, readCookie, writeCookie } from './cookies';
@@ -27,7 +28,7 @@ authRoutes.post('/sign-in', async (c) => {
   // This runs after the response, so the response time does not show whether
   // the address has access.
   c.executionCtx.waitUntil(
-    sendCode(c.env, email, browserToken).catch((cause) =>
+    sendCode(c.env, email, browserToken, networkOf(c)).catch((cause) =>
       console.error('The sign-in code was not sent.', cause),
     ),
   );
