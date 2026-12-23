@@ -1,0 +1,12 @@
+# Copy this file to .dev.vars for local work. Never commit .dev.vars.
+
+# "log" prints emails, with their sign-in codes, in the terminal instead of
+# sending them. Use it on your own computer only.
+EMAIL_MODE="log"
+
+# Protects sign-in codes in the database. Make your own: openssl rand -hex 32
+AUTH_SECRET="local-development-only-replace-me-0000"
+
+OWNER_EMAIL="maya@northlight.example"
+OWNER_NAME="Maya Rao"
+AGENCY_NAME="Northlight Studio"

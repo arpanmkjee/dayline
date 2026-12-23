@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "dayline",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-01",
+  "assets": { "directory": "./public" },
+  "d1_databases": [{ "binding": "DB", "database_name": "dayline", "migrations_dir": "migrations" }],
+  // Deletes expired sign-in codes and sessions once a day.
+  "triggers": { "crons": ["17 3 * * *"] },
+  "vars": {
+    "AGENCY_NAME": "Your agency",
+    "OWNER_NAME": "Your name",
+    "OWNER_EMAIL": "",
+    "TIME_ZONE": "UTC",
+    "EMAIL_MODE": "resend",
+    "EMAIL_FROM": ""
+  },
+  // Secrets, set with `wrangler secret put`: AUTH_SECRET, RESEND_API_KEY.
+  "workers_dev": false,
+  "preview_urls": false
+}

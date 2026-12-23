@@ -1,0 +1,74 @@
+import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { csrf } from 'hono/csrf';
+import { HTTPException } from 'hono/http-exception';
+import { secureHeaders } from 'hono/secure-headers';
+import { requireAgency, requireViewer } from './auth/middleware';
+import { authRoutes } from './auth/routes';
+import { customerRoutes } from './customers/routes';
+import type { AppEnv } from './env';
+import { projectAdminRoutes, projectRoutes } from './projects/routes';
+import { MessagePage } from './ui/layout';
+import { render } from './ui/render';
+
+export const app = new Hono<AppEnv>();
+
+app.use(
+  secureHeaders({
+    contentSecurityPolicy: {
+      defaultSrc: ["'none'"],
+      scriptSrc: ["'self'"],
+      styleSrc: ["'self'"],
+      fontSrc: ["'self'"],
+      imgSrc: ["'self'"],
+      formAction: ["'self'"],
+      baseUri: ["'none'"],
+      frameAncestors: ["'none'"],
+    },
+    referrerPolicy: 'same-origin',
+    xFrameOptions: 'DENY',
+  }),
+);
+app.use(async (c, next) => {
+  await next();
+  c.header('Cache-Control', 'private, no-store');
+});
+app.use(csrf());
+app.use(bodyLimit({ maxSize: 64 * 1024 }));
+
+app.notFound((c) =>
+  render(
+    c,
+    <MessagePage
+      title="Page not found"
+      text="This page does not exist, or you do not have access to it."
+    />,
+    404,
+  ),
+);
+
+app.onError((error, c) => {
+  if (error instanceof HTTPException) return error.getResponse();
+  console.error(error);
+  return render(
+    c,
+    <MessagePage title="Something went wrong" text="Please try again in a few minutes." />,
+    500,
+  );
+});
+
+// The order below is the access rule. A route is for the agency only, unless
+// it is placed higher on purpose.
+
+// 1. Everyone.
+app.get('/', (c) => c.redirect('/projects', 303));
+app.route('/', authRoutes);
+
+// 2. Signed-in people. Each query limits customers to their own projects.
+app.use(requireViewer);
+app.route('/', projectRoutes);
+
+// 3. The agency.
+app.use(requireAgency);
+app.route('/', projectAdminRoutes);
+app.route('/', customerRoutes);

@@ -1,0 +1,46 @@
+const DAY = 86_400_000;
+
+const parse = (date: string) => Date.parse(`${date}T00:00:00Z`);
+const format = (time: number) => new Date(time).toISOString().slice(0, 10);
+
+/** True for a real calendar day written as YYYY-MM-DD. */
+export function isDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const time = parse(value);
+  return !Number.isNaN(time) && format(time) === value;
+}
+
+/** Today's date at the agency, whatever the time zone of the server. */
+export function todayIn(timeZone: string, now = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now);
+  const part = (type: string) => parts.find((item) => item.type === type)?.value;
+  return `${part('year')}-${part('month')}-${part('day')}`;
+}
+
+/** The date of a project day. Day 1 is the start date. */
+export const dateOfDay = (startDate: string, day: number) =>
+  format(parse(startDate) + (day - 1) * DAY);
+
+/** The project day of a date. It is below 1 before the start. */
+export const dayOfDate = (startDate: string, date: string) =>
+  Math.round((parse(date) - parse(startDate)) / DAY) + 1;
+
+export const formatDate = (date: string) =>
+  new Date(parse(date)).toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+
+export function describePosition(startDate: string, dayCount: number, today: string): string {
+  const day = dayOfDate(startDate, today);
+  if (day < 1) return `Starts ${formatDate(startDate)}`;
+  if (day > dayCount) return 'Finished';
+  return `Day ${day} of ${dayCount}`;
+}
