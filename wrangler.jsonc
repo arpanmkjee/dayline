@@ -13,7 +13,9 @@
     "OWNER_EMAIL": "",
     "TIME_ZONE": "UTC",
     "EMAIL_MODE": "resend",
-    "EMAIL_FROM": ""
+    "EMAIL_FROM": "",
+    // "on" shows a page about Dayline and a sample project to everyone.
+    "PUBLIC_PAGES": "off"
   },
   // Secrets, set with `wrangler secret put`: AUTH_SECRET, RESEND_API_KEY.
   "workers_dev": false,

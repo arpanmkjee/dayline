@@ -101,16 +101,18 @@ interface DetailProps {
   today: string;
   pickedDay: number | null;
   failed?: FailedForm;
+  /** The public sample: nobody can write, and there are no other projects. */
+  isSample?: boolean;
 }
 
 export const ProjectDetail = (props: DetailProps) => {
-  const { project, plan, updates, viewer, today, pickedDay, failed } = props;
+  const { project, plan, updates, viewer, today, pickedDay, failed, isSample } = props;
   const isAgency = viewer.role === 'agency';
   const planProps = { projectPath: `/projects/${project.id}`, plan, today, isAgency, failed };
   return (
     <>
       <div class="project-head">
-        <a href="/projects">All projects</a>
+        {isSample ? <a href="/">Back to Dayline</a> : <a href="/projects">All projects</a>}
         <div class="heading-row">
           <h1>{project.name}</h1>
           <strong class="position">
@@ -137,7 +139,13 @@ export const ProjectDetail = (props: DetailProps) => {
         </div>
       )}
       <div class="columns">
-        <UpdateList project={project} updates={updates} viewer={viewer} failed={failed} />
+        <UpdateList
+          project={project}
+          updates={updates}
+          viewer={viewer}
+          failed={failed}
+          isSample={isSample}
+        />
         <aside class="stack" aria-label="What we agreed">
           <KeyDates {...planProps} />
           <Features {...planProps} />

@@ -3,7 +3,7 @@ import { Field } from '../ui/field';
 import { Document, Logo } from '../ui/layout';
 
 const SignInFrame = ({ title, children }: { title: string; children: Child }) => (
-  <Document title={title}>
+  <Document title={`${title} · Dayline`}>
     <main class="sunrise">
       <svg
         class="sunrise-ground"

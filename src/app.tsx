@@ -7,6 +7,7 @@ import { requireAgency, requireViewer } from './auth/middleware';
 import { authRoutes } from './auth/routes';
 import { customerRoutes } from './customers/routes';
 import type { AppEnv } from './env';
+import { landingRoutes } from './landing/routes';
 import { planRoutes } from './plan/routes';
 import { projectAdminRoutes, projectRoutes } from './projects/routes';
 import { MessagePage } from './ui/layout';
@@ -63,7 +64,7 @@ app.onError((error, c) => {
 // it is placed higher on purpose.
 
 // 1. Everyone.
-app.get('/', (c) => c.redirect('/projects', 303));
+app.route('/', landingRoutes);
 app.route('/', authRoutes);
 
 // 2. Signed-in people. Each query limits customers to their own projects.

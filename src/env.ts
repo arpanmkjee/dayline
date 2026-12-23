@@ -11,6 +11,8 @@ export interface Bindings {
   /** "resend" sends emails. "log" prints them, for local work only. */
   EMAIL_MODE: string;
   EMAIL_FROM: string;
+  /** "on" shows the page about Dayline and the sample project to everyone. */
+  PUBLIC_PAGES: string;
   AUTH_SECRET: string;
   RESEND_API_KEY?: string;
 }
