@@ -106,7 +106,10 @@ test('the agency changes features and links, and the customer sees them', async 
   await expect(visitor.getByText('Remove')).toHaveCount(0);
 });
 
-test('the emails lead to the update, also through the sign-in', async ({ page, browser }) => {
+test('the emails open the update at once, and a comment needs the sign-in', async ({
+  page,
+  browser,
+}) => {
   const customer = await addCustomer(page);
   const project = await addProject(page, { start: daysFromToday(0), company: customer.company });
   const title = `Update for ${customer.company}`;
@@ -114,6 +117,9 @@ test('the emails lead to the update, also through the sign-in', async ({ page, b
 
   const visitor = await newVisitor(browser);
   await visitor.goto(await linkInEmail(customer.email, `${project.name}: ${title}`));
+  await expect(visitor).toHaveURL(/\/p\/[0-9a-f]{32}#update-/);
+  await expect(visitor.getByRole('heading', { name: title })).toBeInViewport();
+  await visitor.getByRole('link', { name: 'Sign in to comment' }).click();
   await expect(visitor).toHaveURL('/sign-in');
   await signIn(visitor, customer.email, /#update-/);
   await expect(visitor.getByRole('heading', { name: title })).toBeInViewport();
@@ -124,6 +130,29 @@ test('the emails lead to the update, also through the sign-in', async ({ page, b
   const subject = `${project.name}: new comment from ${customer.person}`;
   await page.goto(await linkInEmail('maya@northlight.example', subject));
   await expect(page.getByText('When can we test it?')).toBeInViewport();
+});
+
+test('the public link can be copied, replaced and turned off', async ({ page, browser }) => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  const { name } = await addProject(page, { start: daysFromToday(-13) });
+  const panel = page.getByRole('region', { name: 'Public link' });
+  await panel.getByRole('button', { name: 'Copy link' }).click();
+  await expect(panel.getByText('Link copied.')).toBeVisible();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+
+  const visitor = await newVisitor(browser);
+  await visitor.goto(link);
+  await expect(visitor.getByRole('heading', { name })).toBeVisible();
+  await expect(visitor.getByText('Day 14 of 21')).toBeVisible();
+
+  await panel.getByText('Change the public link').click();
+  await panel.getByRole('button', { name: 'Turn off' }).click();
+  await expect(page.getByRole('status')).toContainText('The public link is off.');
+  await visitor.reload();
+  await expect(visitor.getByRole('heading', { name: 'This link does not work' })).toBeVisible();
+
+  await panel.getByRole('button', { name: 'Turn on the public link' }).click();
+  await expect(panel.getByLabel('Public link', { exact: true })).not.toHaveValue(link);
 });
 
 test('the agency adds and removes a payment link', async ({ page, browser }) => {

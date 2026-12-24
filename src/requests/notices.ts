@@ -2,6 +2,7 @@ import type { Bindings } from '../env';
 import { sendEmails } from '../lib/email';
 import { formatDate } from '../projects/days';
 import { listReaders, type Project } from '../projects/repository';
+import { customerLink, linkWarning } from '../share/link';
 import { isFirstRequestOfBurst, type RequestInput } from './repository';
 
 /** Tells the customer what the agency needs. A list that is typed in one go gives one email. */
@@ -20,7 +21,7 @@ export async function announceRequest(
     readers.map(({ email }) => ({
       to: email,
       subject: `${project.name}: ${env.AGENCY_NAME} needs something from you`,
-      text: `${env.AGENCY_NAME} needs this from you for "${project.name}":\n\n${what}\n\nThe complete list "Waiting for you" is here:\n${origin}/projects/${project.id}\n\nYou get this email because ${env.AGENCY_NAME} works with you on "${project.name}".`,
+      text: `${env.AGENCY_NAME} needs this from you for "${project.name}":\n\n${what}\n\nThe complete list "Waiting for you" is here:\n${customerLink(origin, project)}\n\nYou get this email because ${env.AGENCY_NAME} works with you on "${project.name}".${linkWarning(project)}`,
     })),
     `request-${id}`,
   );

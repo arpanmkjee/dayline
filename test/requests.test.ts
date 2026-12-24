@@ -64,7 +64,7 @@ describe('what the agency needs from the customer', () => {
     expect(mail.emails).toHaveLength(1);
     expect(mail.emails[0]?.to).toBe(LINA);
     expect(mail.emails[0]?.text).toContain('Final logo (needed by Fri, Jan 22)');
-    expect(mail.emails[0]?.text).toContain(`${ORIGIN}${path}\n`);
+    expect(mail.emails[0]?.text).toMatch(new RegExp(`${ORIGIN}/p/[0-9a-f]{32}\n`));
     vi.setSystemTime(Date.now() + 11 * 60_000);
     await ask('Domain password');
     expect(mail.emails).toHaveLength(2);

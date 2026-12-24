@@ -31,6 +31,9 @@ export const NOTICES = {
   'request-removed': 'Removed from the list.',
   'link-added': 'Link added.',
   'link-removed': 'Link removed.',
+  'public-link-on': 'The public link is on.',
+  'public-link-new': 'The project has a new public link. The earlier link does not work now.',
+  'public-link-off': 'The public link is off. Your customer signs in to read this project.',
   'project-archived': 'Project archived. Nobody can change it now.',
   'project-restored': 'Project restored.',
   'project-deleted': 'Project deleted.',
@@ -49,7 +52,8 @@ export const NOTICES = {
   invited: 'Invitation sent.',
   'invitation-not-sent':
     'This person has access, but the email was not sent. Try "Invite again" later.',
-  'person-removed': 'Person removed. They can no longer see the projects of this company.',
+  'person-removed':
+    'Person removed. They can no longer sign in to the projects of this company. If they know a public link, make a new one on the page of that project.',
 } as const;
 
 export type NoticeKey = keyof typeof NOTICES;

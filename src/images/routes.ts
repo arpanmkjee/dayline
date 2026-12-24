@@ -1,5 +1,5 @@
 import { type Context, Hono } from 'hono';
-import type { AppEnv } from '../env';
+import type { AppEnv, Viewer } from '../env';
 import { disposition, readFileName } from '../files/rules';
 import { readForm } from '../lib/form';
 import { ID, idParam } from '../lib/id';
@@ -39,13 +39,17 @@ imageRoutes.post(IMAGES, withProject, async (c) => {
   }
 });
 
-imageRoutes.get(`${IMAGES}/${idParam('imageId')}`, withProject, async (c) => {
-  const { project, viewer } = c.var;
-  const [image] = await findImages(c.env.DB, viewer, project.id, [c.req.param('imageId')]);
+/** Sends a picture of the project in the address, if this viewer can see it. */
+export async function sendImage(c: Context<AppEnv>, viewer: Viewer, id: string) {
+  const [image] = await findImages(c.env.DB, viewer, c.var.project.id, [id]);
   const contents = image && (await c.env.FILES.get(image.id, 'stream'));
   if (!contents) return c.notFound();
   return c.body(contents, 200, {
     'Content-Type': image.type,
     'Content-Disposition': disposition('inline', image.name),
   });
-});
+}
+
+imageRoutes.get(`${IMAGES}/${idParam('imageId')}`, withProject, (c) =>
+  sendImage(c, c.var.viewer, c.req.param('imageId')),
+);

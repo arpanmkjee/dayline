@@ -28,6 +28,12 @@ const ROUTES: Record<string, 'everyone' | 'signed in' | 'agency' | 'owner'> = {
   'GET /sign-in/code': 'everyone',
   'POST /sign-in/code': 'everyone',
   'POST /sign-out': 'everyone',
+  // The secret in the address is the access. See share.test.ts.
+  'GET /p/:token': 'everyone',
+  'GET /p/:token/updates/:updateId': 'everyone',
+  'GET /p/:token/images/:imageId': 'everyone',
+  'GET /p/:token/videos/:provider/:videoId': 'everyone',
+  'POST /projects/:id/link': 'owner',
   'GET /projects': 'signed in',
   'GET /projects/:id': 'signed in',
   'GET /projects/:id/updates/:updateId': 'signed in',
@@ -103,6 +109,7 @@ const TABLES = [
 /** Routes with an item of a project, such as an update, in the address. */
 const ITEM_ROUTES = Object.keys(ROUTES).filter(
   (route) =>
+    !route.includes('/p/:token') &&
     /:(updateId|dateId|linkId|fileId|requestId|imageId)/.test(route) &&
     // This one only leads to the project page, and shows nothing of the update.
     route !== 'GET /projects/:id/updates/:updateId',

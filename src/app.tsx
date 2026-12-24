@@ -16,6 +16,7 @@ import { PLAYER_HOSTS } from './messages/video';
 import { paymentRoutes, planRoutes } from './plan/routes';
 import { projectAdminRoutes, projectRoutes } from './projects/routes';
 import { requestRoutes } from './requests/routes';
+import { shareAdminRoutes, shareRoutes } from './share/routes';
 import { teamRoutes } from './team/routes';
 import { MessagePage } from './ui/layout';
 import { render } from './ui/render';
@@ -94,6 +95,8 @@ app.onError((error, c) => {
 // 1. Everyone.
 app.route('/', landingRoutes);
 app.route('/', authRoutes);
+// The secret in a public link is the access. These routes only read.
+app.route('/', shareRoutes);
 
 // 2. Signed-in people. Each query limits customers to their own projects, and
 // team members to the projects that the owner chose for them.
@@ -114,6 +117,7 @@ app.route('/', fileAdminRoutes);
 // 4. The owner.
 app.use(requireOwner);
 app.route('/', projectAdminRoutes);
+app.route('/', shareAdminRoutes);
 app.route('/', paymentRoutes);
 app.route('/', customerRoutes);
 app.route('/', teamRoutes);

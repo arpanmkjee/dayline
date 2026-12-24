@@ -7,7 +7,6 @@ import {
   linkInEmail,
   newVisitor,
   openAddForm,
-  signIn,
 } from './helpers';
 
 test('the agency says what happened on a date', async ({ page }) => {
@@ -43,8 +42,8 @@ test('the agency asks for something, and the customer sees it first', async ({ p
 
   const visitor = await newVisitor(browser);
   const subject = `${project.name}: Northlight Studio needs something from you`;
+  // The public link in the email opens the project without a sign-in.
   await visitor.goto(await linkInEmail(customer.email, subject));
-  await signIn(visitor, customer.email, project.path);
   const waiting = visitor.getByRole('region', { name: 'Waiting for you' });
   await expect(waiting).toContainText('Final logo');
   await expect(waiting.getByRole('button')).toHaveCount(0);

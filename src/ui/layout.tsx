@@ -88,6 +88,31 @@ export const Page = ({ title, viewer, agencyName, current, notice, children }: P
   );
 };
 
+interface VisitorPageProps {
+  title: string;
+  /** What stands at the end of the top row. */
+  end: Child;
+  children: Child;
+}
+
+/** The frame around a project page for someone who is not signed in. */
+export const VisitorPage = ({ title, end, children }: VisitorPageProps) => (
+  <Document title={`${title} · Dayline`}>
+    <a href="#main" class="skip-link">
+      Skip to content
+    </a>
+    <header class="top">
+      <div class="wrap top-row">
+        <Logo />
+        {end}
+      </div>
+    </header>
+    <main id="main" class="wrap page">
+      {children}
+    </main>
+  </Document>
+);
+
 export const MessagePage = ({
   title,
   text,

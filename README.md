@@ -85,7 +85,8 @@ The complete first version has these features:
 | **Documents and demos** | Upload files up to 20 MB, or link to what you already keep elsewhere. PDFs open in the browser |
 | **Payment** | Paste a link from any payment provider, and your client gets a button. You mark it as paid |
 | **Archive** | Close a project or a customer without losing it, restore it later, or delete it for good |
-| **Sign-in by email** | A one-time code, with no password to forget |
+| **Public link** | Your client opens the project from a link, with no sign-in. It is on for each new project, and you can turn it off |
+| **Sign-in by email** | A one-time code to comment, open documents or pay, with no password to forget |
 
 Dayline leaves out chat, task boards, time tracking, invoices and card processing. A feature belongs here only if it helps a client see where the project stands.
 
@@ -145,10 +146,11 @@ erDiagram
 
 Client work is confidential, so these rules come first:
 
-- **Clients see only their own projects.** Each project belongs to one company. The server checks access on every request, and [automated tests](test/access.test.ts) prove that one client cannot reach another client's project.
+- **The public link only reads.** It has a random part that nobody can guess, but anyone who gets the link can read the project, with its updates, comments, dates, features and demos. Documents and the payment stay behind the sign-in. You can replace the link or turn it off for each project, and the earlier link stops at once. A project that moves to another client gets a new link.
+- **Signed-in clients see only their own projects.** Each project belongs to one company. The server checks access on every request, and [automated tests](test/access.test.ts) prove that one client cannot reach another client's project.
 - **Clients can comment, and nothing else.** A comment can contain images, with limits on size and number. Only the agency can change a project.
 - **Team members see only their projects.** On these, they write updates, answer comments, and change features, dates and files. Only the owner sees customers and payments, and only the owner manages the team.
-- **Emails say little.** They name the project, the update and the person who wrote, with a link. The text of an update or a comment stays behind the sign-in. For each project, you can choose to put the text of updates in the email.
+- **Emails say little.** They name the project, the update and the person who wrote, with a link. The text of an update or a comment is not in them. For each project, you can choose to put the text of updates in the email.
 - **Videos load only after a click.** Until then, the browser of your client does not contact YouTube or Loom. Dayline gets the preview picture itself.
 - **Photos lose their hidden data.** A JPEG photo is written again before the upload, so the place where it was taken does not go with it.
 - **Test settings stay on your computer.** A live site with test or example settings shows no pages until you correct them.
@@ -156,7 +158,7 @@ Client work is confidential, so these rules come first:
 - **Nobody can lock a client out.** Limits on sign-in codes count each network on its own, and the database keeps only a hash of the network address.
 - **One installation serves one agency.** Your project data stays in your own Cloudflare account. Email goes through your own Resend account.
 
-Uploaded files are only for people who can see the project. Links to documents and demos keep the sharing settings of the place where they are stored.
+Uploaded files are only for people who sign in and can see the project. Links to documents and demos keep the sharing settings of the place where they are stored.
 
 Did you find a security problem? Please [report it in private](SECURITY.md).
 

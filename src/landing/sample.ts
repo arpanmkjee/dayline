@@ -40,6 +40,7 @@ export function sampleProject(today: string): Sample {
       archivedOn: null,
       emailText: false,
       remindAfter: 0,
+      shareToken: null,
       customer: null,
     },
     plan: {

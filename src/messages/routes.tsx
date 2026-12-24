@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
 import type { AppEnv } from '../env';
 import { findImages } from '../images/repository';
 import { readImageIds } from '../images/routes';
@@ -20,8 +20,8 @@ messageRoutes.post(`/projects/${ID}/preview`, withProject, async (c) => {
   );
 });
 
-messageRoutes.get('/videos/:provider/:videoId', async (c) => {
-  const { provider, videoId } = c.req.param();
+/** Sends the picture of a video, so that the visitor does not contact the provider. */
+export async function sendVideoPicture(c: Context<AppEnv>, provider: string, videoId: string) {
   if (!isVideo(provider, videoId)) return c.notFound();
   const picture = await fetchPicture({ provider: provider as VideoProvider, id: videoId }).catch(
     () => null,
@@ -31,4 +31,8 @@ messageRoutes.get('/videos/:provider/:videoId', async (c) => {
   return c.body(picture.body, 200, {
     'Content-Type': picture.headers.get('Content-Type') as string,
   });
-});
+}
+
+messageRoutes.get('/videos/:provider/:videoId', (c) =>
+  sendVideoPicture(c, c.req.param('provider'), c.req.param('videoId')),
+);
