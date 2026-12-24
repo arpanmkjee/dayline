@@ -1,3 +1,4 @@
+import { LANGUAGES } from '../i18n';
 import type { Errors } from '../lib/form';
 import { Field } from '../ui/field';
 import type { CustomerField, CustomerValues } from './form';
@@ -36,6 +37,13 @@ const PersonFields = ({ failed, personLabel }: PersonFieldsProps) => (
       error={failed?.errors.email}
       required
     />
+    <Field label="Language of their pages and emails" name="language">
+      {Object.entries(LANGUAGES).map(([value, name]) => (
+        <option value={value} lang={value} selected={value === failed?.values.language}>
+          {name}
+        </option>
+      ))}
+    </Field>
   </>
 );
 

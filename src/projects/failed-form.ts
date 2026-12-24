@@ -11,6 +11,7 @@ export interface FailedForm {
     | 'link'
     | 'payment'
     | 'request'
+    | 'approval'
     | `move-${string}`
     | `comment-${string}`;
   values: Partial<Record<string, string>>;

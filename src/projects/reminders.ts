@@ -1,6 +1,8 @@
+import { draftFor } from '../drafts/draft';
 import type { Bindings } from '../env';
 import { sendEmails } from '../lib/email';
 import { readOrigin } from '../lib/origin';
+import { createUpdate } from '../updates/repository';
 import { dateOfDay, dayOfDate, hourIn, todayIn } from './days';
 
 /** Reminders arrive in the morning at the agency, and never in the night. */
@@ -11,6 +13,9 @@ interface QuietProject {
   name: string;
   start_date: string;
   last_update: string | null;
+  repository: string | null;
+  /** A draft that waits for the agency. */
+  draft_id: string | null;
   remind_after: number;
   reminded_on: string | null;
 }
@@ -19,7 +24,9 @@ interface QuietProject {
 async function findQuietProjects(db: D1Database, today: string): Promise<QuietProject[]> {
   const { results } = await db
     .prepare(
-      `SELECT id, name, start_date, remind_after, reminded_on,
+      `SELECT id, name, start_date, remind_after, reminded_on, repository,
+              (SELECT id FROM updates WHERE project_id = projects.id AND published_at IS NULL
+               ORDER BY created_at DESC, rowid DESC LIMIT 1) AS draft_id,
               (SELECT MAX(published_on) FROM updates WHERE project_id = projects.id) AS last_update
        FROM projects
        WHERE finished_on IS NULL AND archived_on IS NULL
@@ -40,8 +47,42 @@ const describe = (project: QuietProject, today: string, origin: string | null) =
   const days = dayOfDate(project.last_update ?? project.start_date, today) - 1;
   const quiet = project.last_update ? `no update for ${days} days` : 'no update yet';
   const line = `${project.name}: ${quiet}`;
-  return origin ? `${line}\n${origin}/projects/${project.id}/updates/new` : line;
+  if (!origin) return line;
+  const updates = `${origin}/projects/${project.id}/updates`;
+  return project.draft_id
+    ? `${line}\nA draft is ready. Check it and publish it:\n${updates}/${project.draft_id}/edit`
+    : `${line}\n${updates}/new`;
 };
+
+/** Each draft needs GitHub and the model. The others get a link to an empty form. */
+const MAX_DRAFTS = 8;
+
+/**
+ * Writes a draft for each project that has a repository with new work and no
+ * draft yet. The agency only checks it. A draft that fails must not stop the
+ * reminder.
+ */
+async function prepareDrafts(env: Bindings, projects: QuietProject[]): Promise<QuietProject[]> {
+  const chosen = projects
+    .filter(({ repository, draft_id }) => repository && !draft_id)
+    .slice(0, MAX_DRAFTS);
+  const ids = new Map<string, string>();
+  for (const project of chosen) {
+    try {
+      const { draft } = await draftFor(env, project, '', 'en');
+      if (!draft) continue;
+      const { title, body } = draft;
+      const input = { title: title || 'New work on your project', body };
+      ids.set(project.id, await createUpdate(env.DB, project.id, input, null, env.OWNER_NAME));
+    } catch (cause) {
+      console.error(`There is no draft for ${project.name}.`, cause);
+    }
+  }
+  return projects.map((project) => ({
+    ...project,
+    draft_id: ids.get(project.id) ?? project.draft_id,
+  }));
+}
 
 /** The addresses of the team members on these projects, with their projects. */
 async function findTeamOf({ DB, OWNER_EMAIL }: Bindings, projects: QuietProject[]) {
@@ -66,8 +107,9 @@ export async function sendReminders(env: Bindings, now = new Date()): Promise<vo
   const hour = hourIn(env.TIME_ZONE, now);
   if (hour < FIRST_HOUR) return;
   const today = todayIn(env.TIME_ZONE, now);
-  const quiet = await findQuietProjects(env.DB, today);
-  if (quiet.length === 0) return;
+  const found = await findQuietProjects(env.DB, today);
+  if (found.length === 0) return;
+  const quiet = await prepareDrafts(env, found);
   const origin = await readOrigin(env.DB);
   const emailFor = (to: string, projects: QuietProject[]) => ({
     to,

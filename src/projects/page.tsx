@@ -1,5 +1,6 @@
 import type { Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
+import { listApprovals } from '../approvals/repository';
 import type { AppEnv } from '../env';
 import { readPlan } from '../plan/repository';
 import { listRequests } from '../requests/repository';
@@ -44,9 +45,10 @@ export function pickedDay(c: Context<AppEnv>, { dayCount }: Project): number | n
 export async function showProject(c: Context<AppEnv>, failed?: FailedForm) {
   const { project, viewer } = c.var;
   const isOwner = viewer.role === 'agency' && viewer.isOwner;
-  const [plan, requests, members, team, updates] = await Promise.all([
+  const [plan, requests, approvals, members, team, updates] = await Promise.all([
     readPlan(c.env.DB, project.id),
     listRequests(c.env.DB, project.id),
+    listApprovals(c.env.DB, project.id),
     listProjectTeam(c.env, project.id),
     isOwner ? listTeam(c.env) : [],
     listUpdates(c.env.DB, c.var.viewer, project.id),
@@ -58,6 +60,7 @@ export async function showProject(c: Context<AppEnv>, failed?: FailedForm) {
       project={project}
       plan={plan}
       requests={requests}
+      approvals={approvals}
       people={[c.env.OWNER_NAME, ...members.map(({ name }) => name)]}
       team={team}
       members={members}

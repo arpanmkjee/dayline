@@ -5,6 +5,8 @@ export interface Email {
   to: string;
   subject: string;
   text: string;
+  /** Where an answer goes. Without it, answers go to the owner. */
+  replyTo?: string;
 }
 
 /** The limit of Resend for one call. */
@@ -29,8 +31,9 @@ async function callResend(env: Bindings, path: string, body: unknown, key?: stri
  */
 export async function sendEmails(env: Bindings, emails: Email[], key?: string): Promise<void> {
   if (env.EMAIL_MODE === 'log') {
-    for (const { to, subject, text } of emails) {
-      console.log(`Email to ${to}\nSubject: ${subject}\n\n${text}`);
+    for (const { to, subject, text, replyTo } of emails) {
+      const answers = replyTo ? `\nReply to: ${replyTo}` : '';
+      console.log(`Email to ${to}\nSubject: ${subject}${answers}\n\n${text}`);
     }
     return;
   }
@@ -39,7 +42,12 @@ export async function sendEmails(env: Bindings, emails: Email[], key?: string): 
   }
   // The people in the demo data have addresses that cannot get email.
   const real = emails.filter(({ to }) => !isExampleAddress(to));
-  const messages = real.map((email) => ({ from: env.EMAIL_FROM, ...email }));
+  // Nobody reads the address that sends, so an answer must never go there.
+  const messages = real.map(({ replyTo, ...email }) => ({
+    from: env.EMAIL_FROM,
+    reply_to: replyTo ?? env.OWNER_EMAIL.trim(),
+    ...email,
+  }));
   for (let start = 0; start < messages.length; start += MAX_BATCH) {
     const batch = messages.slice(start, start + MAX_BATCH);
     await callResend(env, '/emails/batch', batch, key && `${key}/${start}`);

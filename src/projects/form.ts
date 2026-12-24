@@ -11,6 +11,7 @@ export const PROJECT_FIELDS = [
   'customer',
   'emailText',
   'remind',
+  'repository',
 ] as const;
 export const MAX_DAYS = 60;
 
@@ -27,6 +28,14 @@ export const REMINDERS = {
 export type ProjectField = (typeof PROJECT_FIELDS)[number];
 export type ProjectValues = Record<ProjectField, string>;
 
+/** Takes "owner/name" or the address of the repository. Null when it is neither. */
+export function parseRepository(value: string): string | null {
+  const name = value
+    .replace(/^(https?:\/\/)?(www\.)?github\.com\//i, '')
+    .replace(/(\.git)?\/?$/, '');
+  return /^[A-Za-z0-9-]{1,39}\/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}$/.test(name) ? name : null;
+}
+
 export function parseProject(
   values: ProjectValues,
   customers: CustomerName[],
@@ -41,6 +50,7 @@ export function parseProject(
         dayCount,
         emailText: values.emailText === 'on',
         remindAfter: Number(values.remind),
+        repository: parseRepository(values.repository),
       },
       customerId: values.customer || null,
     },
@@ -53,6 +63,10 @@ export function parseProject(
           ? undefined
           : `Enter a number of days from 1 to ${MAX_DAYS}.`,
       remind: Object.hasOwn(REMINDERS, values.remind) ? undefined : 'Choose from the list.',
+      repository:
+        !values.repository || parseRepository(values.repository)
+          ? undefined
+          : 'Enter it like this: owner/name.',
       customer:
         !values.customer || customers.some(({ id }) => id === values.customer)
           ? undefined

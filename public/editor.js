@@ -29,6 +29,7 @@ async function shrink(file) {
 for (const editor of document.querySelectorAll('[data-editor]')) {
   const address = editor.dataset.editor;
   const maxImages = Number(editor.dataset.maxImages);
+  const words = JSON.parse(editor.dataset.words);
   const form = editor.closest('form');
   const text = editor.querySelector('textarea');
   const list = editor.querySelector('.attachments');
@@ -44,8 +45,8 @@ for (const editor of document.querySelectorAll('[data-editor]')) {
   function addRemoveButton(item) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = 'Remove';
-    button.setAttribute('aria-label', `Remove ${item.querySelector('img').alt}`);
+    button.textContent = words.remove;
+    button.setAttribute('aria-label', `${words.remove} ${item.querySelector('img').alt}`);
     button.addEventListener('click', () => {
       item.remove();
       changed();
@@ -96,7 +97,7 @@ for (const editor of document.querySelectorAll('[data-editor]')) {
     }
     message.textContent = response.headers.get('Content-Type')?.startsWith('text/plain')
       ? await response.text()
-      : 'The image was not added. Load the page again and retry.';
+      : words.failed;
   }
 
   async function addImages(files) {
@@ -105,13 +106,13 @@ for (const editor of document.querySelectorAll('[data-editor]')) {
     try {
       for (const file of files) {
         if (list.children.length >= maxImages) {
-          message.textContent = `Use ${maxImages} images or fewer.`;
+          message.textContent = words.tooMany;
           break;
         }
         await upload(file);
       }
     } catch {
-      message.textContent = 'The image was not added. Check your connection and try again.';
+      message.textContent = words.offline;
     }
     setBusy(-1);
   }
@@ -122,9 +123,9 @@ for (const editor of document.querySelectorAll('[data-editor]')) {
   const marks = {
     bold() {
       const { selectionStart: start, selectionEnd: end } = text;
-      const words = text.value.slice(start, end).trim() || 'bold text';
-      text.setRangeText(`**${words}**`, start, end, 'end');
-      text.setSelectionRange(start + 2, start + 2 + words.length);
+      const chosen = text.value.slice(start, end).trim() || words.boldText;
+      text.setRangeText(`**${chosen}**`, start, end, 'end');
+      text.setSelectionRange(start + 2, start + 2 + chosen.length);
     },
     list() {
       const start = text.value.lastIndexOf('\n', text.selectionStart - 1) + 1;
@@ -138,8 +139,8 @@ for (const editor of document.querySelectorAll('[data-editor]')) {
     },
     link() {
       const { selectionStart: start, selectionEnd: end } = text;
-      const words = text.value.slice(start, end).trim() || 'words';
-      text.setRangeText(`[${words}](https://)`, start, end, 'end');
+      const chosen = text.value.slice(start, end).trim() || words.linkText;
+      text.setRangeText(`[${chosen}](https://)`, start, end, 'end');
       text.setSelectionRange(text.selectionEnd - 1, text.selectionEnd - 1);
     },
     image() {

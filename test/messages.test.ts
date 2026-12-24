@@ -158,7 +158,7 @@ describe('messages', () => {
     await lina.post(`${address}/comments`, { comment: 'See [this](https://a.example/"x)' });
     const page = await html(lina);
     expect(page).toContain('<strong>Big</strong> &lt;b&gt;news&lt;/b&gt;');
-    expect(page).toContain('<ul class="prose"><li>One</li></ul>');
+    expect(page).toContain('<ul class="prose" dir="auto"><li>One</li></ul>');
     expect(page).toContain('<a href="https://a.example/%22x" target="_blank"');
   });
 
@@ -178,7 +178,7 @@ describe('messages', () => {
     const image = await upload(owner);
     const response = await owner.post(`${path}/preview`, { body: '**Soon**', image });
     const page = await response.text();
-    expect(page).toMatch(/^<div class="message-content"><p class="prose"><strong>Soon/);
+    expect(page).toMatch(/^<div class="message-content"><p class="prose" dir="auto"><strong>Soon/);
     expect(page).toContain(`${path}/images/${image}`);
   });
 

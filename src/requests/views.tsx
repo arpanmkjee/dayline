@@ -1,3 +1,4 @@
+import { useWords } from '../i18n';
 import { AddForm, RemoveForm } from '../plan/views';
 import { formatDate } from '../projects/days';
 import type { FailedForm } from '../projects/failed-form';
@@ -12,18 +13,19 @@ interface RowProps {
 }
 
 const RequestRow = ({ request, today, path }: RowProps) => {
+  const t = useWords();
   const { title, neededBy, receivedOn } = request;
   const isLate = !receivedOn && neededBy !== null && neededBy < today;
   return (
     <li>
       <div class="row">
         <span>
-          <strong>{title}</strong>
+          <strong dir="auto">{title}</strong>
         </span>
         <span class={isLate ? 'row-end date-late' : 'row-end'}>
           {receivedOn
-            ? `Received ${formatDate(receivedOn)}`
-            : neededBy && `Needed by ${formatDate(neededBy)}`}
+            ? t.waiting.received(formatDate(receivedOn, t))
+            : neededBy && t.waiting.neededBy(formatDate(neededBy, t))}
         </span>
       </div>
       {path && (
@@ -56,6 +58,7 @@ interface ListProps {
 
 /** The customer sees this only while the agency waits for something. */
 export const WaitingList = ({ projectPath, requests, today, isAgency, failed }: ListProps) => {
+  const t = useWords();
   const open = requests.filter(({ receivedOn }) => !receivedOn);
   const received = requests.filter(({ receivedOn }) => receivedOn);
   if (open.length === 0 && !isAgency) return null;
@@ -73,15 +76,15 @@ export const WaitingList = ({ projectPath, requests, today, isAgency, failed }: 
   );
   return (
     <section class={open.length > 0 ? 'card waiting' : 'card'} aria-labelledby="waiting">
-      <h2 id="waiting">{isAgency ? 'Waiting for your customer' : 'Waiting for you'}</h2>
+      <h2 id="waiting">{isAgency ? 'Waiting for your customer' : t.waiting.title}</h2>
       {open.length === 0 && <p class="empty">You are not waiting for anything.</p>}
       {rows(open)}
-      {!isAgency && (
-        <p class="small">You can answer below an update, or in the way you usually send files.</p>
-      )}
+      {!isAgency && <p class="small">{t.waiting.hint}</p>}
       {received.length > 0 && (
         <details>
-          <summary>Already received ({received.length})</summary>
+          <summary>
+            {t.waiting.allReceived} ({received.length})
+          </summary>
           {rows(received)}
         </details>
       )}

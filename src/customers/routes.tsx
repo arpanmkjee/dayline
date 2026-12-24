@@ -10,7 +10,7 @@ import { Page } from '../ui/layout';
 import { type NoticeKey, readNotice } from '../ui/notices';
 import { type Markup, render } from '../ui/render';
 import { CUSTOMER_FIELDS, PERSON_FIELDS, parseCompany, parseCustomer, parsePerson } from './form';
-import { invite } from './invitation';
+import { type Invitation, invite } from './invitation';
 import {
   addPerson,
   archiveCustomer,
@@ -18,6 +18,7 @@ import {
   createCustomer,
   deleteCustomer,
   findCustomer,
+  findLanguage,
   findMember,
   listCustomers,
   removePerson,
@@ -58,11 +59,7 @@ async function show(c: Context<AppEnv>, failed?: FailedForm) {
 }
 
 /** Emails the invitation, and goes back to the page with what happened. */
-async function inviteAndGoBack(
-  c: Context<AppEnv>,
-  person: { email: string; company: string },
-  notice: NoticeKey,
-) {
+async function inviteAndGoBack(c: Context<AppEnv>, person: Invitation, notice: NoticeKey) {
   const sent = await invite(c.env, new URL(c.req.url).origin, person);
   return c.redirect(`/customers?notice=${sent ? notice : 'invitation-not-sent'}`, 303);
 }
@@ -78,7 +75,11 @@ customerRoutes.post('/customers', async (c) => {
   if (added === 'agency') {
     return show(c, { customerId: null, values, errors: { email: AGENCY_EMAIL } });
   }
-  return inviteAndGoBack(c, { email: person.email, company }, 'customer-added');
+  return inviteAndGoBack(
+    c,
+    { ...person, language: person.language ?? null, company },
+    'customer-added',
+  );
 });
 
 customerRoutes.post(`/customers/${ID}/people`, async (c) => {
@@ -93,7 +94,9 @@ customerRoutes.post(`/customers/${ID}/people`, async (c) => {
     const email = added === 'agency' ? AGENCY_EMAIL : ALREADY_MEMBER;
     return show(c, { customerId, values, errors: { email } });
   }
-  const invitation = { email: parsed.value.email, company: customer.name };
+  const { email, language = null } = parsed.value;
+  const known = await findLanguage(c.env.DB, email);
+  const invitation = { email, language: known ?? language, company: customer.name };
   return inviteAndGoBack(c, invitation, added === 'joined' ? 'member-added' : 'person-added');
 });
 
@@ -113,7 +116,7 @@ customerRoutes.post(`/customers/${ID}/rename`, async (c) => {
   const { company } = await readFields(c, ['company']);
   const parsed = parseCompany(company);
   if (!parsed.ok) {
-    const values = { company, person: '', email: '' };
+    const values = { company, person: '', email: '', language: '' };
     return show(c, { customerId: customer.id, isRename: true, values, errors: parsed.errors });
   }
   await renameCustomer(c.env.DB, customer.id, parsed.value);
@@ -147,6 +150,7 @@ function showDelete(c: Context<AppEnv>, customer: Customer, error?: string) {
           ? `These projects are deleted too, with all updates, comments, images and files: ${names(projects)}.`
           : 'This customer has no projects.'}
       </p>
+      <p>The records of what this customer approved stay, with the name and the email address.</p>
       {people.length > 0 && <p>These people lose their access: {names(people)}.</p>}
     </DeletePage>
   );

@@ -1,3 +1,4 @@
+import type { Approval } from '../approvals/repository';
 import type { Plan } from '../plan/repository';
 import { dateOfDay } from '../projects/days';
 import type { Project } from '../projects/repository';
@@ -10,6 +11,7 @@ interface Sample {
   project: Project;
   plan: Plan;
   requests: Request[];
+  approvals: Approval[];
   people: string[];
   updates: Update[];
 }
@@ -40,6 +42,7 @@ export function sampleProject(today: string): Sample {
       archivedOn: null,
       emailText: false,
       remindAfter: 0,
+      repository: null,
       shareToken: null,
       customer: null,
     },
@@ -76,6 +79,15 @@ export function sampleProject(today: string): Sample {
       files: [],
     },
     people: [maya.authorName],
+    approvals: [
+      {
+        id: 'gift',
+        title: 'Add gift notes to the shop',
+        details:
+          'Customers can write a short note at the checkout. The launch date stays the same.',
+        approved: { on: today, by: lina.authorName, company: lina.authorCompany },
+      },
+    ],
     requests: [{ id: 'logo', title: 'Final logo', neededBy: on(16), receivedOn: null }],
     updates: [
       {

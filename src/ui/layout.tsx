@@ -1,27 +1,32 @@
 import type { Child } from 'hono/jsx';
 import type { Viewer } from '../env';
-import { NOTICES, type NoticeKey } from './notices';
+import { directionOf, type Language, LanguageContext, useWords, wordsFor } from '../i18n';
+import { joinNames } from './names';
+import { type NoticeKey, noticeText } from './notices';
 
 interface DocumentProps {
   /** The complete title of the browser tab. */
   title: string;
+  language?: Language;
   /** For public pages, in place of the line that keeps a page out of search results. */
   head?: Child;
   children: Child;
 }
 
-export const Document = ({ title, head, children }: DocumentProps) => (
-  <html lang="en">
-    <head>
-      <meta charset="utf-8" />
-      <meta name="viewport" content="width=device-width, initial-scale=1" />
-      <title>{title}</title>
-      <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-      <link rel="stylesheet" href="/styles.css" />
-      {head ?? <meta name="robots" content="noindex" />}
-    </head>
-    <body>{children}</body>
-  </html>
+export const Document = ({ title, language = 'en', head, children }: DocumentProps) => (
+  <LanguageContext.Provider value={language}>
+    <html lang={language} dir={directionOf(language)}>
+      <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>{title}</title>
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <link rel="stylesheet" href="/styles.css" />
+        {head ?? <meta name="robots" content="noindex" />}
+      </head>
+      <body>{children}</body>
+    </html>
+  </LanguageContext.Provider>
 );
 
 export const Logo = ({ light = false, href = '/' }: { light?: boolean; href?: string }) => (
@@ -34,29 +39,31 @@ interface PageProps {
   title: string;
   viewer: Viewer;
   agencyName: string;
-  current: 'projects' | 'customers' | 'team';
+  current: 'projects' | 'customers' | 'team' | 'settings';
   notice?: NoticeKey;
   children: Child;
 }
 
 /** The frame around every page that a signed-in person sees. */
 export const Page = ({ title, viewer, agencyName, current, notice, children }: PageProps) => {
+  const t = wordsFor(viewer.language);
   const link = (key: PageProps['current'], label: string) => (
     <a href={`/${key}`} class="tab" aria-current={current === key ? 'page' : undefined}>
       {label}
     </a>
   );
   return (
-    <Document title={`${title} · Dayline`}>
+    <Document title={`${title} · Dayline`} language={viewer.language}>
       <a href="#main" class="skip-link">
-        Skip to content
+        {t.frame.skip}
       </a>
       <header class="top">
         <div class="wrap top-row">
           <div class="top-group">
             <Logo href="/projects" />
-            <nav aria-label="Main">
-              {link('projects', 'Projects')}
+            <nav aria-label={t.frame.main}>
+              {link('projects', t.frame.projects)}
+              {viewer.role === 'customer' && link('settings', t.frame.settings)}
               {viewer.role === 'agency' && viewer.isOwner && (
                 <>
                   {link('customers', 'Customers')}
@@ -67,11 +74,12 @@ export const Page = ({ title, viewer, agencyName, current, notice, children }: P
           </div>
           <form method="post" action="/sign-out" class="top-group">
             <span>
-              {viewer.name},{' '}
-              {viewer.role === 'agency' ? agencyName : viewer.companies.join(' and ')}
+              <bdi>{viewer.name}</bdi>
+              {t.comma}
+              {viewer.role === 'agency' ? agencyName : joinNames(viewer.companies, t)}
             </span>
             <button type="submit" class="link-button">
-              Sign out
+              {t.frame.signOut}
             </button>
           </form>
         </div>
@@ -79,7 +87,7 @@ export const Page = ({ title, viewer, agencyName, current, notice, children }: P
       <main id="main" class="wrap page">
         {notice && (
           <p role="status" class="notice">
-            {NOTICES[notice]}
+            {noticeText(notice, t)}
           </p>
         )}
         {children}
@@ -90,17 +98,22 @@ export const Page = ({ title, viewer, agencyName, current, notice, children }: P
 
 interface VisitorPageProps {
   title: string;
+  language?: Language;
   /** What stands at the end of the top row. */
   end: Child;
   children: Child;
 }
 
+const SkipLink = () => (
+  <a href="#main" class="skip-link">
+    {useWords().frame.skip}
+  </a>
+);
+
 /** The frame around a project page for someone who is not signed in. */
-export const VisitorPage = ({ title, end, children }: VisitorPageProps) => (
-  <Document title={`${title} · Dayline`}>
-    <a href="#main" class="skip-link">
-      Skip to content
-    </a>
+export const VisitorPage = ({ title, language, end, children }: VisitorPageProps) => (
+  <Document title={`${title} · Dayline`} language={language}>
+    <SkipLink />
     <header class="top">
       <div class="wrap top-row">
         <Logo />
@@ -113,21 +126,20 @@ export const VisitorPage = ({ title, end, children }: VisitorPageProps) => (
   </Document>
 );
 
-export const MessagePage = ({
-  title,
-  text,
-  link = true,
-}: {
+interface MessageProps {
   title: string;
   text: string;
+  language?: Language;
   link?: boolean;
-}) => (
-  <Document title={`${title} · Dayline`}>
+}
+
+export const MessagePage = ({ title, text, language, link = true }: MessageProps) => (
+  <Document title={`${title} · Dayline`} language={language}>
     <main class="wrap page message">
       <Logo />
       <h1>{title}</h1>
       <p>{text}</p>
-      {link && <a href="/projects">Go to your projects</a>}
+      {link && <a href="/projects">{wordsFor(language).frame.toProjects}</a>}
     </main>
   </Document>
 );

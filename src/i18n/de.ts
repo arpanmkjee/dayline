@@ -1,0 +1,220 @@
+import type { Words } from './en';
+
+export const de: Words = {
+  locale: 'de-DE',
+  and: ' und ',
+  comma: ', ',
+
+  frame: {
+    skip: 'Zum Inhalt springen',
+    main: 'Hauptmenü',
+    projects: 'Projekte',
+    settings: 'Einstellungen',
+    signIn: 'Anmelden',
+    signOut: 'Abmelden',
+    toProjects: 'Zu Ihren Projekten',
+  },
+  messages: {
+    notFound: 'Seite nicht gefunden',
+    notFoundText: 'Diese Seite gibt es nicht, oder Sie haben keinen Zugriff darauf.',
+    failed: 'Etwas ist schiefgelaufen',
+    failedText: 'Bitte versuchen Sie es in ein paar Minuten noch einmal.',
+    archived: 'Dieses Projekt ist archiviert',
+    archivedText:
+      'Sie können es lesen, aber niemand kann es ändern oder Kommentare dazu schreiben.',
+    deadLink: 'Dieser Link funktioniert nicht',
+    deadLinkText:
+      'Vielleicht wurde er ersetzt oder abgeschaltet. Melden Sie sich an, um Ihre Projekte zu sehen, oder bitten Sie um einen neuen Link.',
+    oldLinkText: 'Vielleicht ist er zu alt. Melden Sie sich an, um Ihre Projekte zu sehen.',
+  },
+  signIn: {
+    title: 'Anmelden',
+    heading: 'Melden Sie sich an, um Ihre Projekte zu sehen',
+    text: 'Wir senden Ihnen einen sechsstelligen Code per E-Mail. Sie brauchen kein Passwort.',
+    email: 'E-Mail-Adresse',
+    send: 'Code per E-Mail senden',
+    wrongEmail: 'Geben Sie eine E-Mail-Adresse ein, zum Beispiel name@firma.de.',
+    codeHeading: 'Geben Sie Ihren Code ein',
+    codeText:
+      'Wenn Ihre Adresse Zugriff hat, haben wir einen Code dorthin gesendet. Der Code gilt einmal, zehn Minuten lang, in diesem Browser.',
+    code: 'Sechsstelliger Code',
+    again: 'Andere E-Mail-Adresse verwenden oder neuen Code anfordern',
+    allDigits: 'Geben Sie alle sechs Ziffern ein.',
+    wrongCode:
+      'Dieser Code hat nicht funktioniert. Prüfen Sie die Ziffern, oder fordern Sie einen neuen Code an.',
+  },
+
+  projects: {
+    yours: 'Ihre Projekte',
+    none: 'Hier gibt es noch keine Projekte. Sie sehen ein Projekt, sobald Ihre Agentur es öffnet.',
+    archived: 'Archivierte Projekte',
+    all: 'Alle Projekte',
+    open: 'Projekt öffnen',
+    latest: 'Neueste Nachricht',
+    noUpdates: 'Noch keine Neuigkeiten',
+    next: 'Als Nächstes:',
+    noDates: 'Keine weiteren Termine',
+    lateDates: (count) =>
+      count === 1 ? '1 Termin ist verspätet' : `${count} Termine sind verspätet`,
+    team: 'An diesem Projekt arbeiten:',
+    closed: 'Dieses Projekt ist archiviert. Sie können es lesen, aber niemand kann es ändern.',
+    agreed: 'Was wir vereinbart haben',
+  },
+  days: {
+    finished: (date) => `Abgeschlossen: ${date}`,
+    starts: (date) => `Beginnt: ${date}`,
+    position: (day, total) => `Tag ${day} von ${total}`,
+    overtime: (day, total) => `Tag ${day}, geplant waren ${total}`,
+    line: 'Zeitleiste der Tage',
+    today: 'Heute',
+    day: (day) => `Tag ${day}`,
+    update: 'Neuigkeit:',
+    nothing: 'Für diesen Tag ist nichts eingetragen.',
+  },
+  waiting: {
+    title: 'Wir warten auf Sie',
+    neededBy: (date) => `Benötigt bis ${date}`,
+    received: (date) => `Erhalten: ${date}`,
+    allReceived: 'Bereits erhalten',
+    hint: 'Sie können unter einer Neuigkeit antworten oder Dateien wie gewohnt senden.',
+  },
+  plan: {
+    dates: 'Wichtige Termine',
+    noDates: 'Es gibt noch keine Termine.',
+    kinds: { commitment: 'Zusage', key_date: 'Termin' },
+    dateStatus: { planned: 'Geplant', done: 'Erledigt', late: 'Verspätet' },
+    passed: 'Noch nicht bestätigt',
+    movedFrom: (date) => `Verschoben, vorher ${date}`,
+    features: 'Funktionen',
+    noFeatures: 'Es gibt noch keine Funktionen.',
+    featureStatus: { planned: 'Geplant', in_progress: 'In Arbeit', done: 'Fertig' },
+    links: 'Demos und Dokumente',
+    demos: 'Demos',
+    noDemos: 'Es gibt noch keine Demos.',
+    documents: 'Dokumente',
+    noDocuments: 'Es gibt noch keine Dokumente.',
+    signInForDocuments: 'Anmelden, um die Dokumente zu öffnen',
+    download: 'Herunterladen',
+    newTab: '(öffnet einen neuen Tab)',
+    payment: 'Zahlung',
+    paymentFor: 'Zahlung für dieses Projekt',
+    paymentStatus: { due: 'Noch nicht bezahlt', paid: 'Bezahlt' },
+    pay: 'Zahlungsseite öffnen',
+    payAt: (host) => `Die Zahlungsseite ist auf ${host}.`,
+    signInForPayment: 'Anmelden, um die Zahlung zu sehen',
+  },
+  updates: {
+    title: 'Neuigkeiten',
+    none: 'Es gibt noch keine Neuigkeiten. Die erste erscheint hier.',
+    by: (name) => `von ${name}`,
+    comments: 'Kommentare',
+    ask: 'Stellen Sie eine Frage oder schreiben Sie einen Kommentar',
+    send: 'Senden',
+    signIn: 'Anmelden, um zu kommentieren',
+    playVideo: (provider) => `Video von ${provider} abspielen`,
+    video: (provider) => `Video von ${provider}`,
+    enter: 'Geben Sie einen Kommentar ein.',
+    tooLong: (max) => `Verwenden Sie höchstens ${max} Zeichen.`,
+  },
+  editor: {
+    images: 'Bilder',
+    bold: 'Fett',
+    list: 'Liste',
+    link: 'Link',
+    image: 'Bild hinzufügen',
+    boldText: 'fetter Text',
+    linkText: 'Wörter',
+    busy: 'Das Bild wird hinzugefügt…',
+    remove: 'Entfernen',
+    tooMany: (max) => `Verwenden Sie höchstens ${max} Bilder.`,
+    failed:
+      'Das Bild wurde nicht hinzugefügt. Laden Sie die Seite neu und versuchen Sie es noch einmal.',
+    offline:
+      'Das Bild wurde nicht hinzugefügt. Prüfen Sie Ihre Verbindung und versuchen Sie es noch einmal.',
+    noName: 'Der Name dieses Bildes kann nicht verwendet werden.',
+    empty: 'Dieses Bild ist leer.',
+    tooLarge: 'Dieses Bild ist zu groß. Die Grenze ist 5 MB.',
+    wrongType: 'Verwenden Sie ein Bild im Format PNG, JPEG, GIF oder WebP.',
+    tooManyToday: 'Sie haben heute viele Bilder hinzugefügt. Bitte machen Sie morgen weiter.',
+    noSpace: 'Das Bild wurde nicht gespeichert. Der Speicherplatz ist vielleicht voll.',
+  },
+  settings: {
+    title: 'Einstellungen',
+    language: 'Sprache',
+    emails: 'E-Mails über Neuigkeiten',
+    each: 'Eine E-Mail für jede Neuigkeit und jede Antwort',
+    weekly: 'Eine Zusammenfassung pro Woche, am Montag',
+    hint: 'Wenn Ihre Agentur etwas von Ihnen braucht, bekommen Sie sofort eine E-Mail.',
+    save: 'Einstellungen speichern',
+    saved: 'Einstellungen gespeichert.',
+    for: (email) => `Diese Einstellungen gelten für ${email}.`,
+  },
+  approvals: {
+    title: 'Zur Freigabe',
+    approve: 'Freigeben',
+    signIn: 'Anmelden, um freizugeben',
+    asPerson: (name) =>
+      `Sie geben als ${name} frei. Dayline speichert Ihren Namen, Ihre E-Mail-Adresse und die Uhrzeit.`,
+    notReady:
+      'Noch nicht so weit? Stellen Sie Ihre Frage unter einer Neuigkeit, oder antworten Sie auf die E-Mail.',
+    done: 'Freigegeben',
+    by: (name, date) => `Freigegeben von ${name}, ${date}`,
+    thanks: 'Freigegeben. Vielen Dank.',
+  },
+
+  email: {
+    replyAbove: 'Schreiben Sie Ihre Antwort über diese Zeile',
+    canReply: 'Sie können auf diese E-Mail antworten. Ihre Antwort erscheint unter der Neuigkeit.',
+    footer: (agency, project) =>
+      `Sie bekommen diese E-Mail, weil ${agency} mit Ihnen an „${project}“ arbeitet.`,
+    linkWarning: 'Jeder, der den Link in dieser E-Mail hat, kann das Projekt lesen.',
+    fewer: 'Lieber nur eine E-Mail pro Woche:',
+    change: 'Ändern, wie oft Sie E-Mails bekommen:',
+
+    codeSubject: (agency) => `Ihr Anmeldecode für ${agency}`,
+    code: (code) =>
+      `Ihr Code ist ${code}\n\nEr gilt einmal, zehn Minuten lang, in dem Browser, in dem Sie ihn angefordert haben.\nWenn Sie keinen Code angefordert haben, können Sie diese E-Mail ignorieren.`,
+
+    invitationSubject: (agency, company) =>
+      `${agency} hat eine Projektseite für ${company} geöffnet`,
+    invitation: (person, agency, company) =>
+      `${person} von ${agency} lädt Sie zur Projektseite von ${company} ein.\n\nDort sehen Sie, wo jedes Projekt steht und was als Nächstes kommt, und Sie können Fragen stellen:`,
+    invitationSignIn: (email) =>
+      `Melden Sie sich mit dieser E-Mail-Adresse an: ${email}\nSie bekommen jedes Mal einen Code per E-Mail und brauchen kein Passwort.\n\nWenn Sie diese E-Mail nicht erwartet haben, können Sie sie ignorieren.`,
+
+    update: (person, project) => `${person} hat eine Neuigkeit zu „${project}“ veröffentlicht:`,
+    updateLink: 'Hier können Sie sie lesen und Fragen stellen:',
+    updateTextLink: 'Hier können Sie Fragen stellen:',
+    commentSubject: (project, person) => `${project}: neuer Kommentar von ${person}`,
+    comment: (person, update, project) =>
+      `${person} hat einen Kommentar zu „${update}“ in „${project}“ geschrieben.`,
+    commentLink: 'Hier können Sie ihn lesen und antworten:',
+
+    requestSubject: (project, agency) => `${project}: ${agency} braucht etwas von Ihnen`,
+    request: (agency, project) => `${agency} braucht das von Ihnen für „${project}“:`,
+    requestItem: (title, date) => `${title} (benötigt bis ${date})`,
+    requestLink: 'Die vollständige Liste „Wir warten auf Sie“ finden Sie hier:',
+
+    approvalSubject: (project, title) => `${project}: Bitte geben Sie „${title}“ frei`,
+    approval: (agency, project) => `${agency} bittet um Ihre Freigabe für „${project}“:`,
+    approvalLink: 'Melden Sie sich an, und geben Sie es mit einem Klick frei:',
+    approvalQuestion: 'Haben Sie vorher eine Frage? Antworten Sie auf diese E-Mail.',
+    approvedSubject: (project, title) => `${project}: „${title}“ ist freigegeben`,
+    approved: (person, project, time) =>
+      `${person}, hat sich angemeldet und in „${project}“ Folgendes freigegeben, ${time}:`,
+    approvedKeep: 'Bitte bewahren Sie diese E-Mail auf. Sie ist Ihre Kopie der Freigabe.',
+    approvedWrong: 'Stimmt das nicht? Antworten Sie noch heute auf diese E-Mail.',
+    approvedRecord: (id) => `Nachweis: ${id}`,
+
+    notAddedFiles:
+      'Ihre Antwort steht auf der Projektseite, aber die Dateien aus Ihrer E-Mail nicht. Bilder können Sie hier hinzufügen:',
+    notAddedFilesSubject: (project) => `${project}: Ihre Dateien wurden nicht hinzugefügt`,
+
+    summarySubject: (agency) => `Ihre Woche mit ${agency}`,
+    summaryNew: 'Neu seit der letzten Zusammenfassung:',
+    summaryQuiet: 'Es gab keine Neuigkeiten.',
+    summaryAnswers: (count) => (count === 1 ? '1 neue Antwort' : `${count} neue Antworten`),
+    summaryNext: (title, date) => `Als Nächstes: ${title}, ${date}`,
+    summaryWaiting: 'Wir warten auf Sie:',
+  },
+};

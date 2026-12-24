@@ -1,9 +1,9 @@
 /**
- * Emails link to a project or an update. When the person must sign in first,
- * a cookie remembers that page. Only these two kinds of address are accepted,
+ * Emails link to a project, an update, an approval or the settings. When the person must sign in first,
+ * a cookie remembers that page. Only these kinds of address are accepted,
  * so the cookie can never lead to another website.
  */
-const PAGE = /^\/projects\/[0-9a-f-]{36}(\/updates\/[0-9a-f-]{36})?$/;
+const PAGE = /^\/settings$|^\/projects\/[0-9a-f-]{36}(\/(updates|approvals)\/[0-9a-f-]{36})?$/;
 
 export const RETURN_LIFETIME = 60 * 60;
 

@@ -1,5 +1,6 @@
 import { ACTIVE_MEMBERSHIPS } from '../customers/access';
 import type { Bindings } from '../env';
+import { type Language, wordsFor } from '../i18n';
 import { hashToken, keyedHash, randomCode, sameHash } from '../lib/crypto';
 import { sendEmail } from '../lib/email';
 import { nowInSeconds } from '../lib/time';
@@ -43,6 +44,8 @@ export async function sendCode(
   email: string,
   browserToken: string,
   network: string | null,
+  /** The language of the page where they asked. The owner can have another one too. */
+  language: Language,
 ): Promise<void> {
   await ensureOwner(env, email);
   const user = await env.DB.prepare(
@@ -92,10 +95,11 @@ export async function sendCode(
     .first();
   if (!created) return;
 
+  const { email: words } = wordsFor(language);
   await sendEmail(env, {
     to: user.email,
-    subject: `Your sign-in code for ${env.AGENCY_NAME}`,
-    text: `Your code is ${code}\n\nIt works once, for ten minutes, in the browser where you asked for it.\nIf you did not ask for a code, you can ignore this email.`,
+    subject: words.codeSubject(env.AGENCY_NAME),
+    text: words.code(code),
   });
 }
 

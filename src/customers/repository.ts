@@ -1,5 +1,7 @@
+import type { Language } from '../i18n';
 import { nowInSeconds } from '../lib/time';
 import { ACTIVE_MEMBERSHIPS } from './access';
+import type { Invitation } from './invitation';
 
 export interface CustomerName {
   id: string;
@@ -67,32 +69,38 @@ export const findCustomer = (db: D1Database, id: string) =>
     .bind(id)
     .first<CustomerRow>();
 
+/** The language of a person who may already be at another company. */
+export const findLanguage = (db: D1Database, email: string) =>
+  db.prepare('SELECT language FROM users WHERE email = ?').bind(email).first<string>('language');
+
 /** Returns null when the person is not a member of this company. */
 export const findMember = (db: D1Database, customerId: string, personId: string) =>
   db
     .prepare(
-      `SELECT users.email, customers.name AS company FROM ${ACTIVE_MEMBERSHIPS} AS memberships
+      `SELECT users.email, users.language, customers.name AS company FROM ${ACTIVE_MEMBERSHIPS} AS memberships
        JOIN users ON users.id = memberships.user_id
        JOIN customers ON customers.id = memberships.customer_id
        WHERE customers.id = ? AND users.id = ?`,
     )
     .bind(customerId, personId)
-    .first<{ email: string; company: string }>();
+    .first<Invitation>();
 
-type NewPerson = Omit<Person, 'id'>;
+/** Without a language, the first sign-in takes it from the browser. */
+export type NewPerson = Omit<Person, 'id'> & { language?: Language | null };
 
 /**
  * Makes the person a member of the company, and creates the person if the email
- * address is new. A known person keeps their name. Agency people cannot become
+ * address is new. A known person keeps their name and language. Agency people cannot become
  * members, so the last statement adds nothing for them.
  */
 const joinStatements = (db: D1Database, customerId: string, person: NewPerson) => [
   db
     .prepare(
-      `INSERT INTO users (id, role, name, email, created_at) VALUES (?, 'customer', ?, ?, ?)
+      `INSERT INTO users (id, role, name, email, created_at, language)
+       VALUES (?, 'customer', ?, ?, ?, ?)
        ON CONFLICT (email) DO NOTHING`,
     )
-    .bind(crypto.randomUUID(), person.name, person.email, nowInSeconds()),
+    .bind(crypto.randomUUID(), person.name, person.email, nowInSeconds(), person.language ?? null),
   db
     .prepare(
       `INSERT INTO memberships (user_id, customer_id, created_at)

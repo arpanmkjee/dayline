@@ -1,3 +1,4 @@
+import { useWords } from '../i18n';
 import type { Milestone } from '../plan/repository';
 import { describeMilestone } from '../plan/views';
 import type { Update } from '../updates/repository';
@@ -58,6 +59,7 @@ interface FullLineProps extends LineProps {
 }
 
 export const LineOfDays = (props: FullLineProps) => {
+  const t = useWords();
   const { startDate, dayCount, today, milestones, updates } = props;
   const names = new Map<number, string[]>();
   const dates = new Map<number, string[]>();
@@ -68,7 +70,9 @@ export const LineOfDays = (props: FullLineProps) => {
     names.set(day, [...(names.get(day) ?? []), title]);
     // The distance to a planned date is easy to see here, so only the result shows.
     const isOpen = milestone.status === 'planned' && milestone.date >= today;
-    const text = isOpen ? title : `${title}: ${describeMilestone(milestone, today).toLowerCase()}`;
+    const text = isOpen
+      ? title
+      : `${title}: ${describeMilestone(milestone, today, t).toLocaleLowerCase(t.locale)}`;
     dates.set(day, [...(dates.get(day) ?? []), text]);
   }
   const rows = placeMarks(
@@ -80,13 +84,13 @@ export const LineOfDays = (props: FullLineProps) => {
     const updateNames = updates
       .filter((update) => update.publishedOn === date)
       .toReversed()
-      .map(({ title }) => `Update: ${title}`);
+      .map(({ title }) => `${t.days.update} ${title}`);
     const events = [...(dates.get(day) ?? []), ...updateNames];
     return {
-      date: formatDate(date),
+      date: formatDate(date, t),
       updateNames,
-      title: `${date === today ? 'Today' : `Day ${day}`}, ${formatDate(date)}.`,
-      text: events.length > 0 ? `${events.join('. ')}.` : 'Nothing is listed for this day.',
+      title: `${date === today ? t.days.today : t.days.day(day)}${t.comma}${formatDate(date, t)}.`,
+      text: events.length > 0 ? `${events.join('. ')}.` : t.days.nothing,
     };
   };
   const current = Math.min(Math.max(dayOfDate(startDate, today), 1), dayCount);
@@ -94,7 +98,7 @@ export const LineOfDays = (props: FullLineProps) => {
   const detail = describe(picked);
 
   return (
-    <section class="line-panel" id="line" aria-label="Line of days">
+    <section class="line-panel" id="line" aria-label={t.days.line}>
       <div class="line">
         <ol class={`line-rows-${Math.max(0, ...[...rows.values()].map((row) => row + 1))}`}>
           {days(props).map(({ day, state }) => {
@@ -112,8 +116,14 @@ export const LineOfDays = (props: FullLineProps) => {
                   data-text={text}
                 >
                   <span class="line-number">
-                    {state !== 'today' && <span class="visually-hidden">Day </span>}
-                    {state === 'today' ? 'Today' : day}
+                    {state === 'today' ? (
+                      t.days.today
+                    ) : (
+                      <>
+                        <span class="visually-hidden">{t.days.day(day)}</span>
+                        <span aria-hidden="true">{day}</span>
+                      </>
+                    )}
                   </span>
                   <span class="visually-hidden">{date}</span>
                   <span class="line-dot" />

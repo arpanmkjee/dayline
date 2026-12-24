@@ -16,10 +16,13 @@
     "TIME_ZONE": "UTC",
     "EMAIL_MODE": "resend",
     "EMAIL_FROM": "",
+    // An address on Cloudflare that turns answers by email into comments.
+    "REPLY_ADDRESS": "",
     // "on" shows a page about Dayline and a sample project to everyone.
     "PUBLIC_PAGES": "off"
   },
-  // Secrets, set with `wrangler secret put`: AUTH_SECRET, RESEND_API_KEY.
+  // Secrets, set with `wrangler secret put`: AUTH_SECRET, RESEND_API_KEY and, for
+  // drafts from private repositories, GITHUB_TOKEN.
   "workers_dev": false,
   "preview_urls": false
 }

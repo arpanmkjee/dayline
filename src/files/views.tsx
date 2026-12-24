@@ -1,3 +1,4 @@
+import { useWords } from '../i18n';
 import type { StoredFile } from './repository';
 import { describeSize, isPdf, MAX_FILE_SIZE } from './rules';
 
@@ -7,22 +8,24 @@ interface RowProps {
 }
 
 export const FileRow = ({ projectPath, file }: RowProps) => {
+  const t = useWords();
   const path = `${projectPath}/files/${file.id}`;
   return (
     <div class="row">
       <span>
         {isPdf(file) ? (
           <a href={`${path}/view`} class="file-name" target="_blank" rel="noopener">
-            {file.name}
-            <span class="visually-hidden"> (opens in a new tab)</span>
+            <bdi>{file.name}</bdi>
+            <span class="visually-hidden"> {t.plan.newTab}</span>
           </a>
         ) : (
-          <span class="file-name">{file.name}</span>
+          <bdi class="file-name">{file.name}</bdi>
         )}
-        <small>{describeSize(file.size)}</small>
+        <small dir="ltr">{describeSize(file.size)}</small>
       </span>
       <a href={path} class="row-end">
-        Download<span class="visually-hidden"> {file.name}</span>
+        {t.plan.download}
+        <span class="visually-hidden"> {file.name}</span>
       </a>
     </div>
   );

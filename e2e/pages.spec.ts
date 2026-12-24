@@ -1,6 +1,14 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
-import { addCustomer, addProject, daysFromToday, openAddForm, publishUpdate } from './helpers';
+import { expect, type Page, test } from '@playwright/test';
+import {
+  addCustomer,
+  addProject,
+  daysFromToday,
+  newVisitor,
+  openAddForm,
+  publishUpdate,
+  signIn,
+} from './helpers';
 
 test('every page fits the screen, is accessible and has no errors', async ({ page }) => {
   const errors: string[] = [];
@@ -40,28 +48,49 @@ test('every page fits the screen, is accessible and has no errors', async ({ pag
     '/projects/new',
     '/customers',
     '/team',
+    '/approvals',
     `${path}/delete`,
   ];
   for (const address of addresses) {
     await page.goto(address);
-    await check(address);
+    await check(page, address);
   }
   await page.goto(path);
   const link = await page.getByLabel('Public link', { exact: true }).last().inputValue();
   await page.context().clearCookies();
   for (const address of ['/', '/sample', '/sign-in', link]) {
     await page.goto(address);
-    await check(address);
+    await check(page, address);
   }
   expect(errors).toEqual([]);
+});
 
-  async function check(address: string) {
-    const extra = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(extra, `sideways scroll on ${address}`).toBe(0);
-    const { violations } = await new AxeBuilder({ page }).analyze();
-    const found = violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.html}`);
-    expect(found, `accessibility problems on ${address}`).toEqual([]);
+test('the pages of a customer fit and are accessible in Arabic', async ({ page, browser }) => {
+  const { company, email } = await addCustomer(page);
+  const { path } = await addProject(page, { start: daysFromToday(-5), company });
+  const approval = await openAddForm(page, 'Ask for an approval');
+  await approval.getByLabel('What does your customer approve?').fill('Second demo');
+  await approval.getByRole('button', { name: 'Ask for an approval' }).click();
+  await publishUpdate(page, 'An update');
+
+  const customer = await newVisitor(browser);
+  await signIn(customer, email);
+  await customer.goto('/settings');
+  await customer.getByLabel('Language').selectOption('العربية');
+  await customer.getByRole('button', { name: 'Save settings' }).click();
+  await expect(customer.locator('html')).toHaveAttribute('dir', 'rtl');
+  for (const address of ['/projects', path, '/settings']) {
+    await customer.goto(address);
+    await check(customer, address);
   }
 });
+
+async function check(page: Page, address: string) {
+  const extra = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(extra, `sideways scroll on ${address}`).toBe(0);
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  const found = violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.html}`);
+  expect(found, `accessibility problems on ${address}`).toEqual([]);
+}

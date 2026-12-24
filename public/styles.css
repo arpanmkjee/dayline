@@ -116,7 +116,7 @@ summary {
 }
 .skip-link {
   position: absolute;
-  left: 12px;
+  inset-inline-start: 12px;
   top: -60px;
   z-index: 1;
   padding: 10px 16px;
@@ -124,6 +124,14 @@ summary {
 }
 .skip-link:focus {
   top: 12px;
+}
+
+/* Letters of Arabic join, so they need normal spacing, and more height. */
+:lang(ar) :is(h1, h2, .position, .code-input):not([dir="auto"]) {
+  letter-spacing: 0;
+}
+:lang(ar) :is(h1, h2, .position) {
+  line-height: 1.35;
 }
 
 /* Frame */
@@ -318,6 +326,54 @@ textarea.input {
 .check small {
   display: block;
   font-size: 15px;
+}
+fieldset.choices {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.choices legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-weight: 600;
+}
+.narrow {
+  width: 100%;
+  max-width: 640px;
+}
+.approval + .approval,
+.approval + p {
+  padding-top: 16px;
+  border-top: 1px solid var(--edge);
+}
+.approved {
+  width: fit-content;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: #dcebdf;
+  font-weight: 600;
+}
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 18px;
+  margin: 0;
+}
+.facts dt {
+  font-weight: 600;
+}
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.draft-form h2 {
+  font-size: 30px;
+}
+.draft-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
 }
 .form-grid {
   display: grid;
@@ -562,7 +618,7 @@ textarea.input {
   top: 172px;
 }
 .line-mark-first {
-  left: 8px;
+  inset-inline-start: 8px;
 }
 .line-mark-middle {
   left: 50%;
@@ -570,8 +626,8 @@ textarea.input {
   transform: translateX(-50%);
 }
 .line-mark-last {
-  right: 8px;
-  text-align: right;
+  inset-inline-end: 8px;
+  text-align: end;
 }
 .line-detail {
   margin-top: 10px;
@@ -616,7 +672,7 @@ h3 {
 ul.prose,
 ol.prose {
   margin: 0;
-  padding-left: 24px;
+  padding-inline-start: 24px;
   overflow-wrap: anywhere;
 }
 .pictures-many {
@@ -679,7 +735,7 @@ ol.prose {
 .video-play::before {
   content: "";
   border-block: 8px solid transparent;
-  border-left: 13px solid var(--sun-text);
+  border-inline-start: 13px solid var(--sun-text);
 }
 .editor {
   display: flex;
@@ -713,7 +769,7 @@ ol.prose {
   background: var(--tint);
 }
 .editor[data-busy] .toolbar::after {
-  content: "Adding the image…";
+  content: attr(data-busy-text);
   align-self: center;
   font-size: 15px;
 }
@@ -811,7 +867,7 @@ ol.prose {
 }
 .row-end {
   flex: none;
-  text-align: right;
+  text-align: end;
 }
 .button[hidden] {
   display: none;

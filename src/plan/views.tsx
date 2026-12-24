@@ -1,5 +1,6 @@
 import type { Child } from 'hono/jsx';
 import { FileRow, UploadForm } from '../files/views';
+import { en, useWords, type Words } from '../i18n';
 import { dayOfDate, formatDate } from '../projects/days';
 import type { FailedForm } from '../projects/failed-form';
 import { Field } from '../ui/field';
@@ -7,10 +8,8 @@ import {
   FEATURE_STATUSES,
   LINK_KINDS,
   MILESTONE_KINDS,
-  MILESTONE_STATUSES,
   type Milestone,
   type MilestoneStatus,
-  PAYMENT_STATUSES,
   type Plan,
 } from './repository';
 
@@ -62,15 +61,17 @@ export const RemoveForm = ({ action, title }: { action: string; title: string })
   </details>
 );
 
-const PASSED = 'Not confirmed yet';
-
 /** A date in the past is never "done" on its own: only the agency can say that. */
-export function describeMilestone({ date, status }: Milestone, today: string): string {
-  if (status !== 'planned') return MILESTONE_STATUSES[status];
+export function describeMilestone(
+  { date, status }: Milestone,
+  today: string,
+  t: Words = en,
+): string {
+  if (status !== 'planned') return t.plan.dateStatus[status];
   const days = dayOfDate(today, date) - 1;
-  if (days < 0) return PASSED;
-  if (days === 0) return 'Today';
-  return days === 1 ? 'in 1 day' : `in ${days} days`;
+  if (days < 0) return t.plan.passed;
+  if (days === 0) return t.days.today;
+  return new Intl.RelativeTimeFormat(t.locale).format(days, 'day');
 }
 
 interface MilestoneToolsProps {
@@ -116,24 +117,27 @@ const MilestoneTools = ({ path, milestone, failed }: MilestoneToolsProps) => {
 };
 
 export const KeyDates = ({ projectPath, plan, today, isAgency, failed }: PlanProps) => {
+  const t = useWords();
   const own = failed?.form === 'milestone' ? failed : undefined;
   return (
     <section class="card card-tint" aria-labelledby="dates">
-      <h2 id="dates">Key dates</h2>
-      {plan.milestones.length === 0 && <p class="empty">There are no dates yet.</p>}
+      <h2 id="dates">{t.plan.dates}</h2>
+      {plan.milestones.length === 0 && <p class="empty">{t.plan.noDates}</p>}
       <ul class="rows">
         {plan.milestones.map((milestone) => (
           <li>
             <div class="row">
               <span>
-                {milestone.title}
-                <small>{MILESTONE_KINDS[milestone.kind]}</small>
-                {milestone.movedFrom && <small>Moved from {formatDate(milestone.movedFrom)}</small>}
+                <bdi>{milestone.title}</bdi>
+                <small>{t.plan.kinds[milestone.kind]}</small>
+                {milestone.movedFrom && (
+                  <small>{t.plan.movedFrom(formatDate(milestone.movedFrom, t))}</small>
+                )}
               </span>
               <strong class="row-end">
-                {formatDate(milestone.date)}
+                {formatDate(milestone.date, t)}
                 <small class={`date-${milestone.status}`}>
-                  {describeMilestone(milestone, today)}
+                  {describeMilestone(milestone, today, t)}
                 </small>
               </strong>
             </div>
@@ -175,12 +179,13 @@ export const KeyDates = ({ projectPath, plan, today, isAgency, failed }: PlanPro
 };
 
 export const Features = ({ projectPath, plan, isAgency, failed }: PlanProps) => {
+  const t = useWords();
   const own = failed?.form === 'feature' ? failed : undefined;
   const list = (
     <ul class="rows">
       {plan.features.map(({ id, title, status }) => (
         <li class="row">
-          <span>{title}</span>
+          <bdi>{title}</bdi>
           {isAgency ? (
             <select
               name={`status-${id}`}
@@ -191,7 +196,7 @@ export const Features = ({ projectPath, plan, isAgency, failed }: PlanProps) => 
               <option value="remove">Remove</option>
             </select>
           ) : (
-            <span class={`pill status-${status}`}>{FEATURE_STATUSES[status]}</span>
+            <span class={`pill status-${status}`}>{t.plan.featureStatus[status]}</span>
           )}
         </li>
       ))}
@@ -199,8 +204,8 @@ export const Features = ({ projectPath, plan, isAgency, failed }: PlanProps) => 
   );
   return (
     <section class="card" aria-labelledby="features">
-      <h2 id="features">Features</h2>
-      {plan.features.length === 0 && <p class="empty">There are no features yet.</p>}
+      <h2 id="features">{t.plan.features}</h2>
+      {plan.features.length === 0 && <p class="empty">{t.plan.noFeatures}</p>}
       {isAgency && plan.features.length > 0 ? (
         <form method="post" action={`${projectPath}/features/status`} class="stack">
           {list}
@@ -233,6 +238,7 @@ interface LinksProps extends PlanProps {
 }
 
 export const Links = (props: LinksProps) => {
+  const t = useWords();
   const { projectPath, plan, isAgency, failed, areDocumentsClosed = false } = props;
   const own = failed?.form === 'link' ? failed : undefined;
   const group = (kind: keyof typeof LINK_KINDS, heading: string, empty: string) => {
@@ -244,10 +250,12 @@ export const Links = (props: LinksProps) => {
           <h2>{heading}</h2>
           <ul class="rows">
             {[...links.map(({ title }) => title), ...files.map(({ name }) => name)].map((name) => (
-              <li class="row">{name}</li>
+              <li class="row">
+                <bdi>{name}</bdi>
+              </li>
             ))}
           </ul>
-          <a href={projectPath}>Sign in to open the documents</a>
+          <a href={projectPath}>{t.plan.signInForDocuments}</a>
         </>
       );
     }
@@ -259,7 +267,7 @@ export const Links = (props: LinksProps) => {
           {links.map(({ id, title, url }) => (
             <li>
               <a href={url} class="row outside-link" rel="noreferrer">
-                {title}
+                <bdi>{title}</bdi>
                 <span aria-hidden="true">↗</span>
               </a>
               {isAgency && (
@@ -280,9 +288,9 @@ export const Links = (props: LinksProps) => {
     );
   };
   return (
-    <section class="card" aria-label="Demos and documents">
-      {group('demo', 'Demos', 'There are no demos yet.')}
-      {group('document', 'Documents', 'There are no documents yet.')}
+    <section class="card" aria-label={t.plan.links}>
+      {group('demo', t.plan.demos, t.plan.noDemos)}
+      {group('document', t.plan.documents, t.plan.noDocuments)}
       {isAgency && <UploadForm projectPath={projectPath} />}
       {isAgency && (
         <AddForm action={`${projectPath}/links`} label="Add a link" open={own !== undefined}>
@@ -312,35 +320,41 @@ export const Links = (props: LinksProps) => {
 };
 
 /** For a visitor with the public link: no amount, no status and no address. */
-export const ClosedPayment = ({ projectPath }: { projectPath: string }) => (
-  <section class="card card-tint stack" aria-labelledby="payment">
-    <h2 id="payment">Payment</h2>
-    <a href={projectPath} class="button">
-      Sign in to see the payment
-    </a>
-  </section>
-);
+export const ClosedPayment = ({ projectPath }: { projectPath: string }) => {
+  const t = useWords();
+  return (
+    <section class="card card-tint stack" aria-labelledby="payment">
+      <h2 id="payment">{t.plan.payment}</h2>
+      <a href={projectPath} class="button">
+        {t.plan.signInForPayment}
+      </a>
+    </section>
+  );
+};
 
 export const Payment = ({ projectPath, plan, isAgency, failed }: PlanProps) => {
+  const t = useWords();
   const { payment } = plan;
   if (!payment && !isAgency) return null;
   const own = failed?.form === 'payment' ? failed : undefined;
   const values = own?.values ?? payment ?? {};
   return (
     <section class="card card-tint stack" aria-labelledby="payment">
-      <h2 id="payment">Payment</h2>
+      <h2 id="payment">{t.plan.payment}</h2>
       {payment && (
         <>
           <div class="row">
-            <span>{payment.label || 'Payment for this project'}</span>
-            <span class={`pill payment-${payment.status}`}>{PAYMENT_STATUSES[payment.status]}</span>
+            <bdi>{payment.label || t.plan.paymentFor}</bdi>
+            <span class={`pill payment-${payment.status}`}>
+              {t.plan.paymentStatus[payment.status]}
+            </span>
           </div>
           {payment.status === 'due' && (
             <>
               <a href={payment.url} class="button" rel="noreferrer">
-                Open payment page
+                {t.plan.pay}
               </a>
-              <p class="small">The payment page is on {new URL(payment.url).host}.</p>
+              <p class="small">{t.plan.payAt(new URL(payment.url).host)}</p>
             </>
           )}
           {isAgency && (

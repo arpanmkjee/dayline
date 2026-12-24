@@ -1,3 +1,4 @@
+import { useWords } from '../i18n';
 import type { Image } from '../images/repository';
 import { MAX_IMAGES } from '../images/rules';
 import { Field } from '../ui/field';
@@ -28,9 +29,10 @@ const Parts = ({ parts }: { parts: Inline[] }) => (
 );
 
 const BlockView = ({ block, videoPath }: { block: Block; videoPath: string }) => {
+  const t = useWords();
   if (block.kind === 'paragraph') {
     return (
-      <p class="prose">
+      <p class="prose" dir="auto">
         <Parts parts={block.parts} />
       </p>
     );
@@ -41,9 +43,18 @@ const BlockView = ({ block, videoPath }: { block: Block; videoPath: string }) =>
         <Parts parts={parts} />
       </li>
     ));
-    return block.ordered ? <ol class="prose">{items}</ol> : <ul class="prose">{items}</ul>;
+    return block.ordered ? (
+      <ol class="prose" dir="auto">
+        {items}
+      </ol>
+    ) : (
+      <ul class="prose" dir="auto">
+        {items}
+      </ul>
+    );
   }
   const { video, url } = block;
+  const provider = VIDEO_PROVIDERS[video.provider];
   // Without scripts, this is a link to the video.
   return (
     <a
@@ -52,9 +63,10 @@ const BlockView = ({ block, videoPath }: { block: Block; videoPath: string }) =>
       target="_blank"
       rel="noopener noreferrer nofollow"
       data-player={playerOf(video)}
+      data-title={t.updates.video(provider)}
     >
       <img src={`${videoPath}/${video.provider}/${video.id}`} alt="" loading="lazy" />
-      <span class="video-play">Play video from {VIDEO_PROVIDERS[video.provider]}</span>
+      <span class="video-play">{t.updates.playVideo(provider)}</span>
     </a>
   );
 };
@@ -98,35 +110,52 @@ interface EditorProps {
 }
 
 /** A text field with buttons for bold, lists, links and images. */
-export const Editor = ({ projectPath, images = [], ...field }: EditorProps) => (
-  <div class="editor" data-editor={`${projectPath}/images`} data-max-images={MAX_IMAGES}>
-    <Field {...field} required={images.length === 0} />
-    <ul class="attachments" aria-label="Images">
-      {images.map((image) => (
-        <li>
-          <input type="hidden" name="image" value={image.id} />
-          <img src={imagePath(projectPath, image)} alt={image.name} />
-        </li>
-      ))}
-    </ul>
-    <p class="error" role="alert" />
-    <div class="toolbar" hidden>
-      <button type="button" data-mark="bold">
-        Bold
-      </button>
-      <button type="button" data-mark="list">
-        List
-      </button>
-      <button type="button" data-mark="link">
-        Link
-      </button>
-      <button type="button" data-mark="image">
-        Add image
-      </button>
-      <input type="file" accept="image/*" multiple hidden />
+export const Editor = ({ projectPath, images = [], ...field }: EditorProps) => {
+  const t = useWords().editor;
+  // The script shows these.
+  const words = {
+    remove: t.remove,
+    boldText: t.boldText,
+    linkText: t.linkText,
+    tooMany: t.tooMany(MAX_IMAGES),
+    failed: t.failed,
+    offline: t.offline,
+  };
+  return (
+    <div
+      class="editor"
+      data-editor={`${projectPath}/images`}
+      data-max-images={MAX_IMAGES}
+      data-words={JSON.stringify(words)}
+    >
+      <Field {...field} required={images.length === 0} />
+      <ul class="attachments" aria-label={t.images}>
+        {images.map((image) => (
+          <li>
+            <input type="hidden" name="image" value={image.id} />
+            <img src={imagePath(projectPath, image)} alt={image.name} />
+          </li>
+        ))}
+      </ul>
+      <p class="error" role="alert" />
+      <div class="toolbar" data-busy-text={t.busy} hidden>
+        <button type="button" data-mark="bold">
+          {t.bold}
+        </button>
+        <button type="button" data-mark="list">
+          {t.list}
+        </button>
+        <button type="button" data-mark="link">
+          {t.link}
+        </button>
+        <button type="button" data-mark="image">
+          {t.image}
+        </button>
+        <input type="file" accept="image/*" multiple hidden />
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 /** The scripts for pages with messages. Each page needs them once. */
 export const MessageScripts = ({ canWrite }: { canWrite: boolean }) => (
