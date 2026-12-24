@@ -46,6 +46,9 @@ const ROUTES: Record<string, 'everyone' | 'signed in' | 'agency'> = {
   'POST /projects/:id/dates/:dateId/status': 'agency',
   'POST /projects/:id/dates/:dateId/move': 'agency',
   'POST /projects/:id/finished': 'agency',
+  'POST /projects/:id/archived': 'agency',
+  'GET /projects/:id/delete': 'agency',
+  'POST /projects/:id/delete': 'agency',
   'GET /projects/:id/files/:fileId': 'signed in',
   'GET /projects/:id/files/:fileId/view': 'signed in',
   'POST /projects/:id/files': 'agency',
@@ -60,6 +63,10 @@ const ROUTES: Record<string, 'everyone' | 'signed in' | 'agency'> = {
   'GET /customers': 'agency',
   'POST /customers': 'agency',
   'POST /customers/:id/people': 'agency',
+  'POST /customers/:id/rename': 'agency',
+  'POST /customers/:id/archived': 'agency',
+  'GET /customers/:id/delete': 'agency',
+  'POST /customers/:id/delete': 'agency',
   'POST /customers/:id/people/:personId/remove': 'agency',
   'POST /customers/:id/people/:personId/invite': 'agency',
 };
@@ -131,6 +138,7 @@ describe('access rules', () => {
     if (route === 'POST /projects/:id/files') return browser.upload(path, 'Changed.pdf', 'Changed');
     return browser.post(path, [
       ['status', pattern.includes('/dates') ? 'done' : 'paid'],
+      ['confirm', pattern.startsWith('/customers') ? 'Fern & Fold' : 'Online shop relaunch'],
       ['name', 'Changed'],
       ['summary', 'Changed'],
       ['start', '2027-01-01'],

@@ -22,7 +22,8 @@ async function findQuietProjects(db: D1Database, today: string): Promise<QuietPr
       `SELECT id, name, start_date, remind_after, reminded_on,
               (SELECT MAX(published_on) FROM updates WHERE project_id = projects.id) AS last_update
        FROM projects
-       WHERE finished_on IS NULL AND customer_id IS NOT NULL
+       WHERE finished_on IS NULL AND archived_on IS NULL
+         AND customer_id IN (SELECT id FROM customers WHERE archived_on IS NULL)
          AND remind_after > 0 AND start_date <= ?
        ORDER BY name`,
     )

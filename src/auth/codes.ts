@@ -1,3 +1,4 @@
+import { ACTIVE_MEMBERSHIPS } from '../customers/access';
 import type { Bindings } from '../env';
 import { hashToken, keyedHash, randomCode, sameHash } from '../lib/crypto';
 import { sendEmail } from '../lib/email';
@@ -44,10 +45,14 @@ export async function sendCode(
   network: string | null,
 ): Promise<void> {
   await ensureOwner(env, email);
-  const user = await env.DB.prepare('SELECT id, role, email FROM users WHERE email = ?')
+  const user = await env.DB.prepare(
+    `SELECT id, role, email,
+            EXISTS (SELECT 1 FROM ${ACTIVE_MEMBERSHIPS} WHERE user_id = users.id) AS is_member
+     FROM users WHERE email = ?`,
+  )
     .bind(email)
-    .first<{ id: string; role: string; email: string }>();
-  if (!user || (user.role === 'agency' && !isOwner(env, user.email))) return;
+    .first<{ id: string; role: string; email: string; is_member: number }>();
+  if (!user || !(user.role === 'agency' ? isOwner(env, user.email) : user.is_member)) return;
 
   const code = randomCode();
   const browserHash = await hashToken(browserToken);

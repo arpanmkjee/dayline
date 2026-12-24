@@ -18,10 +18,11 @@ interface CardProps {
   update: Update;
   viewer: Viewer;
   failed?: FailedForm;
-  isSample?: boolean;
+  /** Nobody can write here. */
+  isClosed: boolean;
 }
 
-const UpdateCard = ({ project, update, viewer, failed, isSample }: CardProps) => {
+const UpdateCard = ({ project, update, viewer, failed, isClosed }: CardProps) => {
   const path = `/projects/${project.id}/updates/${update.id}`;
   const isAgency = viewer.role === 'agency';
   const failedHere = failed?.form === `comment-${update.id}` ? failed : undefined;
@@ -33,7 +34,7 @@ const UpdateCard = ({ project, update, viewer, failed, isSample }: CardProps) =>
         ) : (
           <strong class="pill">Draft, only you see it</strong>
         )}
-        {isAgency && (
+        {isAgency && !isClosed && (
           <a href={`${path}/edit`}>
             Edit<span class="visually-hidden"> {update.title}</span>
           </a>
@@ -51,7 +52,7 @@ const UpdateCard = ({ project, update, viewer, failed, isSample }: CardProps) =>
           ))}
         </ul>
       )}
-      {update.publishedOn && !isSample && (
+      {update.publishedOn && !isClosed && (
         <form method="post" action={`${path}/comments`} class="comment-form">
           <Field
             label={isAgency ? 'Write an answer' : 'Ask a question or add a comment'}
@@ -79,11 +80,11 @@ interface ListProps {
   isSample?: boolean;
 }
 
-export const UpdateList = ({ project, updates, viewer, failed, isSample }: ListProps) => (
+export const UpdateList = ({ project, updates, viewer, failed, isSample = false }: ListProps) => (
   <section class="stack" aria-labelledby="updates">
     <div class="heading-row">
       <h2 id="updates">Updates</h2>
-      {viewer.role === 'agency' && (
+      {viewer.role === 'agency' && !project.archivedOn && (
         <a href={`/projects/${project.id}/updates/new`} class="button">
           Write an update
         </a>
@@ -99,7 +100,7 @@ export const UpdateList = ({ project, updates, viewer, failed, isSample }: ListP
         update={update}
         viewer={viewer}
         failed={failed}
-        isSample={isSample}
+        isClosed={isSample || project.archivedOn !== null}
       />
     ))}
   </section>

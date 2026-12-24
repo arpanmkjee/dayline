@@ -1,3 +1,4 @@
+import { ACTIVE_MEMBERSHIPS } from '../customers/access';
 import type { CustomerName } from '../customers/repository';
 import type { Viewer } from '../env';
 import { nowInSeconds } from '../lib/time';
@@ -10,6 +11,8 @@ export interface Project {
   dayCount: number;
   /** The day that the agency finished the project, or null while it runs. */
   finishedOn: string | null;
+  /** An archived project cannot change. */
+  archivedOn: string | null;
   /** The email about an update contains its text. */
   emailText: boolean;
   /** Days without an update before the agency gets a reminder. 0 is never. */
@@ -30,6 +33,7 @@ interface ProjectRow {
   start_date: string;
   day_count: number;
   finished_on: string | null;
+  archived_on: string | null;
   email_text: number;
   remind_after: number;
   customer_id: string | null;
@@ -49,11 +53,11 @@ async function selectVisible(
   const isAgency = viewer.role === 'agency';
   const access = isAgency
     ? '?1 IS NULL'
-    : 'projects.customer_id IN (SELECT customer_id FROM memberships WHERE user_id = ?1)';
+    : `projects.customer_id IN (SELECT customer_id FROM ${ACTIVE_MEMBERSHIPS} WHERE user_id = ?1)`;
   const { results } = await db
     .prepare(
       `SELECT projects.id, projects.name, summary, start_date, day_count,
-              finished_on, email_text, remind_after, customer_id, customers.name AS customer_name
+              finished_on, projects.archived_on, email_text, remind_after, customer_id, customers.name AS customer_name
        FROM projects LEFT JOIN customers ON customers.id = projects.customer_id
        WHERE ${access} AND (?2 IS NULL OR projects.id = ?2)
        ORDER BY start_date DESC, projects.name`,
@@ -67,6 +71,7 @@ async function selectVisible(
     startDate: row.start_date,
     dayCount: row.day_count,
     finishedOn: row.finished_on,
+    archivedOn: row.archived_on,
     emailText: row.email_text === 1,
     remindAfter: row.remind_after,
     customer:
@@ -146,6 +151,14 @@ export async function updateProject(
   return updated !== null;
 }
 
+/** Without a day, the project is open again. */
+export const setArchived = (db: D1Database, id: string, archivedOn: string | null) =>
+  db.prepare('UPDATE projects SET archived_on = ? WHERE id = ?').bind(archivedOn, id).run();
+
+/** Everything in the project goes with it. The caller must empty the file trash. */
+export const deleteProject = (db: D1Database, id: string) =>
+  db.prepare('DELETE FROM projects WHERE id = ?').bind(id).run();
+
 /** Without a day, the project runs again. */
 export const setFinished = (db: D1Database, id: string, finishedOn: string | null) =>
   db.prepare('UPDATE projects SET finished_on = ? WHERE id = ?').bind(finishedOn, id).run();
@@ -223,7 +236,7 @@ export async function listReaders(db: D1Database, projectId: string): Promise<Re
   const { results } = await db
     .prepare(
       `SELECT users.name, users.email FROM users
-       JOIN memberships ON memberships.user_id = users.id
+       JOIN ${ACTIVE_MEMBERSHIPS} AS memberships ON memberships.user_id = users.id
        JOIN projects ON projects.customer_id = memberships.customer_id
        WHERE projects.id = ? ORDER BY users.name`,
     )

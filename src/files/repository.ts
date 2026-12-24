@@ -39,14 +39,12 @@ export const findFile = (db: D1Database, projectId: string, id: string) =>
 
 export const openFile = (env: Bindings, { id }: StoredFile) => env.FILES.get(id, 'stream');
 
-/** Returns false when the project has no such file. Without its row, it is closed at once. */
-export async function removeFile(env: Bindings, projectId: string, id: string): Promise<boolean> {
-  const removed = await env.DB.prepare(
-    'DELETE FROM files WHERE id = ? AND project_id = ? RETURNING id',
-  )
+/** Returns false when the project has no such file. Without its row, it is closed at once.
+ * The caller must empty the trash. */
+export async function removeFile(db: D1Database, projectId: string, id: string): Promise<boolean> {
+  const removed = await db
+    .prepare('DELETE FROM files WHERE id = ? AND project_id = ? RETURNING id')
     .bind(id, projectId)
     .first();
-  if (!removed) return false;
-  await env.FILES.delete(id);
-  return true;
+  return removed !== null;
 }

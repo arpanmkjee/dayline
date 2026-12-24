@@ -1,3 +1,4 @@
+import { ACTIVE_MEMBERSHIPS } from '../customers/access';
 import type { Bindings, Viewer } from '../env';
 import { hashToken, randomToken } from '../lib/crypto';
 import { nowInSeconds } from '../lib/time';
@@ -31,7 +32,7 @@ export async function findViewer(env: Bindings, token: string): Promise<Viewer |
   const row = await env.DB.prepare(
     `SELECT users.id AS user_id, users.role, users.name, users.email,
             (SELECT json_group_array(name) FROM (
-               SELECT customers.name FROM memberships
+               SELECT customers.name FROM ${ACTIVE_MEMBERSHIPS} AS memberships
                JOIN customers ON customers.id = memberships.customer_id
                WHERE memberships.user_id = users.id ORDER BY customers.name)) AS companies
      FROM sessions

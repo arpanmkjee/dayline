@@ -1,16 +1,20 @@
 import { type Context, Hono } from 'hono';
 import { listCustomerNames } from '../customers/repository';
 import type { AppEnv } from '../env';
+import { emptyTrash } from '../files/trash';
 import { type Errors, readFields } from '../lib/form';
 import { ID } from '../lib/id';
+import { DeletePage, WRONG_NAME } from '../ui/delete-page';
 import { todayIn } from './days';
 import { PROJECT_FIELDS, type ProjectField, type ProjectValues, parseProject } from './form';
-import { withProject } from './middleware';
+import { withArchivedProject, withProject } from './middleware';
 import { showInProjects, showProject } from './page';
 import {
   createProject,
+  deleteProject,
   listVisibleProjects,
   readCardDetails,
+  setArchived,
   setFinished,
   updateProject,
 } from './repository';
@@ -25,7 +29,11 @@ export const projectRoutes = new Hono<AppEnv>();
 projectRoutes.get('/projects', async (c) => {
   const today = todayIn(c.env.TIME_ZONE);
   const projects = await listVisibleProjects(c.env.DB, c.var.viewer);
-  const details = await readCardDetails(c.env.DB, projects, today);
+  const details = await readCardDetails(
+    c.env.DB,
+    projects.filter(({ archivedOn }) => !archivedOn),
+    today,
+  );
   return showInProjects(
     c,
     'Projects',
@@ -44,12 +52,13 @@ async function showForm(
   projectId?: string,
   errors?: Errors<ProjectField>,
 ) {
+  const current = projectId ? (c.var.project.customer?.id ?? null) : null;
   return showInProjects(
     c,
     projectId ? 'Edit project' : 'New project',
     <ProjectForm
       projectId={projectId}
-      customers={await listCustomerNames(c.env.DB)}
+      customers={await listCustomerNames(c.env.DB, current)}
       values={values}
       errors={errors}
     />,
@@ -92,9 +101,10 @@ projectAdminRoutes.get(`/projects/${ID}/edit`, withProject, (c) => {
 });
 
 projectAdminRoutes.post(`/projects/${ID}/edit`, withProject, async (c) => {
-  const { id } = c.var.project;
+  const { id, customer } = c.var.project;
   const values = await readFields(c, PROJECT_FIELDS);
-  const parsed = parseProject(values, await listCustomerNames(c.env.DB));
+  const customers = await listCustomerNames(c.env.DB, customer?.id);
+  const parsed = parseProject(values, customers);
   if (!parsed.ok) return showForm(c, values, id, parsed.errors);
   if (!(await updateProject(c.env.DB, id, parsed.value.project, parsed.value.customerId))) {
     return showForm(c, values, id, { customer: HAS_COMMENTS });
@@ -107,4 +117,41 @@ projectAdminRoutes.post(`/projects/${ID}/finished`, withProject, async (c) => {
   const finished = (await readFields(c, ['status'])).status === 'finished';
   await setFinished(c.env.DB, id, finished ? todayIn(c.env.TIME_ZONE) : null);
   return c.redirect(`/projects/${id}?notice=project-${finished ? 'finished' : 'reopened'}`, 303);
+});
+
+projectAdminRoutes.post(`/projects/${ID}/archived`, withArchivedProject, async (c) => {
+  const { id } = c.var.project;
+  const archive = (await readFields(c, ['status'])).status === 'archived';
+  await setArchived(c.env.DB, id, archive ? todayIn(c.env.TIME_ZONE) : null);
+  return c.redirect(`/projects/${id}?notice=project-${archive ? 'archived' : 'restored'}`, 303);
+});
+
+const showDelete = (c: Context<AppEnv>, error?: string) => {
+  const { id, name } = c.var.project;
+  const page = (
+    <DeletePage
+      kind="project"
+      name={name}
+      action={`/projects/${id}/delete`}
+      back={`/projects/${id}`}
+      error={error}
+    >
+      <p>
+        All updates, comments, images and files of this project are deleted, for you and for your
+        customer.
+      </p>
+    </DeletePage>
+  );
+  return showInProjects(c, 'Delete project', page, error ? 422 : 200);
+};
+
+projectAdminRoutes.get(`/projects/${ID}/delete`, withArchivedProject, (c) => showDelete(c));
+
+projectAdminRoutes.post(`/projects/${ID}/delete`, withArchivedProject, async (c) => {
+  const { project } = c.var;
+  const { confirm } = await readFields(c, ['confirm']);
+  if (confirm !== project.name) return showDelete(c, WRONG_NAME);
+  await deleteProject(c.env.DB, project.id);
+  c.executionCtx.waitUntil(emptyTrash(c.env));
+  return c.redirect('/projects?notice=project-deleted', 303);
 });

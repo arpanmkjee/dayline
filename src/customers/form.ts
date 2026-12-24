@@ -19,6 +19,9 @@ export const parsePerson = (
 ): Parsed<NewPerson, CustomerField> =>
   result({ name: values.person, email: values.email }, personErrors(values));
 
+export const parseCompany = (company: string): Parsed<string, CustomerField> =>
+  result(company, { company: checkText(company, 'a company name', 90) });
+
 export const parseCustomer = (
   values: CustomerValues,
 ): Parsed<{ company: string; person: NewPerson }, CustomerField> =>

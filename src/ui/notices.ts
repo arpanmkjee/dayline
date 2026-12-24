@@ -31,6 +31,13 @@ export const NOTICES = {
   'request-removed': 'Removed from the list.',
   'link-added': 'Link added.',
   'link-removed': 'Link removed.',
+  'project-archived': 'Project archived. Nobody can change it now.',
+  'project-restored': 'Project restored.',
+  'project-deleted': 'Project deleted.',
+  'customer-renamed': 'Customer renamed.',
+  'customer-archived': 'Customer archived. These people can no longer sign in.',
+  'customer-restored': 'Customer restored. The projects stay archived until you restore them.',
+  'customer-deleted': 'Customer deleted.',
   'customer-added':
     'Customer added. The contact person gets an email. Now you can choose the customer for a project.',
   'person-added': 'Person added. They get an email with a link to sign in.',

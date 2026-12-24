@@ -683,6 +683,10 @@ h3 {
   flex: none;
   text-align: right;
 }
+.tool-link {
+  min-height: 44px;
+  align-content: center;
+}
 .waiting {
   border: 2px solid var(--sun);
 }

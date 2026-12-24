@@ -5,6 +5,8 @@ import { withProject } from '../projects/middleware';
 import { addFile, findFile, openFile, removeFile, type StoredFile } from './repository';
 import { disposition, isPdf, MAX_FILE_SIZE, readFileName } from './rules';
 
+import { emptyTrash } from './trash';
+
 const FILES = `/projects/${ID}/files` as const;
 const FILE = `${FILES}/${idParam('fileId')}` as const;
 
@@ -67,6 +69,7 @@ fileAdminRoutes.post(FILES, withProject, async (c) => {
 
 fileAdminRoutes.post(`${FILE}/remove`, withProject, async (c) => {
   const { id } = c.var.project;
-  const removed = await removeFile(c.env, id, c.req.param('fileId'));
+  const removed = await removeFile(c.env.DB, id, c.req.param('fileId'));
+  c.executionCtx.waitUntil(emptyTrash(c.env));
   return removed ? c.redirect(`/projects/${id}?notice=file-removed`, 303) : c.notFound();
 });

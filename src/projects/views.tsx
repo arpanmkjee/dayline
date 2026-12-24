@@ -95,6 +95,8 @@ interface ListProps {
 
 export const ProjectList = ({ projects, details, today, viewer }: ListProps) => {
   const isAgency = viewer.role === 'agency';
+  const open = projects.filter(({ archivedOn }) => !archivedOn);
+  const archived = projects.filter(({ archivedOn }) => archivedOn);
   return (
     <>
       <div class="heading-row">
@@ -105,7 +107,7 @@ export const ProjectList = ({ projects, details, today, viewer }: ListProps) => 
           </a>
         )}
       </div>
-      {projects.length === 0 && (
+      {open.length === 0 && (
         <p class="card">
           {isAgency
             ? 'There are no projects yet. Add the first one.'
@@ -113,7 +115,7 @@ export const ProjectList = ({ projects, details, today, viewer }: ListProps) => 
         </p>
       )}
       <div class="project-grid">
-        {projects.map((project) => (
+        {open.map((project) => (
           <ProjectCard
             project={project}
             details={details.get(project.id)}
@@ -123,9 +125,39 @@ export const ProjectList = ({ projects, details, today, viewer }: ListProps) => 
           />
         ))}
       </div>
+      {archived.length > 0 && (
+        <details>
+          <summary>Archived projects ({archived.length})</summary>
+          <ul class="card rows">
+            {archived.map((project) => (
+              <li class="row">
+                <a href={`/projects/${project.id}`}>{project.name}</a>
+                <span class="row-end">{customerName(project)}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </>
   );
 };
+
+/** For the agency, in place of the buttons that an open project has. */
+const ArchivedTools = ({ project }: { project: Project }) => (
+  <div class="heading-row">
+    <p>
+      Customer: <strong>{customerName(project)}</strong>
+    </p>
+    <div class="actions">
+      <form method="post" action={`/projects/${project.id}/archived`}>
+        <button type="submit" name="status" value="open" class="button button-light">
+          Restore project
+        </button>
+      </form>
+      <a href={`/projects/${project.id}/delete`}>Delete project</a>
+    </div>
+  </div>
+);
 
 interface DetailProps {
   project: Project;
@@ -143,7 +175,14 @@ interface DetailProps {
 export const ProjectDetail = (props: DetailProps) => {
   const { project, plan, requests, updates, viewer, today, pickedDay, failed, isSample } = props;
   const isAgency = viewer.role === 'agency';
-  const planProps = { projectPath: `/projects/${project.id}`, plan, today, isAgency, failed };
+  const canChange = isAgency && !project.archivedOn;
+  const planProps = {
+    projectPath: `/projects/${project.id}`,
+    plan,
+    today,
+    isAgency: canChange,
+    failed,
+  };
   return (
     <>
       <div class="project-head">
@@ -153,6 +192,9 @@ export const ProjectDetail = (props: DetailProps) => {
           <strong class="position">{describePosition(project, today)}</strong>
         </div>
         <p class="lead">{project.summary}</p>
+        {project.archivedOn && (
+          <p class="notice">This project is archived. You can read it, but nobody can change it.</p>
+        )}
       </div>
       <LineOfDays
         {...project}
@@ -161,7 +203,8 @@ export const ProjectDetail = (props: DetailProps) => {
         updates={updates}
         picked={pickedDay}
       />
-      {isAgency && (
+      {isAgency && project.archivedOn && <ArchivedTools project={project} />}
+      {canChange && (
         <div class="heading-row">
           <p>
             Customer: <strong>{customerName(project)}</strong>
@@ -183,7 +226,7 @@ export const ProjectDetail = (props: DetailProps) => {
           </div>
         </div>
       )}
-      <WaitingList {...planProps} requests={requests} />
+      {!project.archivedOn && <WaitingList {...planProps} requests={requests} />}
       <div class="columns">
         <UpdateList
           project={project}
@@ -284,6 +327,23 @@ export const ProjectForm = ({ projectId, customers, values, errors = {} }: FormP
           <a href={back}>Cancel</a>
         </div>
       </form>
+      {projectId && (
+        <details>
+          <summary>Archive or delete this project</summary>
+          <form method="post" action={`${back}/archived`} class="stack-small">
+            <p>
+              In the archive, you and your customer can still read the project, but nobody can
+              change it. You can restore it at any time.
+            </p>
+            <div class="actions">
+              <button type="submit" name="status" value="archived" class="button button-light">
+                Archive project
+              </button>
+              <a href={`${back}/delete`}>Delete project</a>
+            </div>
+          </form>
+        </details>
+      )}
     </>
   );
 };

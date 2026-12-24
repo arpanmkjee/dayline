@@ -7,6 +7,8 @@ import type { Customer } from './repository';
 export interface FailedForm {
   /** The company whose "Add a person" form failed, or null for "Add a customer". */
   customerId: string | null;
+  /** The "Rename" form of the company failed, not "Add a person". */
+  isRename?: boolean;
   values: CustomerValues;
   errors: Errors<CustomerField>;
 }
@@ -72,10 +74,10 @@ const CustomerCard = ({ customer, failed }: CardProps) => (
         </li>
       ))}
     </ul>
-    <details open={failed !== undefined}>
+    <details open={failed !== undefined && !failed.isRename}>
       <summary>Add a person</summary>
       <form method="post" action={`/customers/${customer.id}/people`} class="stack">
-        <PersonFields failed={failed} personLabel="Name" />
+        <PersonFields failed={failed?.isRename ? undefined : failed} personLabel="Name" />
         <button type="submit" class="button button-light">
           Add and invite person
         </button>
@@ -94,7 +96,62 @@ const CustomerCard = ({ customer, failed }: CardProps) => (
         ))}
       </ul>
     </div>
+    <div class="row-tools">
+      <details open={failed?.isRename}>
+        <summary aria-label={`Rename ${customer.name}`}>Rename</summary>
+        <form method="post" action={`/customers/${customer.id}/rename`} class="stack">
+          <Field
+            label="New company name"
+            name="company"
+            value={failed?.isRename ? failed.values.company : customer.name}
+            error={failed?.isRename ? failed.errors.company : undefined}
+            maxlength={90}
+            required
+          />
+          <button type="submit" class="button button-light">
+            Save name
+          </button>
+        </form>
+      </details>
+      <details>
+        <summary aria-label={`Archive ${customer.name}`}>Archive</summary>
+        <form method="post" action={`/customers/${customer.id}/archived`} class="stack-small">
+          <p>
+            The projects are archived too, and the people can no longer sign in. Nothing is deleted.
+          </p>
+          <button type="submit" name="status" value="archived" class="button button-light">
+            Yes, archive {customer.name}
+          </button>
+        </form>
+      </details>
+      <a href={`/customers/${customer.id}/delete`} class="tool-link">
+        Delete<span class="visually-hidden"> {customer.name}</span>
+      </a>
+    </div>
   </article>
+);
+
+const ArchivedCustomers = ({ customers }: { customers: Customer[] }) => (
+  <details>
+    <summary>Archived customers ({customers.length})</summary>
+    <ul class="card rows">
+      {customers.map(({ id, name }) => (
+        <li class="row">
+          <strong>{name}</strong>
+          <span class="row-tools">
+            <form method="post" action={`/customers/${id}/archived`}>
+              <button type="submit" name="status" value="open" class="link-button">
+                Restore<span class="visually-hidden"> {name}</span>
+              </button>
+            </form>
+            <a href={`/customers/${id}/delete`} class="tool-link">
+              Delete<span class="visually-hidden"> {name}</span>
+            </a>
+          </span>
+        </li>
+      ))}
+    </ul>
+  </details>
 );
 
 interface PageProps {
@@ -103,6 +160,7 @@ interface PageProps {
 }
 
 export const CustomersPage = ({ customers, failed }: PageProps) => {
+  const archived = customers.filter(({ archivedOn }) => archivedOn);
   const failedNew = failed?.customerId === null ? failed : undefined;
   return (
     <>
@@ -113,12 +171,14 @@ export const CustomersPage = ({ customers, failed }: PageProps) => {
         </p>
       </div>
       <div class="customer-grid">
-        {customers.map((customer) => (
-          <CustomerCard
-            customer={customer}
-            failed={failed?.customerId === customer.id ? failed : undefined}
-          />
-        ))}
+        {customers
+          .filter(({ archivedOn }) => !archivedOn)
+          .map((customer) => (
+            <CustomerCard
+              customer={customer}
+              failed={failed?.customerId === customer.id ? failed : undefined}
+            />
+          ))}
       </div>
       <form method="post" action="/customers" class="card card-tint form-grid">
         <h2>Add a customer</h2>
@@ -135,6 +195,7 @@ export const CustomersPage = ({ customers, failed }: PageProps) => {
           Add and invite customer
         </button>
       </form>
+      {archived.length > 0 && <ArchivedCustomers customers={archived} />}
     </>
   );
 };

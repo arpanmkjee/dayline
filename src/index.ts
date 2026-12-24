@@ -2,6 +2,7 @@ import { app } from './app';
 import { deleteOldCodes } from './auth/codes';
 import { deleteExpiredSessions } from './auth/sessions';
 import type { Bindings } from './env';
+import { emptyTrash } from './files/trash';
 import { sendReminders } from './projects/reminders';
 
 export default {
@@ -11,6 +12,7 @@ export default {
     const results = await Promise.allSettled([
       deleteOldCodes(env.DB),
       deleteExpiredSessions(env.DB),
+      emptyTrash(env),
       sendReminders(env),
     ]);
     for (const result of results) {
