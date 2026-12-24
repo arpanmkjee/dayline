@@ -72,6 +72,7 @@ describe('email notices', () => {
           .first('customer_id'),
       ),
       emailText: 'on',
+      remind: '0',
     });
     expect(await (await owner.get(`${path}/updates/new`)).text()).toContain('the text of this');
     await publish();

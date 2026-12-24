@@ -39,7 +39,7 @@ interface AddFormProps {
   children: Child;
 }
 
-const AddForm = ({ action, label, open, children }: AddFormProps) => (
+export const AddForm = ({ action, label, open, children }: AddFormProps) => (
   <details open={open}>
     <summary>{label}</summary>
     <form method="post" action={action} class="stack">
@@ -51,7 +51,7 @@ const AddForm = ({ action, label, open, children }: AddFormProps) => (
   </details>
 );
 
-const RemoveForm = ({ action, title }: { action: string; title: string }) => (
+export const RemoveForm = ({ action, title }: { action: string; title: string }) => (
   <details>
     <summary aria-label={`Remove ${title}`}>Remove</summary>
     <form method="post" action={action}>

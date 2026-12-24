@@ -7,6 +7,7 @@ import type { Bindings } from '../src/env';
 import { addFile } from '../src/files/repository';
 import { addFeature, addLink, addMilestone, readPlan } from '../src/plan/repository';
 import { createProject } from '../src/projects/repository';
+import { addRequest, listRequests } from '../src/requests/repository';
 import { createUpdate } from '../src/updates/repository';
 
 export const ORIGIN = 'https://dayline.example';
@@ -124,6 +125,7 @@ export const addProject = (name: string, customerId: string | null = null) =>
       startDate: '2027-01-06',
       dayCount: 21,
       emailText: false,
+      remindAfter: 3,
     },
     customerId,
   );
@@ -147,6 +149,7 @@ export async function fillProject(projectId: string) {
     url: 'https://example.com/',
   });
   await addFile(env, projectId, { name: 'Scope.pdf', size: 4 }, streamOf('%PDF'));
+  await addRequest(env.DB, projectId, { title: 'Final logo', neededBy: null });
   const { features, milestones, links, files } = await readPlan(env.DB, projectId);
   return {
     updateId: await createUpdate(
@@ -159,6 +162,7 @@ export async function fillProject(projectId: string) {
     dateId: milestones[0]?.id as string,
     linkId: links[0]?.id as string,
     fileId: files[0]?.id as string,
+    requestId: (await listRequests(env.DB, projectId))[0]?.id as string,
   };
 }
 

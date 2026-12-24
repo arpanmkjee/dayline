@@ -73,6 +73,11 @@ UPDATE milestones SET status = 'done'
 UPDATE milestones SET moved_from = date('now', '-1 days')
   WHERE id = '00000000-0000-4000-8000-000000001033';
 
+INSERT INTO requests (id, project_id, title, needed_by, created_at, received_on) VALUES
+  ('00000000-0000-4000-8000-000000001040', '00000000-0000-4000-8000-0000000000b1', 'Final logo for the email header', date('now', '+2 days'), unixepoch(), NULL),
+  ('00000000-0000-4000-8000-000000001041', '00000000-0000-4000-8000-0000000000b1', 'Approval of the photo sizes', NULL, unixepoch(), date('now', '-7 days')),
+  ('00000000-0000-4000-8000-000000001042', '00000000-0000-4000-8000-0000000000b3', 'Opening hours for the holidays', date('now', '+5 days'), unixepoch(), NULL);
+
 INSERT INTO links (id, project_id, kind, title, url, created_at) VALUES
   ('00000000-0000-4000-8000-000000001034', '00000000-0000-4000-8000-0000000000b1', 'demo', 'Shop demo', 'https://example.com/', unixepoch()),
   ('00000000-0000-4000-8000-000000001035', '00000000-0000-4000-8000-0000000000b1', 'document', 'Agreed scope', 'https://example.com/', unixepoch()),

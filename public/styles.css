@@ -683,6 +683,15 @@ h3 {
   flex: none;
   text-align: right;
 }
+.waiting {
+  border: 2px solid var(--sun);
+}
+.waiting-count {
+  padding: 8px 16px;
+  border: 2px solid var(--sun);
+  border-radius: 12px;
+  font-weight: 600;
+}
 .row-tools {
   display: flex;
   flex-wrap: wrap;

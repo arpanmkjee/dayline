@@ -3,12 +3,14 @@ import type { Viewer } from '../env';
 import type { Errors } from '../lib/form';
 import type { Plan } from '../plan/repository';
 import { Features, KeyDates, Links, Payment } from '../plan/views';
+import type { Request } from '../requests/repository';
+import { WaitingList } from '../requests/views';
 import { Checkbox, Field } from '../ui/field';
 import type { Update } from '../updates/repository';
 import { UpdateList } from '../updates/views';
 import { describePosition, formatDate } from './days';
 import type { FailedForm } from './failed-form';
-import { MAX_DAYS, type ProjectField, type ProjectValues } from './form';
+import { MAX_DAYS, type ProjectField, type ProjectValues, REMINDERS } from './form';
 import { LineOfDays, MiniLine } from './line-of-days';
 import type { CardDetails, Project } from './repository';
 
@@ -58,6 +60,11 @@ const ProjectCard = ({ project, details, today, isAgency, showCustomer }: CardPr
       Latest update
       <strong>{details?.latestUpdate ?? 'No updates yet'}</strong>
     </p>
+    {Boolean(details?.waiting) && (
+      <p class="waiting-count">
+        {isAgency ? 'Waiting for your customer' : 'Waiting for you'}: {details?.waiting}
+      </p>
+    )}
     <div class="card-foot">
       <span>
         {details?.nextDate ? (
@@ -123,6 +130,7 @@ export const ProjectList = ({ projects, details, today, viewer }: ListProps) => 
 interface DetailProps {
   project: Project;
   plan: Plan;
+  requests: Request[];
   updates: Update[];
   viewer: Viewer;
   today: string;
@@ -133,7 +141,7 @@ interface DetailProps {
 }
 
 export const ProjectDetail = (props: DetailProps) => {
-  const { project, plan, updates, viewer, today, pickedDay, failed, isSample } = props;
+  const { project, plan, requests, updates, viewer, today, pickedDay, failed, isSample } = props;
   const isAgency = viewer.role === 'agency';
   const planProps = { projectPath: `/projects/${project.id}`, plan, today, isAgency, failed };
   return (
@@ -175,6 +183,7 @@ export const ProjectDetail = (props: DetailProps) => {
           </div>
         </div>
       )}
+      <WaitingList {...planProps} requests={requests} />
       <div class="columns">
         <UpdateList
           project={project}
@@ -255,6 +264,13 @@ export const ProjectForm = ({ projectId, customers, values, errors = {} }: FormP
           rows={3}
           required
         />
+        <Field label="Remind me to write an update" name="remind" error={errors.remind}>
+          {Object.entries(REMINDERS).map(([days, label]) => (
+            <option value={days} selected={days === values.remind}>
+              {label}
+            </option>
+          ))}
+        </Field>
         <Checkbox
           label="Put the text of each update in the email"
           name="emailText"

@@ -12,13 +12,15 @@ export interface Project {
   finishedOn: string | null;
   /** The email about an update contains its text. */
   emailText: boolean;
+  /** Days without an update before the agency gets a reminder. 0 is never. */
+  remindAfter: number;
   /** The one company that can see the project, if any. */
   customer: CustomerName | null;
 }
 
 export type ProjectInput = Pick<
   Project,
-  'name' | 'summary' | 'startDate' | 'dayCount' | 'emailText'
+  'name' | 'summary' | 'startDate' | 'dayCount' | 'emailText' | 'remindAfter'
 >;
 
 interface ProjectRow {
@@ -29,6 +31,7 @@ interface ProjectRow {
   day_count: number;
   finished_on: string | null;
   email_text: number;
+  remind_after: number;
   customer_id: string | null;
   customer_name: string | null;
 }
@@ -50,7 +53,7 @@ async function selectVisible(
   const { results } = await db
     .prepare(
       `SELECT projects.id, projects.name, summary, start_date, day_count,
-              finished_on, email_text, customer_id, customers.name AS customer_name
+              finished_on, email_text, remind_after, customer_id, customers.name AS customer_name
        FROM projects LEFT JOIN customers ON customers.id = projects.customer_id
        WHERE ${access} AND (?2 IS NULL OR projects.id = ?2)
        ORDER BY start_date DESC, projects.name`,
@@ -65,6 +68,7 @@ async function selectVisible(
     dayCount: row.day_count,
     finishedOn: row.finished_on,
     emailText: row.email_text === 1,
+    remindAfter: row.remind_after,
     customer:
       row.customer_id !== null && row.customer_name !== null
         ? { id: row.customer_id, name: row.customer_name }
@@ -88,8 +92,9 @@ export async function createProject(
   await db
     .prepare(
       `INSERT INTO projects 
-         (id, name, summary, start_date, day_count, email_text, customer_id, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+         (id, name, summary, start_date, day_count, email_text, remind_after, customer_id,
+          created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       id,
@@ -98,6 +103,7 @@ export async function createProject(
       input.startDate,
       input.dayCount,
       Number(input.emailText),
+      input.remindAfter,
       customerId,
       nowInSeconds(),
     )
@@ -118,7 +124,8 @@ export async function updateProject(
   const updated = await db
     .prepare(
       `UPDATE projects
-       SET name = ?1, summary = ?2, start_date = ?3, day_count = ?4, customer_id = ?5, email_text = ?7
+       SET name = ?1, summary = ?2, start_date = ?3, day_count = ?4, customer_id = ?5, email_text = ?7,
+           remind_after = ?8
        WHERE id = ?6 AND (?5 IS NULL OR NOT EXISTS (
          SELECT 1 FROM comments JOIN updates ON updates.id = comments.update_id
          WHERE updates.project_id = ?6 AND comments.author_role = 'customer'
@@ -133,6 +140,7 @@ export async function updateProject(
       customerId,
       id,
       Number(input.emailText),
+      input.remindAfter,
     )
     .first();
   return updated !== null;
@@ -146,6 +154,8 @@ export interface CardDetails {
   /** The title of the newest published update. */
   latestUpdate: string | null;
   nextDate: { title: string; date: string } | null;
+  /** What the agency still needs from the customer. */
+  waiting: number;
   lateDates: number;
   /** Dates in the past that the agency has not marked as done, late or moved. */
   unconfirmedDates: number;
@@ -163,6 +173,8 @@ export async function readCardDetails(
          (SELECT title FROM updates
           WHERE project_id = projects.id AND published_at IS NOT NULL
           ORDER BY published_at DESC, created_at DESC, rowid DESC LIMIT 1) AS latest_update,
+         (SELECT COUNT(*) FROM requests
+          WHERE project_id = projects.id AND received_on IS NULL) AS waiting,
          (SELECT COUNT(*) FROM milestones
           WHERE project_id = projects.id AND status = 'late') AS late_dates,
          (SELECT COUNT(*) FROM milestones
@@ -178,6 +190,7 @@ export async function readCardDetails(
     .all<{
       id: string;
       latest_update: string | null;
+      waiting: number;
       late_dates: number;
       unconfirmed_dates: number;
       next_title: string | null;
@@ -188,6 +201,7 @@ export async function readCardDetails(
       row.id,
       {
         latestUpdate: row.latest_update,
+        waiting: row.waiting,
         lateDates: row.late_dates,
         unconfirmedDates: row.unconfirmed_dates,
         nextDate:

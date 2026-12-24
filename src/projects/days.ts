@@ -22,6 +22,12 @@ export function todayIn(timeZone: string, now = new Date()): string {
   return `${part('year')}-${part('month')}-${part('day')}`;
 }
 
+/** The hour of the day at the agency, from 0 to 23. */
+export const hourIn = (timeZone: string, now: Date) =>
+  Number(
+    new Intl.DateTimeFormat('en-US', { timeZone, hour: '2-digit', hourCycle: 'h23' }).format(now),
+  );
+
 /** The date of a project day. Day 1 is the start date. */
 export const dateOfDay = (startDate: string, day: number) =>
   format(parse(startDate) + (day - 1) * DAY);

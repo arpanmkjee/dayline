@@ -25,6 +25,10 @@ export const NOTICES = {
   'date-planned': 'Marked as planned.',
   'date-moved': 'Date moved. Your customer sees the earlier date too.',
   'date-removed': 'Date removed.',
+  'request-added': 'Added. Your customer sees it at the top of the page.',
+  'request-received': 'Marked as received.',
+  'request-open': 'Waiting for your customer again.',
+  'request-removed': 'Removed from the list.',
   'link-added': 'Link added.',
   'link-removed': 'Link removed.',
   'customer-added':

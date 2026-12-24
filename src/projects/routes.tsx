@@ -65,6 +65,7 @@ projectAdminRoutes.get('/projects/new', (c) =>
     days: '21',
     customer: '',
     emailText: '',
+    remind: '3',
   }),
 );
 
@@ -85,6 +86,7 @@ projectAdminRoutes.get(`/projects/${ID}/edit`, withProject, (c) => {
     days: String(project.dayCount),
     customer: project.customer?.id ?? '',
     emailText: project.emailText ? 'on' : '',
+    remind: String(project.remindAfter),
   };
   return showForm(c, values, project.id);
 });

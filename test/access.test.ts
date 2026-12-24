@@ -52,6 +52,9 @@ const ROUTES: Record<string, 'everyone' | 'signed in' | 'agency'> = {
   'POST /projects/:id/files/:fileId/remove': 'agency',
   'POST /projects/:id/payment': 'agency',
   'POST /projects/:id/payment/status': 'agency',
+  'POST /projects/:id/requests': 'agency',
+  'POST /projects/:id/requests/:requestId/received': 'agency',
+  'POST /projects/:id/requests/:requestId/remove': 'agency',
   'POST /projects/:id/links': 'agency',
   'POST /projects/:id/links/:linkId/remove': 'agency',
   'GET /customers': 'agency',
@@ -72,12 +75,14 @@ const TABLES = [
   'milestones',
   'links',
   'files',
+  'requests',
+  'settings',
 ];
 
 /** Routes with an item of a project, such as an update, in the address. */
 const ITEM_ROUTES = Object.keys(ROUTES).filter(
   (route) =>
-    /:(updateId|dateId|linkId|fileId)/.test(route) &&
+    /:(updateId|dateId|linkId|fileId|requestId)/.test(route) &&
     // This one only leads to the project page, and shows nothing of the update.
     route !== 'GET /projects/:id/updates/:updateId',
 );
@@ -120,6 +125,7 @@ describe('access rules', () => {
       .replace(':dateId', items.dateId)
       .replace(':linkId', items.linkId)
       .replace(':fileId', items.fileId)
+      .replace(':requestId', items.requestId)
       .replace(':id', pattern.startsWith('/customers') ? fern : project);
     if (method === 'GET') return browser.get(path);
     if (route === 'POST /projects/:id/files') return browser.upload(path, 'Changed.pdf', 'Changed');
@@ -129,6 +135,8 @@ describe('access rules', () => {
       ['summary', 'Changed'],
       ['start', '2027-01-01'],
       ['days', '5'],
+      ['remind', '3'],
+      ['received', 'yes'],
       ['company', 'Changed'],
       ['person', 'Changed'],
       ['email', 'changed@example.com'],
@@ -271,6 +279,7 @@ describe('access rules', () => {
       summary: 'Moved',
       start: '2027-01-06',
       days: '21',
+      remind: '3',
       customer,
     });
 

@@ -1,6 +1,7 @@
 import type { Plan } from '../plan/repository';
 import { dateOfDay } from '../projects/days';
 import type { Project } from '../projects/repository';
+import type { Request } from '../requests/repository';
 import type { Comment, Update } from '../updates/repository';
 
 const TODAY = 14;
@@ -8,6 +9,7 @@ const TODAY = 14;
 interface Sample {
   project: Project;
   plan: Plan;
+  requests: Request[];
   updates: Update[];
 }
 
@@ -34,6 +36,7 @@ export function sampleProject(today: string): Sample {
       dayCount: 21,
       finishedOn: null,
       emailText: false,
+      remindAfter: 0,
       customer: null,
     },
     plan: {
@@ -68,6 +71,7 @@ export function sampleProject(today: string): Sample {
       },
       files: [],
     },
+    requests: [{ id: 'logo', title: 'Final logo', neededBy: on(16), receivedOn: null }],
     updates: [
       {
         id: 'checkout',

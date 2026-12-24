@@ -2,10 +2,19 @@ import { app } from './app';
 import { deleteOldCodes } from './auth/codes';
 import { deleteExpiredSessions } from './auth/sessions';
 import type { Bindings } from './env';
+import { sendReminders } from './projects/reminders';
 
 export default {
   fetch: app.fetch,
+  /** Runs every hour. One job that fails does not stop the others. */
   async scheduled(_controller, env) {
-    await Promise.all([deleteOldCodes(env.DB), deleteExpiredSessions(env.DB)]);
+    const results = await Promise.allSettled([
+      deleteOldCodes(env.DB),
+      deleteExpiredSessions(env.DB),
+      sendReminders(env),
+    ]);
+    for (const result of results) {
+      if (result.status === 'rejected') console.error('A scheduled job failed.', result.reason);
+    }
   },
 } satisfies ExportedHandler<Bindings>;

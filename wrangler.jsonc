@@ -7,8 +7,8 @@
   "d1_databases": [{ "binding": "DB", "database_name": "dayline", "migrations_dir": "migrations" }],
   // The contents of uploaded files. On the free plan, uploads stop when it is full.
   "kv_namespaces": [{ "binding": "FILES" }],
-  // Deletes expired sign-in codes and sessions once a day.
-  "triggers": { "crons": ["17 3 * * *"] },
+  // Every hour: deletes what expired, and reminds the agency in its morning.
+  "triggers": { "crons": ["17 * * * *"] },
   "vars": {
     "AGENCY_NAME": "Your agency",
     "OWNER_NAME": "Your name",
