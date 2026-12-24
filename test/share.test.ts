@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { setPayment } from '../src/plan/repository';
+import { addPayment } from '../src/plan/repository';
 import { createUpdate } from '../src/updates/repository';
 import {
   addCustomer,
@@ -89,8 +89,13 @@ describe('the public link', () => {
   });
 
   it('keeps documents and the payment behind the sign-in', async () => {
-    const pay = { label: 'Second half, $2,500', url: 'https://pay.example/secret' };
-    await setPayment(env.DB, shop, pay);
+    const pay = {
+      kind: 'part',
+      label: 'Second half',
+      amount: '$2,500',
+      url: 'https://pay.example/secret',
+    } as const;
+    await addPayment(env.DB, shop, pay);
     await env.DB.prepare(
       "UPDATE links SET kind = 'document', url = 'https://docs.example/secret'",
     ).run();

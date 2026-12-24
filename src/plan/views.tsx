@@ -3,6 +3,7 @@ import { FileRow, UploadForm } from '../files/views';
 import { dayOfDate, formatDate } from '../projects/days';
 import type { FailedForm } from '../projects/failed-form';
 import { Field } from '../ui/field';
+import { MAX_AMOUNT } from './form';
 import {
   FEATURE_STATUSES,
   LINK_KINDS,
@@ -10,7 +11,9 @@ import {
   MILESTONE_STATUSES,
   type Milestone,
   type MilestoneStatus,
+  PAYMENT_KINDS,
   PAYMENT_STATUSES,
+  type Payment as PaymentItem,
   type Plan,
 } from './repository';
 
@@ -321,66 +324,138 @@ export const ClosedPayment = ({ projectPath }: { projectPath: string }) => (
   </section>
 );
 
+const PaymentRow = ({
+  payment,
+  isNext,
+  canPay,
+}: {
+  payment: PaymentItem;
+  isNext: boolean;
+  canPay: boolean;
+}) => {
+  const label = payment.label || 'Payment for this project';
+  return (
+    <>
+      <div class="row">
+        <span>
+          {label}
+          {payment.amount && <small>{payment.amount}</small>}
+        </span>
+        <span class={`pill payment-${payment.status}`}>{PAYMENT_STATUSES[payment.status]}</span>
+      </div>
+      {canPay && (
+        <>
+          <a href={payment.url} class={isNext ? 'button' : 'button button-light'} rel="noreferrer">
+            Open payment page<span class="visually-hidden"> for {label}</span>
+          </a>
+          <p class="small">The payment page is on {new URL(payment.url).host}.</p>
+        </>
+      )}
+    </>
+  );
+};
+
+/**
+ * One button for the full amount, one for each part, or both, so that the
+ * customer can choose. After the first payment, the choice is made: the page
+ * offers only what is still open.
+ */
 export const Payment = ({ projectPath, plan, isAgency, failed }: PlanProps) => {
-  const { payment } = plan;
-  if (!payment && !isAgency) return null;
+  const { payments } = plan;
+  if (payments.length === 0 && !isAgency) return null;
   const own = failed?.form === 'payment' ? failed : undefined;
-  const values = own?.values ?? payment ?? {};
+  const parts = payments.filter(({ kind }) => kind === 'part');
+  const full = payments.find(({ kind }) => kind === 'full');
+  const paidParts = parts.filter(({ status }) => status === 'paid').length;
+  const isPaidInFull = full?.status === 'paid';
+  const isOffered = ({ kind, status }: PaymentItem) =>
+    status === 'due' && (kind === 'full' ? paidParts === 0 : !isPaidInFull);
+  const shown = [...parts, ...(full ? [full] : [])].filter(
+    (payment) => isAgency || payment.status === 'paid' || isOffered(payment),
+  );
+  const next = shown.find(isOffered);
   return (
     <section class="card card-tint stack" aria-labelledby="payment">
       <h2 id="payment">Payment</h2>
-      {payment && (
-        <>
-          <div class="row">
-            <span>{payment.label || 'Payment for this project'}</span>
-            <span class={`pill payment-${payment.status}`}>{PAYMENT_STATUSES[payment.status]}</span>
-          </div>
-          {payment.status === 'due' && (
-            <>
-              <a href={payment.url} class="button" rel="noreferrer">
-                Open payment page
-              </a>
-              <p class="small">The payment page is on {new URL(payment.url).host}.</p>
-            </>
-          )}
-          {isAgency && (
-            <form method="post" action={`${projectPath}/payment/status`}>
-              <button
-                type="submit"
-                name="status"
-                value={payment.status === 'due' ? 'paid' : 'due'}
-                class="button button-light"
-              >
-                {payment.status === 'due' ? 'Mark as paid' : 'Mark as not paid'}
-              </button>
-            </form>
-          )}
-        </>
+      {parts.length > 1 && !isPaidInFull && (
+        <p>
+          {paidParts} of {parts.length} parts paid
+        </p>
+      )}
+      {shown.length > 0 && (
+        <ul class="rows">
+          {shown.map((payment) => {
+            const path = `${projectPath}/payments/${payment.id}`;
+            const title = payment.label || 'this payment';
+            return (
+              <li class="stack-small">
+                {payment === full && isOffered(payment) && parts.length > 0 && (
+                  <strong>Or pay everything at once</strong>
+                )}
+                <PaymentRow
+                  payment={payment}
+                  isNext={payment === next}
+                  canPay={isOffered(payment)}
+                />
+                {isAgency && payment.status === 'due' && !isOffered(payment) && (
+                  <p class="small">
+                    {payment === full
+                      ? 'Your customer does not see this, because a part is paid.'
+                      : 'Your customer does not see this, because the full amount is paid.'}
+                  </p>
+                )}
+                {isAgency && (
+                  <>
+                    <form method="post" action={`${path}/status`}>
+                      <button
+                        type="submit"
+                        name="status"
+                        value={payment.status === 'due' ? 'paid' : 'due'}
+                        class="button button-light"
+                      >
+                        {payment.status === 'due' ? 'Mark as paid' : 'Mark as not paid'}
+                        <span class="visually-hidden"> {title}</span>
+                      </button>
+                    </form>
+                    <RemoveForm action={`${path}/remove`} title={title} />
+                  </>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       )}
       {isAgency && (
-        <details open={own !== undefined}>
-          <summary>{payment ? 'Change the payment link' : 'Add a payment link'}</summary>
-          <form method="post" action={`${projectPath}/payment`} class="stack">
-            <Field
-              label="What is this payment for?"
-              name="label"
-              value={values.label}
-              error={own?.errors.label}
-              maxlength={90}
-            />
-            <Field
-              label="Payment link"
-              name="url"
-              type="url"
-              value={values.url}
-              error={own?.errors.url}
-            />
-            {payment && <p class="small">To remove the button, empty both fields and save.</p>}
-            <button type="submit" class="button button-light">
-              Save payment link
-            </button>
-          </form>
-        </details>
+        <AddForm action={`${projectPath}/payments`} label="Add a payment" open={own !== undefined}>
+          <p class="small">
+            Add the full amount, the parts, or both. With both, your customer can choose.
+          </p>
+          <Field label="This link pays" name="kind" error={own?.errors.kind}>
+            <Options of={PAYMENT_KINDS} selected={own?.values.kind ?? (full ? 'part' : 'full')} />
+          </Field>
+          <Field
+            label="What is this payment for?"
+            name="label"
+            value={own?.values.label}
+            error={own?.errors.label}
+            maxlength={90}
+          />
+          <Field
+            label="Amount, such as $1,500 (you can leave this empty)"
+            name="amount"
+            value={own?.values.amount}
+            error={own?.errors.amount}
+            maxlength={MAX_AMOUNT}
+          />
+          <Field
+            label="Payment link"
+            name="url"
+            type="url"
+            value={own?.values.url}
+            error={own?.errors.url}
+            required
+          />
+        </AddForm>
       )}
     </section>
   );

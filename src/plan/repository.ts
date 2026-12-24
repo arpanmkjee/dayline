@@ -10,6 +10,7 @@ export const MILESTONE_KINDS = { commitment: 'Commitment', key_date: 'Key date' 
 export const MILESTONE_STATUSES = { planned: 'Planned', done: 'Done', late: 'Late' } as const;
 export const LINK_KINDS = { document: 'Document', demo: 'Demo' } as const;
 
+export const PAYMENT_KINDS = { full: 'The full amount', part: 'One part' } as const;
 export const PAYMENT_STATUSES = { due: 'Not paid yet', paid: 'Paid' } as const;
 
 export type PaymentStatus = keyof typeof PAYMENT_STATUSES;
@@ -42,25 +43,32 @@ export interface Link {
 }
 
 export interface Payment {
-  /** What the payment is for. It can be empty. */
+  id: string;
+  /** A project has at most one payment for the full amount, and any number of parts. */
+  kind: keyof typeof PAYMENT_KINDS;
+  /** What the payment is for. It can be empty for the full amount. */
   label: string;
+  /** Text such as "$1,500", because Dayline never calculates with it. It can be empty. */
+  amount: string;
   url: string;
   /** The agency sets it by hand. */
   status: PaymentStatus;
 }
 
-/** Everything that was agreed for a project: its scope, its dates, its links and its files. */
+export type PaymentInput = Omit<Payment, 'id' | 'status'>;
+
+/** Everything that was agreed for a project: its scope, its dates, its links, its payments and its files. */
 export interface Plan {
   features: Feature[];
   milestones: Milestone[];
   links: Link[];
-  payment: Payment | null;
+  payments: Payment[];
   files: StoredFile[];
 }
 
 /** The caller must have checked that the viewer can see the project. */
 export async function readPlan(db: D1Database, projectId: string): Promise<Plan> {
-  const [features, milestones, links, payment, files] = (await db.batch([
+  const [features, milestones, links, payments, files] = (await db.batch([
     db
       .prepare(
         'SELECT id, title, status FROM features WHERE project_id = ? ORDER BY created_at, rowid',
@@ -79,9 +87,8 @@ export async function readPlan(db: D1Database, projectId: string): Promise<Plan>
       .bind(projectId),
     db
       .prepare(
-        `SELECT payment_label AS label, payment_url AS url, payment_status AS status
-         FROM projects
-         WHERE id = ? AND payment_url IS NOT NULL`,
+        `SELECT id, kind, label, amount, url, status
+         FROM payments WHERE project_id = ? ORDER BY created_at, rowid`,
       )
       .bind(projectId),
     db
@@ -98,7 +105,7 @@ export async function readPlan(db: D1Database, projectId: string): Promise<Plan>
     features: features.results,
     milestones: milestones.results,
     links: links.results,
-    payment: payment.results[0] ?? null,
+    payments: payments.results,
     files: files.results,
   };
 }
@@ -179,7 +186,7 @@ export const addLink = (db: D1Database, projectId: string, link: Omit<Link, 'id'
 /** Returns false when the project has no such item. */
 export async function removeFrom(
   db: D1Database,
-  table: 'milestones' | 'links',
+  table: 'milestones' | 'links' | 'payments',
   projectId: string,
   id: string,
 ): Promise<boolean> {
@@ -190,33 +197,41 @@ export async function removeFrom(
   return removed !== null;
 }
 
-/** Without a payment, the page shows no button. A new link is a new payment, so it is not paid. */
-export const setPayment = (
+/** Returns false, and adds nothing, when the project already has a payment for the full amount. */
+export async function addPayment(
   db: D1Database,
   projectId: string,
-  payment: Omit<Payment, 'status'> | null,
-) =>
-  db
+  payment: PaymentInput,
+): Promise<boolean> {
+  const added = await db
     .prepare(
-      `UPDATE projects SET payment_label = ?1, payment_url = ?2,
-         payment_status = CASE WHEN payment_url IS ?2 THEN payment_status ELSE 'due' END
-       WHERE id = ?3`,
+      `INSERT INTO payments (id, project_id, kind, label, amount, url, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (project_id) WHERE kind = 'full' DO NOTHING RETURNING id`,
     )
-    .bind(payment?.label ?? '', payment?.url ?? null, projectId)
-    .run();
+    .bind(
+      crypto.randomUUID(),
+      projectId,
+      payment.kind,
+      payment.label,
+      payment.amount,
+      payment.url,
+      nowInSeconds(),
+    )
+    .first();
+  return added !== null;
+}
 
-/** Returns false when the project has no payment. */
+/** Returns false when the project has no such payment. */
 export async function setPaymentStatus(
   db: D1Database,
   projectId: string,
+  id: string,
   status: PaymentStatus,
 ): Promise<boolean> {
   const changed = await db
-    .prepare(
-      `UPDATE projects SET payment_status = ?
-       WHERE id = ? AND payment_url IS NOT NULL RETURNING id`,
-    )
-    .bind(status, projectId)
+    .prepare('UPDATE payments SET status = ? WHERE id = ? AND project_id = ? RETURNING id')
+    .bind(status, id, projectId)
     .first();
   return changed !== null;
 }

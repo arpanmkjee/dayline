@@ -1,7 +1,6 @@
 import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { app } from '../src/app';
-import { setPayment } from '../src/plan/repository';
 import { listTeam } from '../src/team/repository';
 import {
   addCustomer,
@@ -65,8 +64,9 @@ const ROUTES: Record<string, 'everyone' | 'signed in' | 'agency' | 'owner'> = {
   'GET /projects/:id/files/:fileId/view': 'signed in',
   'POST /projects/:id/files': 'agency',
   'POST /projects/:id/files/:fileId/remove': 'agency',
-  'POST /projects/:id/payment': 'owner',
-  'POST /projects/:id/payment/status': 'owner',
+  'POST /projects/:id/payments': 'owner',
+  'POST /projects/:id/payments/:paymentId/status': 'owner',
+  'POST /projects/:id/payments/:paymentId/remove': 'owner',
   'POST /projects/:id/requests': 'agency',
   'POST /projects/:id/requests/:requestId/received': 'agency',
   'POST /projects/:id/requests/:requestId/remove': 'agency',
@@ -88,6 +88,9 @@ const ROUTES: Record<string, 'everyone' | 'signed in' | 'agency' | 'owner'> = {
   'POST /customers/:id/people/:personId/invite': 'owner',
 };
 
+/** What the forms with a kind accept. The others ignore it. */
+const KINDS: Record<string, string> = { dates: 'commitment', payments: 'part' };
+
 const TABLES = [
   'customers',
   'users',
@@ -97,6 +100,7 @@ const TABLES = [
   'comments',
   'features',
   'milestones',
+  'payments',
   'links',
   'files',
   'requests',
@@ -110,7 +114,7 @@ const TABLES = [
 const ITEM_ROUTES = Object.keys(ROUTES).filter(
   (route) =>
     !route.includes('/p/:token') &&
-    /:(updateId|dateId|linkId|fileId|requestId|imageId)/.test(route) &&
+    /:(updateId|dateId|linkId|fileId|requestId|imageId|paymentId)/.test(route) &&
     // This one only leads to the project page, and shows nothing of the update.
     route !== 'GET /projects/:id/updates/:updateId',
 );
@@ -139,7 +143,6 @@ describe('access rules', () => {
     shop = await addProject('Online shop relaunch', fern);
     booking = await addProject('Appointment booking', harbor);
     own = await fillProject(shop);
-    await setPayment(env.DB, shop, { label: '', url: 'https://pay.example/' });
     others = await fillProject(booking);
     lina = await signInPerson('lina@fernfold.test');
     member = await signInMember('sam@northlight.test', shop);
@@ -162,6 +165,7 @@ describe('access rules', () => {
       .replace(':fileId', items.fileId)
       .replace(':requestId', items.requestId)
       .replace(':imageId', items.imageId)
+      .replace(':paymentId', items.paymentId)
       .replace(
         ':id',
         pattern.startsWith('/customers') ? fern : pattern.startsWith('/team') ? sam : project,
@@ -183,10 +187,11 @@ describe('access rules', () => {
       ['email', 'changed@example.com'],
       ['customer', ''],
       ['title', 'Changed'],
+      ['label', 'Changed'],
       ['body', 'Changed'],
       ['action', 'publish'],
       ['comment', 'Changed'],
-      ['kind', pattern.includes('/dates') ? 'commitment' : 'demo'],
+      ['kind', KINDS[pattern.split('/').at(-1) ?? ''] ?? 'demo'],
       ['date', '2027-01-20'],
       ['url', 'https://example.com/changed'],
       [`status-${items.featureId}`, 'done'],

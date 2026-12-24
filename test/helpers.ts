@@ -5,7 +5,7 @@ import { createSession } from '../src/auth/sessions';
 import { createCustomer } from '../src/customers/repository';
 import type { Bindings } from '../src/env';
 import { addFile } from '../src/files/repository';
-import { addFeature, addLink, addMilestone, readPlan } from '../src/plan/repository';
+import { addFeature, addLink, addMilestone, addPayment, readPlan } from '../src/plan/repository';
 import { createProject } from '../src/projects/repository';
 import { addRequest, listRequests } from '../src/requests/repository';
 import { addTeamMember, listTeam, setProjectTeam } from '../src/team/repository';
@@ -173,7 +173,13 @@ export async function fillProject(projectId: string) {
   });
   await addFile(env, projectId, { name: 'Scope.pdf', size: 4 }, streamOf('%PDF'));
   await addRequest(env.DB, projectId, { title: 'Final logo', neededBy: null });
-  const { features, milestones, links, files } = await readPlan(env.DB, projectId);
+  await addPayment(env.DB, projectId, {
+    kind: 'full',
+    label: 'Whole project',
+    amount: '$4,800',
+    url: 'https://pay.example/items',
+  });
+  const { features, milestones, links, files, payments } = await readPlan(env.DB, projectId);
   const updateId = await createUpdate(
     env.DB,
     projectId,
@@ -188,6 +194,7 @@ export async function fillProject(projectId: string) {
     dateId: milestones[0]?.id as string,
     linkId: links[0]?.id as string,
     fileId: files[0]?.id as string,
+    paymentId: payments[0]?.id as string,
     requestId: (await listRequests(env.DB, projectId))[0]?.id as string,
   };
 }

@@ -19,15 +19,16 @@ import {
   addFeature,
   addLink,
   addMilestone,
+  addPayment,
   changeFeatures,
   moveMilestone,
   removeFrom,
   setMilestoneStatus,
-  setPayment,
   setPaymentStatus,
 } from './repository';
 
 const PROJECT = `/projects/${ID}` as const;
+const PAYMENT = `${PROJECT}/payments/${idParam('paymentId')}` as const;
 const DATE = `${PROJECT}/dates/${idParam('dateId')}` as const;
 
 /** Changes to the scope, the dates and the links, for the agency only. */
@@ -102,19 +103,31 @@ planRoutes.post(`${PROJECT}/links/${idParam('linkId')}/remove`, withProject, asy
   return removed ? back(c, 'link-removed') : c.notFound();
 });
 
-/** The payment link and its status, for the owner only. */
+/** The payments and their status, for the owner only. */
 export const paymentRoutes = new Hono<AppEnv>();
 
-paymentRoutes.post(`${PROJECT}/payment`, withProject, async (c) => {
-  const values = await readFields(c, ['label', 'url']);
+paymentRoutes.post(`${PROJECT}/payments`, withProject, async (c) => {
+  const values = await readFields(c, ['kind', 'label', 'amount', 'url']);
   const parsed = parsePayment(values);
   if (!parsed.ok) return showProject(c, { form: 'payment', values, errors: parsed.errors });
-  await setPayment(c.env.DB, c.var.project.id, parsed.value);
-  return back(c, parsed.value ? 'payment-saved' : 'payment-removed');
+  if (!(await addPayment(c.env.DB, c.var.project.id, parsed.value))) {
+    const kind = 'This project already has a payment for the full amount. Remove that one first.';
+    return showProject(c, { form: 'payment', values, errors: { kind } });
+  }
+  return back(c, 'payment-added');
 });
 
-paymentRoutes.post(`${PROJECT}/payment/status`, withProject, async (c) => {
+paymentRoutes.post(`${PAYMENT}/status`, withProject, async (c) => {
   const status = parsePaymentStatus((await readFields(c, ['status'])).status);
-  if (!status || !(await setPaymentStatus(c.env.DB, c.var.project.id, status))) return c.notFound();
+  const id = c.req.param('paymentId');
+  if (!status || !(await setPaymentStatus(c.env.DB, c.var.project.id, id, status))) {
+    return c.notFound();
+  }
   return back(c, `payment-${status}`);
+});
+
+paymentRoutes.post(`${PAYMENT}/remove`, withProject, async (c) => {
+  const id = c.req.param('paymentId');
+  const removed = await removeFrom(c.env.DB, 'payments', c.var.project.id, id);
+  return removed ? back(c, 'payment-removed') : c.notFound();
 });

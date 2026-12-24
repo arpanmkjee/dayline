@@ -314,59 +314,116 @@ describe('the project page', () => {
     });
   });
 
-  describe('the payment link', () => {
+  describe('the payments', () => {
     const PAY = 'https://pay.example/abc?x=1';
+    const OPEN = 'Open payment page';
 
-    it('gives the customer a button, and shows where it goes', async () => {
+    /** Adds a payment, and returns its address. */
+    const add = async (kind: 'full' | 'part', label = '', amount = '') => {
+      await owner.post(`${path}/payments`, { kind, label, amount, url: PAY });
+      const { payments } = await readPlan(env.DB, project);
+      return `${path}/payments/${payments.at(-1)?.id}`;
+    };
+    const mark = (payment: string, status: string) => owner.post(`${payment}/status`, { status });
+    const buttons = (page: string) => page.split(OPEN).length - 1;
+
+    it('give the customer a button for the full amount, and show where it goes', async () => {
       expect(await html(lina)).not.toContain('Payment');
-      await owner.post(`${path}/payment`, { label: 'Second half', url: PAY });
+      await add('full', 'Whole project', '$4,800');
       const page = await html(lina);
       expect(page).toContain(`href="${PAY}"`);
-      expect(page).toContain('Second half');
+      expect(page).toContain('Whole project<small>$4,800</small>');
       expect(page).toContain('The payment page is on pay.example.');
-      expect(page).not.toContain('Save payment link');
-    });
-
-    it('shows the customer the status that the agency sets, and no button when paid', async () => {
-      await owner.post(`${path}/payment`, { label: 'Second half', url: PAY });
-      expect(await html(lina)).toContain('Not paid yet');
-      await owner.post(`${path}/payment/status`, { status: 'paid' });
-      const page = await html(lina);
-      expect(page).toContain('<span class="pill payment-paid">Paid</span>');
-      expect(page).not.toContain('Open payment page');
+      expect(page).not.toContain('Or pay everything at once');
+      expect(page).not.toContain('Add a payment');
       expect(page).not.toContain('Mark as');
-      await owner.post(`${path}/payment/status`, { status: 'due' });
-      expect(await html(lina)).toContain('Open payment page');
     });
 
-    it('starts as not paid when the link changes, but not when only the text changes', async () => {
-      await owner.post(`${path}/payment`, { label: 'First half', url: PAY });
-      await owner.post(`${path}/payment/status`, { status: 'paid' });
-      await owner.post(`${path}/payment`, { label: 'First part', url: PAY });
-      expect((await readPlan(env.DB, project)).payment?.status).toBe('paid');
-      await owner.post(`${path}/payment`, { label: 'Second half', url: `${PAY}&part=2` });
-      expect((await readPlan(env.DB, project)).payment?.status).toBe('due');
+    it('can be parts, and each part has its own status', async () => {
+      const first = await add('part', 'First half');
+      await add('part', 'Second half');
+      expect(buttons(await html(lina))).toBe(2);
+      expect((await mark(first, 'paid')).headers.get('Location')).toBe(
+        `${path}?notice=payment-paid`,
+      );
+      const page = await html(lina);
+      expect(page).toContain('1 of 2 parts paid');
+      expect(page).toContain('<span class="pill payment-paid">Paid</span>');
+      expect(page).toContain('<span class="pill payment-due">Not paid yet</span>');
+      expect(buttons(page)).toBe(1);
+      await mark(first, 'due');
+      expect(buttons(await html(lina))).toBe(2);
     });
 
-    it('has no status without a link, or with a status that does not exist', async () => {
-      expect((await owner.post(`${path}/payment/status`, { status: 'paid' })).status).toBe(404);
-      await owner.post(`${path}/payment`, { label: '', url: PAY });
-      expect((await owner.post(`${path}/payment/status`, { status: 'free' })).status).toBe(404);
-      expect((await readPlan(env.DB, project)).payment?.status).toBe('due');
+    it('let the customer choose, until a part is paid', async () => {
+      const first = await add('part', 'First half');
+      await add('part', 'Second half');
+      await add('full', 'Whole project');
+      const before = await html(lina);
+      expect(before).toContain('Or pay everything at once');
+      expect(buttons(before)).toBe(3);
+      await mark(first, 'paid');
+      const after = await html(lina);
+      expect(after).not.toContain('Whole project');
+      expect(buttons(after)).toBe(1);
+      expect(await html(owner)).toContain('because a part is paid');
     });
 
-    it('goes away when both fields are empty', async () => {
-      await owner.post(`${path}/payment`, { label: '', url: PAY });
-      expect(await html(lina)).toContain('Payment for this project');
-      await owner.post(`${path}/payment`, { label: '', url: '' });
-      expect(await html(lina)).not.toContain('Payment');
+    it('ask for no part after the full amount is paid', async () => {
+      await add('part', 'First half');
+      await add('part', 'Second half');
+      await mark(await add('full', 'Whole project'), 'paid');
+      const page = await html(lina);
+      expect(page).toContain('Whole project');
+      expect(page).not.toContain('First half');
+      expect(page).not.toContain('parts paid');
+      expect(buttons(page)).toBe(0);
+      expect(await html(owner)).toContain('because the full amount is paid');
     });
 
-    it.each(['', 'http://pay.example', 'javascript:alert(1)'])('refuses "%s"', async (url) => {
-      const response = await owner.post(`${path}/payment`, { label: 'Second half', url });
+    it('have at most one full amount', async () => {
+      await add('full', 'Whole project');
+      const response = await owner.post(`${path}/payments`, {
+        kind: 'full',
+        label: 'Again',
+        amount: '',
+        url: PAY,
+      });
       expect(response.status).toBe(422);
-      expect(await response.text()).toContain('value="Second half"');
-      expect((await readPlan(env.DB, project)).payment).toBeNull();
+      expect(await response.text()).toContain('already has a payment for the full amount');
+      expect((await readPlan(env.DB, project)).payments).toHaveLength(1);
+    });
+
+    it('go away when the agency removes them', async () => {
+      const payment = await add('full');
+      expect(await html(lina)).toContain('Payment for this project');
+      await owner.post(`${payment}/remove`);
+      expect(await html(lina)).not.toContain('Payment');
+      expect((await owner.post(`${payment}/remove`)).status).toBe(404);
+    });
+
+    it('cannot change through another project, or to a status that does not exist', async () => {
+      const payment = await add('full');
+      const other = payment.replace(project, await addProject('Other project'));
+      expect((await mark(other, 'paid')).status).toBe(404);
+      expect((await owner.post(`${other}/remove`)).status).toBe(404);
+      expect((await mark(payment, 'free')).status).toBe(404);
+      expect((await readPlan(env.DB, project)).payments[0]?.status).toBe('due');
+    });
+
+    it.each([
+      { url: '' },
+      { url: 'http://pay.example' },
+      { url: 'javascript:alert(1)' },
+      { kind: 'part', label: '' },
+      { kind: 'gift' },
+      { amount: '1'.repeat(31) },
+    ])('refuse %o, and keep what was typed', async (wrong) => {
+      const values = { kind: 'full', label: 'Second half', amount: '$5', url: PAY, ...wrong };
+      const response = await owner.post(`${path}/payments`, values);
+      expect(response.status).toBe(422);
+      expect(await response.text()).toContain(`value="${values.amount}"`);
+      expect((await readPlan(env.DB, project)).payments).toEqual([]);
     });
   });
 

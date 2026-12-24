@@ -56,7 +56,7 @@ shareRoutes.get(LINK, withSharedProject, async (c) => {
   const { project } = c.var;
   const signInPath = `/projects/${project.id}`;
   if (await isSignedInCustomer(c)) return c.redirect(signInPath, 303);
-  const [{ payment, ...plan }, requests, members, updates] = await Promise.all([
+  const [plan, requests, members, updates] = await Promise.all([
     readPlan(c.env.DB, project.id),
     listRequests(c.env.DB, project.id),
     listProjectTeam(c.env, project.id),
@@ -67,14 +67,14 @@ shareRoutes.get(LINK, withSharedProject, async (c) => {
     <VisitorPage title={project.name} end={<a href={signInPath}>Sign in</a>}>
       <ProjectDetail
         project={project}
-        plan={{ ...plan, payment: null }}
+        plan={{ ...plan, payments: [] }}
         requests={requests}
         people={[c.env.OWNER_NAME, ...members.map(({ name }) => name)]}
         updates={updates}
         viewer={VISITOR}
         today={todayIn(c.env.TIME_ZONE)}
         pickedDay={pickedDay(c, project)}
-        shared={{ path: c.req.path, hasPayment: payment !== null }}
+        shared={{ path: c.req.path, hasPayment: plan.payments.length > 0 }}
       />
     </VisitorPage>,
   );

@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { setPayment } from '../src/plan/repository';
+import { addPayment } from '../src/plan/repository';
 import { listTeam } from '../src/team/repository';
 import {
   addCustomer,
@@ -100,7 +100,12 @@ describe('the team', () => {
   });
 
   it('sees no payment, and no way to change the project itself', async () => {
-    await setPayment(env.DB, shop, { label: 'Second half', url: 'https://pay.example/' });
+    await addPayment(env.DB, shop, {
+      kind: 'part',
+      label: 'Second half',
+      amount: '',
+      url: 'https://pay.example/',
+    });
     await add();
     await assign(shop, await idOf());
     const page = await html(await signInPerson(SAM), `/projects/${shop}`);
