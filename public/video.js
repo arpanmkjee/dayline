@@ -14,3 +14,12 @@ document.addEventListener('click', (event) => {
   link.replaceWith(player);
   player.focus();
 });
+
+// Without a picture from the provider, the plain background is enough.
+const hideBroken = (picture) => {
+  if (picture.matches?.('.video img')) picture.hidden = true;
+};
+document.addEventListener('error', (event) => hideBroken(event.target), true);
+for (const picture of document.images) {
+  if (picture.complete && picture.naturalWidth === 0) hideBroken(picture);
+}

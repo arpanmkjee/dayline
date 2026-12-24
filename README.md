@@ -15,7 +15,7 @@
 **Dayline is an open source client portal for freelancers and small agencies.** Each client project gets one calm page that shows which day it is on, what changed last and what comes next. You write a short update once, and your client no longer has to ask for it.
 
 > [!IMPORTANT]
-> **Dayline is being built.** Sign-in, customers, projects, access rules, the project page, email notices, payments, files, the landing page and a sample project work, and you can [run them on your computer](#run-it-on-your-computer). The pictures below are from the clickable design. This page describes the complete first version, and the [roadmap](#roadmap) shows what is finished.
+> **Dayline is being built.** Everything on this page works, and you can [run it on your computer](#run-it-on-your-computer). There is no release yet, and the [roadmap](#roadmap) shows what is left. The pictures below are from the clickable design, so newer parts are not in them.
 
 ## Why Dayline
 
@@ -31,18 +31,18 @@ Many client portals also handle proposals, contracts and invoices. Dayline is sm
 
 ## Who it is for
 
-**For now, Dayline is single tenant: one installation serves one agency.** That agency has one owner account, and as many customers, people and projects as it needs. Another agency installs its own copy, with its own database.
+**For now, Dayline is single tenant: one installation serves one agency.** That agency has one owner, and as many team members, customers and projects as it needs. Another agency installs its own copy, with its own database.
 
 It is made for freelancers and small agencies. As a rough guide, think of up to about 20 active projects at the same time. This number is an estimate, because nobody has done a load test yet. It comes from the free plans, which stop at these limits:
 
 | Limit of the free plans | What it means for you |
 | --- | --- |
-| [100 emails each day, 3,000 each month](https://resend.com/pricing) | You reach this one first. With 20 projects, one update a day and two people for each project, updates use 40 emails. Comments and sign-in codes use the rest |
-| [1 GB of files](https://developers.cloudflare.com/kv/platform/limits/) | For example, 200 files of 5 MB |
+| [100 emails each day, 3,000 each month](https://resend.com/pricing) | You reach this one first. With 20 projects, one update a day and two people for each project, updates use 40 emails. Comments, invitations, reminders and sign-in codes use the rest |
+| [1 GB of files](https://developers.cloudflare.com/kv/platform/limits/) | For example, 200 files of 5 MB. Images in messages count too, but videos do not |
 | [100,000 requests each day](https://developers.cloudflare.com/workers/platform/limits/) | Far more than the page views of a small agency |
 | [500 MB for the database](https://developers.cloudflare.com/d1/platform/limits/) | Text is small, so this lasts for years |
 
-Dayline is not made for several agencies in one installation, for teams that need more than one agency account, or for public sites with many visitors.
+Dayline is not made for several agencies in one installation, or for public sites with many visitors.
 
 ## What a client sees
 
@@ -73,13 +73,18 @@ The complete first version has these features:
 
 | Feature | What it does |
 | --- | --- |
-| **Line of days** | The whole project at a glance, with today lit and key dates marked |
+| **Line of days** | The whole project at a glance, with today lit and key dates marked. You say if a date was done, is late or moved. Nothing turns to "done" on its own |
 | **Updates** | Short posts, newest first, with drafts and a preview |
+| **Text, images and videos** | Bold text, lists, links and images in updates and comments. YouTube and Loom links play on the page |
 | **Comments** | Questions and answers stay under the update they belong to |
-| **Email notices** | Your client hears about each update and answer, and you hear about each comment |
+| **Waiting for you** | A short list of what you need from your client, such as a logo or an approval |
+| **Email notices** | New people get an invitation. Your client hears about each update and answer, and you hear about each comment |
+| **Reminders** | You get an email when a project had no update for some days. You choose how many |
+| **Team** | One team list for the agency. Each team member sees only the projects that you choose |
 | **Scope** | One agreed feature list, with each item planned, in progress or done |
 | **Documents and demos** | Upload files up to 20 MB, or link to what you already keep elsewhere. PDFs open in the browser |
 | **Payment** | Paste a link from any payment provider, and your client gets a button. You mark it as paid |
+| **Archive** | Close a project or a customer without losing it, restore it later, or delete it for good |
 | **Sign-in by email** | A one-time code, with no password to forget |
 
 Dayline leaves out chat, task boards, time tracking, invoices and card processing. A feature belongs here only if it helps a client see where the project stands.
@@ -108,7 +113,7 @@ flowchart LR
 The design target is to run a small agency within the free plans of these services.
 
 <details>
-<summary><strong>Planned data model</strong></summary>
+<summary><strong>Data model</strong></summary>
 
 <br>
 
@@ -123,7 +128,12 @@ erDiagram
   projects ||--o{ milestones : "has dates"
   projects ||--o{ links : "has documents and demos"
   projects ||--o{ files : "has uploaded"
+  projects ||--o{ requests : "waits for"
   projects ||--o{ updates : "has"
+  projects ||--o{ images : "shows in messages"
+  projects ||--o{ project_team : "is assigned to"
+  team_members ||--o{ project_team : "works through"
+  users ||--o| team_members : "can be"
   updates ||--o{ comments : "has"
   users ||--o{ login_codes : "signs in with"
   users ||--o{ sessions : "has"
@@ -136,8 +146,11 @@ erDiagram
 Client work is confidential, so these rules come first:
 
 - **Clients see only their own projects.** Each project belongs to one company. The server checks access on every request, and [automated tests](test/access.test.ts) prove that one client cannot reach another client's project.
-- **Clients can comment, and nothing else.** Only the agency can change a project.
-- **Emails say little.** They name the project, the update and the person who wrote, with a link. The text of an update or a comment stays behind the sign-in.
+- **Clients can comment, and nothing else.** A comment can contain images, with limits on size and number. Only the agency can change a project.
+- **Team members see only their projects.** On these, they write updates, answer comments, and change features, dates and files. Only the owner sees customers and payments, and only the owner manages the team.
+- **Emails say little.** They name the project, the update and the person who wrote, with a link. The text of an update or a comment stays behind the sign-in. For each project, you can choose to put the text of updates in the email.
+- **Videos load only after a click.** Until then, the browser of your client does not contact YouTube or Loom. Dayline gets the preview picture itself.
+- **Photos lose their hidden data.** A JPEG photo is written again before the upload, so the place where it was taken does not go with it.
 - **Test settings stay on your computer.** A live site with test or example settings shows no pages until you correct them.
 - **No passwords are stored.** Sign-in codes expire quickly, work once and allow few attempts. The database keeps only hashes of codes and session tokens.
 - **Nobody can lock a client out.** Limits on sign-in codes count each network on its own, and the database keeps only a hash of the network address.
@@ -158,9 +171,10 @@ Did you find a security problem? Please [report it in private](SECURITY.md).
 - [x] Review security and write the installation guide
 - [x] Add the payment status, file uploads and PDF preview
 - [x] Add one command that installs and updates Dayline
+- [x] Add a team, images and videos, reminders, invitations and the archive
 - [ ] Install it on a real Cloudflare account and make the first release
 
-**Later:** formal approvals and a project archive.
+**Later:** formal approvals.
 
 ## Run it on your computer
 

@@ -37,7 +37,7 @@ The command opens Cloudflare in your browser to sign you in, and then asks these
 | --- | --- |
 | Name of the app | Its name on Cloudflare. The database gets the same name. |
 | Name of your agency, your name | Your customers see both. |
-| Your email address | The only address with agency access. Do not add this address as a customer. |
+| Your email address | The address of the owner, who sees everything. Do not add this address as a customer. You add team members later, in the app. |
 | Address for emails | The sender. It must use the domain that you verified in step 1. |
 | Time zone | Decides when a new project day starts. Use a [time zone name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones). |
 | Web address | Such as `portal.example.com`. It must not have a DNS record yet, because Cloudflare creates it. |
@@ -52,10 +52,10 @@ Your answers are in `wrangler.live.json`. Git ignores this file, and it contains
 ## 3. Check it
 
 1. Open your address and sign in with your email address. The code arrives by email.
-2. Add a customer with a second email address of your own, and a project for that customer.
+2. Add a customer with a second email address of your own. That address gets an invitation. Then add a project for that customer.
 3. Publish an update. The second address gets an email.
 4. Sign in with the second address in a private window. You see only that one project.
-5. Remove the test customer.
+5. Open the test customer, and choose **Delete**. This also deletes its project.
 
 If no code arrives, look at **Emails** in Resend first, and then run `npx wrangler tail dayline` while you ask for a new code. If the page says "This site is not ready yet", the same command shows which settings are wrong.
 
@@ -105,8 +105,10 @@ npx wrangler d1 export DB --remote --config wrangler.live.json --output=backup.s
 
 ## Good to know
 
-- **Email limit:** the free plan of Resend sends 100 emails each day and 3,000 each month. Sign-in codes count too.
-- **File limit:** one file can have 20 MB. The free plan of Cloudflare stores 1 GB for your whole account. When it is full, uploads fail until you remove files.
+- **Email limit:** the free plan of Resend sends 100 emails each day and 3,000 each month. Sign-in codes, invitations and reminders count too.
+- **Reminders:** Dayline looks once an hour for projects without a recent update, and writes to you from 9:00 in your time zone. You set the number of days for each project, or turn it off there.
+- **Team:** add people under **Team**, and choose their projects. When you remove somebody, they lose access at once.
+- **File limit:** one file can have 20 MB. The free plan of Cloudflare stores 1 GB for your whole account. Images in messages count too, with at most 5 MB each. When it is full, uploads fail until you remove files.
 - **Payment status:** you set it yourself. Dayline does not ask the payment provider.
 - **New owner:** when you change the email address of the owner with `--edit`, the earlier owner loses access at once.
 - **Sign everybody out:** run `npx wrangler d1 execute DB --remote --config wrangler.live.json --command "DELETE FROM sessions"`.

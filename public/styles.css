@@ -687,6 +687,9 @@ ol.prose {
   flex-direction: column;
   gap: 8px;
 }
+.editor .field {
+  flex: none;
+}
 .toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -783,9 +786,6 @@ ol.prose {
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 10px;
-}
-.comment-form .field {
-  flex: 1 1 260px;
 }
 .empty {
   margin-top: 10px;

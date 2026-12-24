@@ -256,12 +256,14 @@ async function query<T>(tools: Tools, config: Config, sql: string): Promise<T[]>
 
 const quote = (text: string) => `'${text.replaceAll("'", "''")}'`;
 
-/** The demo data, with the real owner as the person who answers the comments. */
+/** The demo data, with the real owner as the person who writes the updates and answers. */
 export const demoFor = (sql: string, owner: string, agency: string) =>
-  sql.replaceAll(
-    "'agency', 'Maya Rao', 'Northlight Studio'",
-    () => `'agency', ${quote(owner)}, ${quote(agency)}`,
-  );
+  sql
+    .replaceAll(
+      "'agency', 'Maya Rao', 'Northlight Studio'",
+      () => `'agency', ${quote(owner)}, ${quote(agency)}`,
+    )
+    .replaceAll("author_name = 'Maya Rao'", () => `author_name = ${quote(owner)}`);
 
 async function addDemo(tools: Tools, config: Config): Promise<void> {
   const [found] = await query<{ total: number }>(
