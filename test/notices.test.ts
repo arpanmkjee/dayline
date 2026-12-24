@@ -46,7 +46,9 @@ describe('email notices', () => {
     expect(mail.emails.map(({ to }) => to).sort()).toEqual([JONAS, LINA]);
     const [email] = mail.emails;
     expect(email?.subject).toBe('Online shop relaunch: Checkout works');
-    expect(email?.text).toContain(`${ORIGIN}${path}/updates/${await firstUpdate()}\n`);
+    expect(email?.text).toMatch(
+      new RegExp(`${ORIGIN}/p/[0-9a-f]{32}/updates/${await firstUpdate()}\n`),
+    );
     expect(mail.keys).toEqual([`update-${await firstUpdate()}/0`]);
   });
 

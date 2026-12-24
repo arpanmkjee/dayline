@@ -2,6 +2,7 @@ import type { Bindings } from '../env';
 import { sendEmails } from '../lib/email';
 import { toPlainText } from '../messages/text';
 import { listReaders, type Project } from '../projects/repository';
+import { customerLink, linkWarning } from '../share/link';
 import { listProjectTeam } from '../team/repository';
 import { isFirstOfBurst } from './repository';
 
@@ -17,11 +18,14 @@ interface Subject {
   update: { id: string; title: string };
 }
 
-const linkTo = ({ origin, project, update }: Subject) =>
+const agencyLink = ({ origin, project, update }: Subject) =>
   `${origin}/projects/${project.id}/updates/${update.id}`;
 
+const readerLink = ({ origin, project, update }: Subject) =>
+  customerLink(origin, project, update.id);
+
 const footer = (env: Bindings, { project }: Subject) =>
-  `You get this email because ${env.AGENCY_NAME} works with you on "${project.name}".`;
+  `You get this email because ${env.AGENCY_NAME} works with you on "${project.name}".${linkWarning(project)}`;
 
 /** Tells every person at the customer about a new update. Returns how many people. */
 export async function announceUpdate(
@@ -41,7 +45,7 @@ export async function announceUpdate(
     readers.map(({ email }) => ({
       to: email,
       subject: `${project.name}: ${update.title}`,
-      text: `${authorName} posted an update on "${project.name}":\n\n${text}\n\n${link}:\n${linkTo(subject)}\n\n${footer(env, subject)}`,
+      text: `${authorName} posted an update on "${project.name}":\n\n${text}\n\n${link}:\n${readerLink(subject)}\n\n${footer(env, subject)}`,
     })),
     `update-${update.id}`,
   );
@@ -67,7 +71,7 @@ export async function announceComment(
   const addresses = people.map(({ email }) => email);
   if (toAgency) addresses.unshift(env.OWNER_EMAIL);
   if (addresses.length === 0) return;
-  const text = `${comment.authorName} wrote a comment on "${update.title}" in "${project.name}".\n\nRead it and answer here:\n${linkTo(subject)}`;
+  const text = `${comment.authorName} wrote a comment on "${update.title}" in "${project.name}".\n\nRead it and answer here:\n${toAgency ? agencyLink(subject) : readerLink(subject)}`;
   await sendEmails(
     env,
     addresses.map((to) => ({

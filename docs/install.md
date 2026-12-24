@@ -53,7 +53,7 @@ Your answers are in `wrangler.live.json`. Git ignores this file, and it contains
 
 1. Open your address and sign in with your email address. The code arrives by email.
 2. Add a customer with a second email address of your own. That address gets an invitation. Then add a project for that customer.
-3. Publish an update. The second address gets an email.
+3. Publish an update. The second address gets an email with the public link, which opens the project without a sign-in.
 4. Sign in with the second address in a private window. You see only that one project.
 5. Open the test customer, and choose **Delete**. This also deletes its project.
 
@@ -105,6 +105,7 @@ npx wrangler d1 export DB --remote --config wrangler.live.json --output=backup.s
 
 ## Good to know
 
+- **Public link:** each new project has one, and the emails to your customer contain it. Anyone who has the link can read the project. For a confidential project, turn it off on the page of the project before you publish the first update.
 - **Email limit:** the free plan of Resend sends 100 emails each day and 3,000 each month. Sign-in codes, invitations and reminders count too.
 - **Reminders:** Dayline looks once an hour for projects without a recent update, and writes to you from 9:00 in your time zone. You set the number of days for each project, or turn it off there.
 - **Team:** add people under **Team**, and choose their projects. When you remove somebody, they lose access at once.

@@ -2,9 +2,10 @@ import type { CustomerName } from '../customers/repository';
 import type { Viewer } from '../env';
 import type { Errors } from '../lib/form';
 import type { Plan } from '../plan/repository';
-import { Features, KeyDates, Links, Payment } from '../plan/views';
+import { ClosedPayment, Features, KeyDates, Links, Payment } from '../plan/views';
 import type { Request } from '../requests/repository';
 import { WaitingList } from '../requests/views';
+import { PublicLink } from '../share/views';
 import type { TeamMember } from '../team/repository';
 import { ProjectTeam } from '../team/views';
 import { Checkbox, Field } from '../ui/field';
@@ -181,11 +182,15 @@ interface DetailProps {
   failed?: FailedForm;
   /** The public sample: nobody can write, and there are no other projects. */
   isSample?: boolean;
+  /** For a visitor with the public link, who can read but not write. */
+  shared?: { path: string; hasPayment: boolean };
+  /** The address of the app, for the agency. */
+  origin?: string;
 }
 
 export const ProjectDetail = (props: DetailProps) => {
-  const { project, plan, requests, people, updates, viewer, today, pickedDay, failed, isSample } =
-    props;
+  const { project, plan, requests, people, updates, viewer, today, pickedDay, failed } = props;
+  const { isSample, shared, origin = '' } = props;
   const isAgency = viewer.role === 'agency';
   const isOwner = viewer.role === 'agency' && viewer.isOwner;
   const canChange = isAgency && !project.archivedOn;
@@ -199,7 +204,8 @@ export const ProjectDetail = (props: DetailProps) => {
   return (
     <>
       <div class="project-head">
-        {isSample ? <a href="/">Back to Dayline</a> : <a href="/projects">All projects</a>}
+        {isSample && <a href="/">Back to Dayline</a>}
+        {!isSample && !shared && <a href="/projects">All projects</a>}
         <div class="heading-row">
           <h1>{project.name}</h1>
           <strong class="position">{describePosition(project, today)}</strong>
@@ -252,12 +258,15 @@ export const ProjectDetail = (props: DetailProps) => {
           viewer={viewer}
           failed={failed}
           isSample={isSample}
+          sharedPath={shared?.path}
         />
         <aside class="stack" aria-label="What we agreed">
+          {isAgency && <PublicLink project={project} origin={origin} isOwner={isOwner} />}
           <KeyDates {...planProps} />
           <Features {...planProps} />
-          <Links {...planProps} />
+          <Links {...planProps} areDocumentsClosed={shared !== undefined} />
           {(isOwner || !isAgency) && <Payment {...planProps} />}
+          {shared?.hasPayment && <ClosedPayment projectPath={planProps.projectPath} />}
           {isOwner && canChange && (
             <ProjectTeam
               projectPath={planProps.projectPath}

@@ -2,7 +2,8 @@ import type { Child } from 'hono/jsx';
 import { FEATURE_STATUSES } from '../plan/repository';
 import { describePosition, formatDate } from '../projects/days';
 import { ProjectDetail } from '../projects/views';
-import { Document, Logo } from '../ui/layout';
+import { VISITOR } from '../share/visitor';
+import { Document, Logo, VisitorPage } from '../ui/layout';
 import type { sampleProject } from './sample';
 
 const REPOSITORY = 'https://github.com/arpanmkjee/dayline';
@@ -219,9 +220,6 @@ export const LandingPage = ({ sample, today }: { sample: Sample; today: string }
   </Document>
 );
 
-/** The visitor sees what a customer sees, but cannot write. */
-const VISITOR = { role: 'customer', userId: '', name: '', companies: [] as string[] } as const;
-
 interface SamplePageProps {
   sample: Sample;
   today: string;
@@ -229,24 +227,7 @@ interface SamplePageProps {
 }
 
 export const SamplePage = ({ sample, today, pickedDay }: SamplePageProps) => (
-  <Document title="Sample project · Dayline">
-    <a href="#main" class="skip-link">
-      Skip to content
-    </a>
-    <header class="top">
-      <div class="wrap top-row">
-        <Logo />
-        <span class="pill">Sample project</span>
-      </div>
-    </header>
-    <main id="main" class="wrap page">
-      <ProjectDetail
-        {...sample}
-        viewer={{ ...VISITOR }}
-        today={today}
-        pickedDay={pickedDay}
-        isSample
-      />
-    </main>
-  </Document>
+  <VisitorPage title="Sample project" end={<span class="pill">Sample project</span>}>
+    <ProjectDetail {...sample} viewer={VISITOR} today={today} pickedDay={pickedDay} isSample />
+  </VisitorPage>
 );

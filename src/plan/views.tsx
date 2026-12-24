@@ -227,11 +227,30 @@ export const Features = ({ projectPath, plan, isAgency, failed }: PlanProps) => 
   );
 };
 
-export const Links = ({ projectPath, plan, isAgency, failed }: PlanProps) => {
+interface LinksProps extends PlanProps {
+  /** For a visitor with the public link: the names show, but the documents stay closed. */
+  areDocumentsClosed?: boolean;
+}
+
+export const Links = (props: LinksProps) => {
+  const { projectPath, plan, isAgency, failed, areDocumentsClosed = false } = props;
   const own = failed?.form === 'link' ? failed : undefined;
   const group = (kind: keyof typeof LINK_KINDS, heading: string, empty: string) => {
     const links = plan.links.filter((link) => link.kind === kind);
     const files = kind === 'document' ? plan.files : [];
+    if (kind === 'document' && areDocumentsClosed && links.length + files.length > 0) {
+      return (
+        <>
+          <h2>{heading}</h2>
+          <ul class="rows">
+            {[...links.map(({ title }) => title), ...files.map(({ name }) => name)].map((name) => (
+              <li class="row">{name}</li>
+            ))}
+          </ul>
+          <a href={projectPath}>Sign in to open the documents</a>
+        </>
+      );
+    }
     return (
       <>
         <h2>{heading}</h2>
@@ -291,6 +310,16 @@ export const Links = ({ projectPath, plan, isAgency, failed }: PlanProps) => {
     </section>
   );
 };
+
+/** For a visitor with the public link: no amount, no status and no address. */
+export const ClosedPayment = ({ projectPath }: { projectPath: string }) => (
+  <section class="card card-tint stack" aria-labelledby="payment">
+    <h2 id="payment">Payment</h2>
+    <a href={projectPath} class="button">
+      Sign in to see the payment
+    </a>
+  </section>
+);
 
 export const Payment = ({ projectPath, plan, isAgency, failed }: PlanProps) => {
   const { payment } = plan;

@@ -813,6 +813,19 @@ ol.prose {
   flex: none;
   text-align: right;
 }
+.button[hidden] {
+  display: none;
+}
+.share-link {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.share-link .input {
+  flex: 1 1 160px;
+  width: auto;
+  min-width: 0;
+}
 .tool-link {
   min-height: 44px;
   align-content: center;

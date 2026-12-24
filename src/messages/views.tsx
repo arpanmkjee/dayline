@@ -27,7 +27,7 @@ const Parts = ({ parts }: { parts: Inline[] }) => (
   </>
 );
 
-const BlockView = ({ block }: { block: Block }) => {
+const BlockView = ({ block, videoPath }: { block: Block; videoPath: string }) => {
   if (block.kind === 'paragraph') {
     return (
       <p class="prose">
@@ -53,7 +53,7 @@ const BlockView = ({ block }: { block: Block }) => {
       rel="noopener noreferrer nofollow"
       data-player={playerOf(video)}
     >
-      <img src={`/videos/${video.provider}/${video.id}`} alt="" loading="lazy" />
+      <img src={`${videoPath}/${video.provider}/${video.id}`} alt="" loading="lazy" />
       <span class="video-play">Play video from {VIDEO_PROVIDERS[video.provider]}</span>
     </a>
   );
@@ -63,14 +63,16 @@ const imagePath = (projectPath: string, { id }: Image) => `${projectPath}/images
 
 interface ContentProps {
   projectPath: string;
+  /** Where the pictures of the videos are. The public link has its own address for them. */
+  videoPath?: string;
   message: Message;
 }
 
 /** The text of an update or a comment, with its videos and pictures. */
-export const MessageContent = ({ projectPath, message }: ContentProps) => (
+export const MessageContent = ({ projectPath, videoPath = '/videos', message }: ContentProps) => (
   <div class="message-content">
     {readText(message.body).map((block) => (
-      <BlockView block={block} />
+      <BlockView block={block} videoPath={videoPath} />
     ))}
     {message.images.length > 0 && (
       <div class={message.images.length === 1 ? 'pictures' : 'pictures pictures-many'}>

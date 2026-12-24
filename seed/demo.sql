@@ -32,6 +32,9 @@ INSERT INTO projects (id, name, summary, start_date, day_count, customer_id, cre
   ('00000000-0000-4000-8000-0000000000b3', 'Appointment booking', 'Patients book, move and cancel their own appointments.', date('now', '-4 days'), 21, '00000000-0000-4000-8000-0000000000c2', unixepoch()),
   ('00000000-0000-4000-8000-0000000000b4', 'Stock dashboard', 'One screen that shows which books to order again.', date('now', '-18 days'), 21, '00000000-0000-4000-8000-0000000000c3', unixepoch());
 
+UPDATE projects SET share_token = lower(hex(randomblob(16)))
+  WHERE id LIKE '00000000-0000-4000-8000-%';
+
 INSERT INTO project_team (project_id, user_id) VALUES
   ('00000000-0000-4000-8000-0000000000b1', '00000000-0000-4000-8000-0000000000a5'),
   ('00000000-0000-4000-8000-0000000000b3', '00000000-0000-4000-8000-0000000000a5');

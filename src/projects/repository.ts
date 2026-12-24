@@ -1,6 +1,7 @@
 import { ACTIVE_MEMBERSHIPS } from '../customers/access';
 import type { CustomerName } from '../customers/repository';
 import type { Viewer } from '../env';
+import { randomKey } from '../lib/crypto';
 import { nowInSeconds } from '../lib/time';
 
 export interface Project {
@@ -17,6 +18,8 @@ export interface Project {
   emailText: boolean;
   /** Days without an update before the agency gets a reminder. 0 is never. */
   remindAfter: number;
+  /** The secret part of the public link, or null when the link is off. */
+  shareToken: string | null;
   /** The one company that can see the project, if any. */
   customer: CustomerName | null;
 }
@@ -36,15 +39,37 @@ interface ProjectRow {
   archived_on: string | null;
   email_text: number;
   remind_after: number;
+  share_token: string | null;
   customer_id: string | null;
   customer_name: string | null;
 }
 
+const COLUMNS = `projects.id, projects.name, summary, start_date, day_count, finished_on,
+  projects.archived_on, email_text, remind_after, share_token, customer_id,
+  customers.name AS customer_name`;
+
+const toProject = (row: ProjectRow): Project => ({
+  id: row.id,
+  name: row.name,
+  summary: row.summary,
+  startDate: row.start_date,
+  dayCount: row.day_count,
+  finishedOn: row.finished_on,
+  archivedOn: row.archived_on,
+  emailText: row.email_text === 1,
+  remindAfter: row.remind_after,
+  shareToken: row.share_token,
+  customer:
+    row.customer_id !== null && row.customer_name !== null
+      ? { id: row.customer_id, name: row.customer_name }
+      : null,
+});
+
 /**
- * The access rule, in one place. The owner sees every project, a team member
+ * The access rule for people who sign in, in one place. The owner sees every project, a team member
  * sees the projects that the owner chose for them, and a customer sees only the
- * projects of the companies they are a member of. Every read of a project goes
- * through here.
+ * projects of the companies they are a member of. Only the
+ * public link has a rule of its own, in `findSharedProject`.
  */
 async function selectVisible(
   db: D1Database,
@@ -59,29 +84,14 @@ async function selectVisible(
       : `projects.customer_id IN (SELECT customer_id FROM ${ACTIVE_MEMBERSHIPS} WHERE user_id = ?1)`;
   const { results } = await db
     .prepare(
-      `SELECT projects.id, projects.name, summary, start_date, day_count,
-              finished_on, projects.archived_on, email_text, remind_after, customer_id, customers.name AS customer_name
+      `SELECT ${COLUMNS}
        FROM projects LEFT JOIN customers ON customers.id = projects.customer_id
        WHERE ${access} AND (?2 IS NULL OR projects.id = ?2)
        ORDER BY start_date DESC, projects.name`,
     )
     .bind(viewer.userId, projectId)
     .all<ProjectRow>();
-  return results.map((row) => ({
-    id: row.id,
-    name: row.name,
-    summary: row.summary,
-    startDate: row.start_date,
-    dayCount: row.day_count,
-    finishedOn: row.finished_on,
-    archivedOn: row.archived_on,
-    emailText: row.email_text === 1,
-    remindAfter: row.remind_after,
-    customer:
-      row.customer_id !== null && row.customer_name !== null
-        ? { id: row.customer_id, name: row.customer_name }
-        : null,
-  }));
+  return results.map(toProject);
 }
 
 export const listVisibleProjects = (db: D1Database, viewer: Viewer) =>
@@ -90,6 +100,19 @@ export const listVisibleProjects = (db: D1Database, viewer: Viewer) =>
 /** Returns null both for a missing project and for one that the viewer cannot see. */
 export const findVisibleProject = async (db: D1Database, viewer: Viewer, id: string) =>
   (await selectVisible(db, viewer, id))[0] ?? null;
+
+/** The project of a public link. The people of an archived customer have no access here either. */
+export async function findSharedProject(db: D1Database, token: string): Promise<Project | null> {
+  const row = await db
+    .prepare(
+      `SELECT ${COLUMNS}
+       FROM projects LEFT JOIN customers ON customers.id = projects.customer_id
+       WHERE share_token = ? AND customers.archived_on IS NULL`,
+    )
+    .bind(token)
+    .first<ProjectRow>();
+  return row && toProject(row);
+}
 
 export async function createProject(
   db: D1Database,
@@ -101,8 +124,8 @@ export async function createProject(
     .prepare(
       `INSERT INTO projects 
          (id, name, summary, start_date, day_count, email_text, remind_after, customer_id,
-          created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          created_at, share_token)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       id,
@@ -114,6 +137,7 @@ export async function createProject(
       input.remindAfter,
       customerId,
       nowInSeconds(),
+      randomKey(),
     )
     .run();
   return id;
@@ -121,7 +145,8 @@ export async function createProject(
 
 /**
  * Returns false, and changes nothing, when the project has comments from
- * another company. The new company must not read those.
+ * another company. The new company must not read those. The earlier company
+ * knows the public link, so the project gets a new one.
  */
 export async function updateProject(
   db: D1Database,
@@ -133,7 +158,10 @@ export async function updateProject(
     .prepare(
       `UPDATE projects
        SET name = ?1, summary = ?2, start_date = ?3, day_count = ?4, customer_id = ?5, email_text = ?7,
-           remind_after = ?8
+           remind_after = ?8,
+           share_token = CASE
+             WHEN share_token IS NOT NULL AND customer_id IS NOT NULL AND customer_id IS NOT ?5 THEN ?9
+             ELSE share_token END
        WHERE id = ?6 AND (?5 IS NULL OR NOT EXISTS (
          SELECT 1 FROM comments JOIN updates ON updates.id = comments.update_id
          WHERE updates.project_id = ?6 AND comments.author_role = 'customer'
@@ -149,10 +177,15 @@ export async function updateProject(
       id,
       Number(input.emailText),
       input.remindAfter,
+      randomKey(),
     )
     .first();
   return updated !== null;
 }
+
+/** Without a token, the public link is off. A token is never used again. */
+export const setShareToken = (db: D1Database, id: string, token: string | null) =>
+  db.prepare('UPDATE projects SET share_token = ? WHERE id = ?').bind(token, id).run();
 
 /** Without a day, the project is open again. */
 export const setArchived = (db: D1Database, id: string, archivedOn: string | null) =>

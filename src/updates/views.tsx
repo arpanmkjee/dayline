@@ -23,11 +23,16 @@ interface CardProps {
   failed?: FailedForm;
   /** Nobody can write here. */
   isClosed: boolean;
+  /** The address of the public link, for a visitor who uses it. */
+  sharedPath?: string;
 }
 
-const UpdateCard = ({ project, update, viewer, failed, isClosed }: CardProps) => {
-  const projectPath = `/projects/${project.id}`;
-  const path = `${projectPath}/updates/${update.id}`;
+const UpdateCard = (props: CardProps) => {
+  const { project, update, viewer, failed, isClosed, sharedPath } = props;
+  const path = `/projects/${project.id}/updates/${update.id}`;
+  const contentPaths = sharedPath
+    ? { projectPath: sharedPath, videoPath: `${sharedPath}/videos` }
+    : { projectPath: `/projects/${project.id}` };
   const isAgency = viewer.role === 'agency';
   const failedHere = failed?.form === `comment-${update.id}` ? failed : undefined;
   return (
@@ -48,21 +53,26 @@ const UpdateCard = ({ project, update, viewer, failed, isClosed }: CardProps) =>
         )}
       </div>
       <h3>{update.title}</h3>
-      <MessageContent projectPath={projectPath} message={update} />
+      <MessageContent {...contentPaths} message={update} />
       {update.comments.length > 0 && (
         <ul class="comments" aria-label="Comments">
           {update.comments.map((comment) => (
             <li class={`comment comment-${comment.authorRole}`}>
               <strong>{comment.authorName}</strong> <span>{comment.authorCompany}</span>
-              <MessageContent projectPath={projectPath} message={comment} />
+              <MessageContent {...contentPaths} message={comment} />
             </li>
           ))}
         </ul>
       )}
-      {update.publishedOn && !isClosed && (
+      {sharedPath && !isClosed && (
+        <a href={path}>
+          Sign in to comment<span class="visually-hidden"> on {update.title}</span>
+        </a>
+      )}
+      {update.publishedOn && !isClosed && !sharedPath && (
         <form method="post" action={`${path}/comments`} class="comment-form">
           <Editor
-            projectPath={projectPath}
+            projectPath={contentPaths.projectPath}
             images={failedHere?.images}
             label={isAgency ? 'Write an answer' : 'Ask a question or add a comment'}
             name="comment"
@@ -86,9 +96,17 @@ interface ListProps {
   viewer: Viewer;
   failed?: FailedForm;
   isSample?: boolean;
+  sharedPath?: string;
 }
 
-export const UpdateList = ({ project, updates, viewer, failed, isSample = false }: ListProps) => (
+export const UpdateList = ({
+  project,
+  updates,
+  viewer,
+  failed,
+  isSample = false,
+  sharedPath,
+}: ListProps) => (
   <section class="stack" aria-labelledby="updates">
     <div class="heading-row">
       <h2 id="updates">Updates</h2>
@@ -109,9 +127,10 @@ export const UpdateList = ({ project, updates, viewer, failed, isSample = false 
         viewer={viewer}
         failed={failed}
         isClosed={isSample || project.archivedOn !== null}
+        sharedPath={sharedPath}
       />
     ))}
-    <MessageScripts canWrite={!isSample && !project.archivedOn} />
+    <MessageScripts canWrite={!isSample && !sharedPath && !project.archivedOn} />
   </section>
 );
 

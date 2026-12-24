@@ -6,6 +6,9 @@ const toHex = (bytes: ArrayBuffer | Uint8Array) =>
 /** 256 random bits, for cookies. */
 export const randomToken = () => toHex(crypto.getRandomValues(new Uint8Array(32)));
 
+/** 128 random bits, for a link that nobody can guess. Short enough to send. */
+export const randomKey = () => toHex(crypto.getRandomValues(new Uint8Array(16)));
+
 /** A random code from 000000 to 999999, with every code equally likely. */
 export function randomCode(): string {
   const limit = Math.floor(2 ** 32 / 1_000_000) * 1_000_000;

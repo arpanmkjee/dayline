@@ -66,6 +66,7 @@ export async function showProject(c: Context<AppEnv>, failed?: FailedForm) {
       today={todayIn(c.env.TIME_ZONE)}
       pickedDay={pickedDay(c, project)}
       failed={failed}
+      origin={new URL(c.req.url).origin}
     />,
     failed ? 422 : 200,
   );
