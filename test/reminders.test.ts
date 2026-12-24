@@ -4,7 +4,15 @@ import { hourIn } from '../src/projects/days';
 import { sendReminders } from '../src/projects/reminders';
 import { setFinished } from '../src/projects/repository';
 import { createUpdate } from '../src/updates/repository';
-import { addCustomer, addProject, Browser, catchEmails, ORIGIN, signInOwner } from './helpers';
+import {
+  addCustomer,
+  addProject,
+  Browser,
+  catchEmails,
+  ORIGIN,
+  signInMember,
+  signInOwner,
+} from './helpers';
 
 const at = (day: string, hour = '09') => new Date(`${day}T${hour}:17:00Z`);
 
@@ -19,7 +27,7 @@ describe('reminders to write an update', () => {
     return mail.emails.map(({ to, text }) => ({ to, text }));
   };
   const post = (project: string, day: string | null) =>
-    createUpdate(env.DB, project, { title: 'Update', body: 'Text' }, day);
+    createUpdate(env.DB, project, { title: 'Update', body: 'Text' }, day, 'Maya Rao');
 
   beforeEach(async () => {
     mail = catchEmails();
@@ -61,6 +69,15 @@ describe('reminders to write an update', () => {
     expect(emails).toHaveLength(1);
     expect(emails[0]?.text).toContain('Booking: no update yet');
     expect(emails[0]?.text).toContain(`${ORIGIN}/projects/${shop}/updates/new`);
+  });
+
+  it('go to each team member for their own projects', async () => {
+    const booking = await addProject('Booking', await addCustomer('Harbor', 'omar@harbor.test'));
+    await signInMember('sam@northlight.test', booking);
+    const emails = await remind('2027-01-09');
+    expect(emails.map(({ to }) => to)).toEqual([env.OWNER_EMAIL, 'sam@northlight.test']);
+    expect(emails[1]?.text).toContain('Booking');
+    expect(emails[1]?.text).not.toContain('Online shop');
   });
 
   it('never come for projects that need none', async () => {

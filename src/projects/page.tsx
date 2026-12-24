@@ -3,6 +3,7 @@ import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import type { AppEnv } from '../env';
 import { readPlan } from '../plan/repository';
 import { listRequests } from '../requests/repository';
+import { listProjectTeam, listTeam } from '../team/repository';
 import { Page } from '../ui/layout';
 import { readNotice } from '../ui/notices';
 import { type Markup, render } from '../ui/render';
@@ -41,10 +42,13 @@ export function pickedDay(c: Context<AppEnv>, { dayCount }: Project): number | n
 
 /** The project page, for a route that uses `withProject`. */
 export async function showProject(c: Context<AppEnv>, failed?: FailedForm) {
-  const { project } = c.var;
-  const [plan, requests, updates] = await Promise.all([
+  const { project, viewer } = c.var;
+  const isOwner = viewer.role === 'agency' && viewer.isOwner;
+  const [plan, requests, members, team, updates] = await Promise.all([
     readPlan(c.env.DB, project.id),
     listRequests(c.env.DB, project.id),
+    listProjectTeam(c.env, project.id),
+    isOwner ? listTeam(c.env) : [],
     listUpdates(c.env.DB, c.var.viewer, project.id),
   ]);
   return showInProjects(
@@ -54,6 +58,9 @@ export async function showProject(c: Context<AppEnv>, failed?: FailedForm) {
       project={project}
       plan={plan}
       requests={requests}
+      people={[c.env.OWNER_NAME, ...members.map(({ name }) => name)]}
+      team={team}
+      members={members}
       updates={updates}
       viewer={c.var.viewer}
       today={todayIn(c.env.TIME_ZONE)}

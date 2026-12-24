@@ -18,8 +18,15 @@ export const requireViewer = createMiddleware<AppEnv>(async (c, next) => {
   await next();
 });
 
-/** Everything after this is for the agency. Customers get "not found". */
+/** Everything after this is for the owner and the team. Customers get "not found". */
 export const requireAgency = createMiddleware<AppEnv>(async (c, next) => {
   if (c.var.viewer.role !== 'agency') return c.notFound();
+  await next();
+});
+
+/** Everything after this is for the owner. Everyone else gets "not found". */
+export const requireOwner = createMiddleware<AppEnv>(async (c, next) => {
+  const { viewer } = c.var;
+  if (viewer.role !== 'agency' || !viewer.isOwner) return c.notFound();
   await next();
 });

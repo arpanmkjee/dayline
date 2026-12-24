@@ -16,6 +16,8 @@ export interface Update {
   id: string;
   title: string;
   body: string;
+  /** Empty for an update from before the team existed. */
+  authorName: string;
   /** The day it was published, or null for a draft. */
   publishedOn: string | null;
   images: Image[];
@@ -28,6 +30,7 @@ interface UpdateRow {
   id: string;
   title: string;
   body: string;
+  author_name: string;
   published_on: string | null;
 }
 
@@ -40,12 +43,13 @@ interface CommentRow {
   body: string;
 }
 
-const COLUMNS = 'id, title, body, published_on';
+const COLUMNS = 'id, title, body, author_name, published_on';
 
 const toUpdate = (row: UpdateRow): Update => ({
   id: row.id,
   title: row.title,
   body: row.body,
+  authorName: row.author_name,
   publishedOn: row.published_on,
   images: [],
   comments: [],
@@ -70,7 +74,7 @@ export async function listUpdates(
       .bind(projectId),
     db
       .prepare(
-        `SELECT comments.id, update_id, author_role, author_name, author_company, comments.body
+        `SELECT comments.id, update_id, author_role, comments.author_name, author_company, comments.body
          FROM comments JOIN updates ON updates.id = comments.update_id
          WHERE updates.project_id = ? ${drafts}
          ORDER BY comments.created_at, comments.rowid`,
@@ -127,15 +131,17 @@ export async function createUpdate(
   projectId: string,
   input: UpdateInput,
   publishedOn: string | null,
+  authorName: string,
 ): Promise<string> {
   const id = crypto.randomUUID();
   const now = nowInSeconds();
   await db
     .prepare(
-      `INSERT INTO updates (id, project_id, title, body, created_at, published_at, published_on)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO updates 
+         (id, project_id, title, body, created_at, published_at, published_on, author_name)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-    .bind(id, projectId, input.title, input.body, now, publishedOn && now, publishedOn)
+    .bind(id, projectId, input.title, input.body, now, publishedOn && now, publishedOn, authorName)
     .run();
   return id;
 }

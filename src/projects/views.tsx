@@ -5,7 +5,10 @@ import type { Plan } from '../plan/repository';
 import { Features, KeyDates, Links, Payment } from '../plan/views';
 import type { Request } from '../requests/repository';
 import { WaitingList } from '../requests/views';
+import type { TeamMember } from '../team/repository';
+import { ProjectTeam } from '../team/views';
 import { Checkbox, Field } from '../ui/field';
+import { joinNames } from '../ui/names';
 import type { Update } from '../updates/repository';
 import { UpdateList } from '../updates/views';
 import { describePosition, formatDate } from './days';
@@ -95,13 +98,14 @@ interface ListProps {
 
 export const ProjectList = ({ projects, details, today, viewer }: ListProps) => {
   const isAgency = viewer.role === 'agency';
+  const isOwner = viewer.role === 'agency' && viewer.isOwner;
   const open = projects.filter(({ archivedOn }) => !archivedOn);
   const archived = projects.filter(({ archivedOn }) => archivedOn);
   return (
     <>
       <div class="heading-row">
-        <h1>{isAgency ? 'All projects' : 'Your projects'}</h1>
-        {isAgency && (
+        <h1>{isOwner ? 'All projects' : 'Your projects'}</h1>
+        {isOwner && (
           <a href="/projects/new" class="button">
             New project
           </a>
@@ -109,9 +113,11 @@ export const ProjectList = ({ projects, details, today, viewer }: ListProps) => 
       </div>
       {open.length === 0 && (
         <p class="card">
-          {isAgency
+          {isOwner
             ? 'There are no projects yet. Add the first one.'
-            : 'There are no projects here yet. You see a project as soon as your agency opens it.'}
+            : isAgency
+              ? 'No project is assigned to you yet.'
+              : 'There are no projects here yet. You see a project as soon as your agency opens it.'}
         </p>
       )}
       <div class="project-grid">
@@ -163,6 +169,11 @@ interface DetailProps {
   project: Project;
   plan: Plan;
   requests: Request[];
+  /** The names of the people who work on it. Customers see them too. */
+  people: string[];
+  /** For the owner: everyone in the team, and those who are on this project. */
+  team?: TeamMember[];
+  members?: TeamMember[];
   updates: Update[];
   viewer: Viewer;
   today: string;
@@ -173,8 +184,10 @@ interface DetailProps {
 }
 
 export const ProjectDetail = (props: DetailProps) => {
-  const { project, plan, requests, updates, viewer, today, pickedDay, failed, isSample } = props;
+  const { project, plan, requests, people, updates, viewer, today, pickedDay, failed, isSample } =
+    props;
   const isAgency = viewer.role === 'agency';
+  const isOwner = viewer.role === 'agency' && viewer.isOwner;
   const canChange = isAgency && !project.archivedOn;
   const planProps = {
     projectPath: `/projects/${project.id}`,
@@ -192,6 +205,9 @@ export const ProjectDetail = (props: DetailProps) => {
           <strong class="position">{describePosition(project, today)}</strong>
         </div>
         <p class="lead">{project.summary}</p>
+        <p>
+          Working on this project: <strong>{joinNames(people)}</strong>
+        </p>
         {project.archivedOn && (
           <p class="notice">This project is archived. You can read it, but nobody can change it.</p>
         )}
@@ -203,27 +219,29 @@ export const ProjectDetail = (props: DetailProps) => {
         updates={updates}
         picked={pickedDay}
       />
-      {isAgency && project.archivedOn && <ArchivedTools project={project} />}
+      {isOwner && project.archivedOn && <ArchivedTools project={project} />}
       {canChange && (
         <div class="heading-row">
           <p>
             Customer: <strong>{customerName(project)}</strong>
           </p>
-          <div class="actions">
-            <form method="post" action={`/projects/${project.id}/finished`}>
-              <button
-                type="submit"
-                name="status"
-                value={project.finishedOn ? 'open' : 'finished'}
-                class="button button-light"
-              >
-                {project.finishedOn ? 'Open again' : 'Mark as finished'}
-              </button>
-            </form>
-            <a href={`/projects/${project.id}/edit`} class="button button-light">
-              Edit project
-            </a>
-          </div>
+          {isOwner && (
+            <div class="actions">
+              <form method="post" action={`/projects/${project.id}/finished`}>
+                <button
+                  type="submit"
+                  name="status"
+                  value={project.finishedOn ? 'open' : 'finished'}
+                  class="button button-light"
+                >
+                  {project.finishedOn ? 'Open again' : 'Mark as finished'}
+                </button>
+              </form>
+              <a href={`/projects/${project.id}/edit`} class="button button-light">
+                Edit project
+              </a>
+            </div>
+          )}
         </div>
       )}
       {!project.archivedOn && <WaitingList {...planProps} requests={requests} />}
@@ -239,7 +257,14 @@ export const ProjectDetail = (props: DetailProps) => {
           <KeyDates {...planProps} />
           <Features {...planProps} />
           <Links {...planProps} />
-          <Payment {...planProps} />
+          {(isOwner || !isAgency) && <Payment {...planProps} />}
+          {isOwner && canChange && (
+            <ProjectTeam
+              projectPath={planProps.projectPath}
+              team={props.team ?? []}
+              members={props.members ?? []}
+            />
+          )}
         </aside>
       </div>
     </>

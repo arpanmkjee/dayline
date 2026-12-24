@@ -47,12 +47,16 @@ export async function sendCode(
   await ensureOwner(env, email);
   const user = await env.DB.prepare(
     `SELECT id, role, email,
-            EXISTS (SELECT 1 FROM ${ACTIVE_MEMBERSHIPS} WHERE user_id = users.id) AS is_member
+            EXISTS (SELECT 1 FROM ${ACTIVE_MEMBERSHIPS} WHERE user_id = users.id) AS is_member,
+            EXISTS (SELECT 1 FROM team_members WHERE user_id = users.id) AS is_team
      FROM users WHERE email = ?`,
   )
     .bind(email)
-    .first<{ id: string; role: string; email: string; is_member: number }>();
-  if (!user || !(user.role === 'agency' ? isOwner(env, user.email) : user.is_member)) return;
+    .first<{ id: string; role: string; email: string; is_member: number; is_team: number }>();
+  if (!user) return;
+  const hasAccess =
+    user.role === 'agency' ? user.is_team || isOwner(env, user.email) : user.is_member;
+  if (!hasAccess) return;
 
   const code = randomCode();
   const browserHash = await hashToken(browserToken);

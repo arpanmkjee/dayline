@@ -41,19 +41,22 @@ interface ProjectRow {
 }
 
 /**
- * The access rule, in one place. The agency sees every project, and a customer
- * sees only the projects of the companies they are a member of. Every read of a
- * project goes through here.
+ * The access rule, in one place. The owner sees every project, a team member
+ * sees the projects that the owner chose for them, and a customer sees only the
+ * projects of the companies they are a member of. Every read of a project goes
+ * through here.
  */
 async function selectVisible(
   db: D1Database,
   viewer: Viewer,
   projectId: string | null,
 ): Promise<Project[]> {
-  const isAgency = viewer.role === 'agency';
-  const access = isAgency
-    ? '?1 IS NULL'
-    : `projects.customer_id IN (SELECT customer_id FROM ${ACTIVE_MEMBERSHIPS} WHERE user_id = ?1)`;
+  const access =
+    viewer.role === 'agency'
+      ? viewer.isOwner
+        ? '?1 IS NOT NULL'
+        : 'projects.id IN (SELECT project_id FROM project_team WHERE user_id = ?1)'
+      : `projects.customer_id IN (SELECT customer_id FROM ${ACTIVE_MEMBERSHIPS} WHERE user_id = ?1)`;
   const { results } = await db
     .prepare(
       `SELECT projects.id, projects.name, summary, start_date, day_count,
@@ -62,7 +65,7 @@ async function selectVisible(
        WHERE ${access} AND (?2 IS NULL OR projects.id = ?2)
        ORDER BY start_date DESC, projects.name`,
     )
-    .bind(isAgency ? null : viewer.userId, projectId)
+    .bind(viewer.userId, projectId)
     .all<ProjectRow>();
   return results.map((row) => ({
     id: row.id,

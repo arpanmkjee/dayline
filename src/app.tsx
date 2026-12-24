@@ -3,7 +3,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { csrf } from 'hono/csrf';
 import { HTTPException } from 'hono/http-exception';
 import { secureHeaders } from 'hono/secure-headers';
-import { requireAgency, requireViewer } from './auth/middleware';
+import { requireAgency, requireOwner, requireViewer } from './auth/middleware';
 import { authRoutes } from './auth/routes';
 import { customerRoutes } from './customers/routes';
 import type { AppEnv } from './env';
@@ -13,9 +13,10 @@ import { landingRoutes } from './landing/routes';
 import { isLocal, secretProblems, settingProblems } from './lib/settings';
 import { messageRoutes } from './messages/routes';
 import { PLAYER_HOSTS } from './messages/video';
-import { planRoutes } from './plan/routes';
+import { paymentRoutes, planRoutes } from './plan/routes';
 import { projectAdminRoutes, projectRoutes } from './projects/routes';
 import { requestRoutes } from './requests/routes';
+import { teamRoutes } from './team/routes';
 import { MessagePage } from './ui/layout';
 import { render } from './ui/render';
 import { commentRoutes, updateRoutes } from './updates/routes';
@@ -87,14 +88,15 @@ app.onError((error, c) => {
   );
 });
 
-// The order below is the access rule. A route is for the agency only, unless
+// The order below is the access rule. A route is for the owner only, unless
 // it is placed higher on purpose.
 
 // 1. Everyone.
 app.route('/', landingRoutes);
 app.route('/', authRoutes);
 
-// 2. Signed-in people. Each query limits customers to their own projects.
+// 2. Signed-in people. Each query limits customers to their own projects, and
+// team members to the projects that the owner chose for them.
 app.use(requireViewer);
 app.route('/', projectRoutes);
 app.route('/', commentRoutes);
@@ -102,11 +104,16 @@ app.route('/', fileRoutes);
 app.route('/', imageRoutes);
 app.route('/', messageRoutes);
 
-// 3. The agency.
+// 3. The owner and the team.
 app.use(requireAgency);
-app.route('/', projectAdminRoutes);
 app.route('/', updateRoutes);
 app.route('/', planRoutes);
 app.route('/', requestRoutes);
 app.route('/', fileAdminRoutes);
+
+// 4. The owner.
+app.use(requireOwner);
+app.route('/', projectAdminRoutes);
+app.route('/', paymentRoutes);
 app.route('/', customerRoutes);
+app.route('/', teamRoutes);

@@ -27,6 +27,7 @@ import {
   findUpdate,
   saveUpdate,
   type Update,
+  type UpdateInput,
 } from './repository';
 import { UpdateForm } from './views';
 
@@ -118,11 +119,15 @@ async function saveImages(c: Context<AppEnv>, updateId: string, images: Image[])
 /** Emails the customer, and returns the notice that says what happened. */
 async function announce(
   c: Context<AppEnv>,
-  { body, ...update }: { id: string; title: string; body: string },
+  { body, authorName, ...update }: UpdateInput & { id: string; authorName: string },
 ): Promise<NoticeKey> {
   const { origin } = new URL(c.req.url);
   try {
-    const people = await announceUpdate(c.env, { origin, project: c.var.project, update }, body);
+    const people = await announceUpdate(
+      c.env,
+      { origin, project: c.var.project, update },
+      { body, authorName },
+    );
     return people > 0 ? 'update-published' : 'update-published-unseen';
   } catch (cause) {
     console.error('The email about an update was not sent.', cause);
@@ -139,11 +144,13 @@ updateRoutes.post(UPDATES, withProject, async (c) => {
   if (!parsed.ok) return showForm(c, values, images, undefined, parsed.errors);
   // Only a clear "publish" shows the update to customers.
   const publish = action === 'publish';
-  const { project } = c.var;
+  const { project, viewer } = c.var;
   const day = publish ? todayIn(c.env.TIME_ZONE) : null;
-  const id = await createUpdate(c.env.DB, project.id, parsed.value, day);
+  const id = await createUpdate(c.env.DB, project.id, parsed.value, day, viewer.name);
   await saveImages(c, id, images);
-  const notice = publish ? await announce(c, { id, ...parsed.value }) : 'draft-saved';
+  const notice = publish
+    ? await announce(c, { id, authorName: viewer.name, ...parsed.value })
+    : 'draft-saved';
   return c.redirect(`/projects/${project.id}?notice=${notice}`, 303);
 });
 
@@ -165,8 +172,11 @@ updateRoutes.post(`${UPDATE}/edit`, withProject, async (c) => {
   const day = publish ? todayIn(c.env.TIME_ZONE) : null;
   if (!(await saveUpdate(c.env.DB, project.id, update.id, parsed.value, day))) return c.notFound();
   await saveImages(c, update.id, images);
+  const authorName = update.authorName || c.var.viewer.name;
   const saved = update.publishedOn ? 'update-saved' : 'draft-saved';
-  const notice = publish ? await announce(c, { id: update.id, ...parsed.value }) : saved;
+  const notice = publish
+    ? await announce(c, { id: update.id, authorName, ...parsed.value })
+    : saved;
   return c.redirect(`/projects/${project.id}?notice=${notice}`, 303);
 });
 

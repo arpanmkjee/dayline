@@ -2,6 +2,7 @@ import type { Bindings } from '../env';
 import { sendEmails } from '../lib/email';
 import { toPlainText } from '../messages/text';
 import { listReaders, type Project } from '../projects/repository';
+import { listProjectTeam } from '../team/repository';
 import { isFirstOfBurst } from './repository';
 
 /**
@@ -26,7 +27,7 @@ const footer = (env: Bindings, { project }: Subject) =>
 export async function announceUpdate(
   env: Bindings,
   subject: Subject,
-  body: string,
+  { body, authorName }: { body: string; authorName: string },
 ): Promise<number> {
   const { project, update } = subject;
   const text = project.emailText ? `${update.title}\n\n${toPlainText(body)}` : update.title;
@@ -40,7 +41,7 @@ export async function announceUpdate(
     readers.map(({ email }) => ({
       to: email,
       subject: `${project.name}: ${update.title}`,
-      text: `${env.OWNER_NAME} posted an update on "${project.name}":\n\n${text}\n\n${link}:\n${linkTo(subject)}\n\n${footer(env, subject)}`,
+      text: `${authorName} posted an update on "${project.name}":\n\n${text}\n\n${link}:\n${linkTo(subject)}\n\n${footer(env, subject)}`,
     })),
     `update-${update.id}`,
   );
@@ -48,8 +49,8 @@ export async function announceUpdate(
 }
 
 /**
- * Tells the other side about a comment: the owner about a customer's comment,
- * and the customer about an answer. Comments that follow each other closely
+ * Tells the other side about a comment: the owner and the team of the project
+ * about a customer's comment, and the customer about an answer. Comments that follow each other closely
  * give one email, so that nobody can fill an inbox or use up the daily limit.
  */
 export async function announceComment(
@@ -59,10 +60,12 @@ export async function announceComment(
 ): Promise<void> {
   if (!(await isFirstOfBurst(env.DB, comment.id))) return;
   const { project, update } = subject;
-  const toOwner = comment.authorRole === 'customer';
-  const addresses = toOwner
-    ? [env.OWNER_EMAIL]
-    : (await listReaders(env.DB, project.id)).map(({ email }) => email);
+  const toAgency = comment.authorRole === 'customer';
+  const people = await (toAgency
+    ? listProjectTeam(env, project.id)
+    : listReaders(env.DB, project.id));
+  const addresses = people.map(({ email }) => email);
+  if (toAgency) addresses.unshift(env.OWNER_EMAIL);
   if (addresses.length === 0) return;
   const text = `${comment.authorName} wrote a comment on "${update.title}" in "${project.name}".\n\nRead it and answer here:\n${linkTo(subject)}`;
   await sendEmails(
@@ -70,7 +73,7 @@ export async function announceComment(
     addresses.map((to) => ({
       to,
       subject: `${project.name}: new comment from ${comment.authorName}`,
-      text: toOwner ? text : `${text}\n\n${footer(env, subject)}`,
+      text: toAgency ? text : `${text}\n\n${footer(env, subject)}`,
     })),
     `comment-${comment.id}`,
   );

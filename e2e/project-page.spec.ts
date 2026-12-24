@@ -29,7 +29,7 @@ test('the agency publishes an update, and the customer gets an answer', async ({
   await expect(preview.getByRole('heading', { name: 'Checkout works' })).toBeVisible();
   await expect(preview).toContainText('You can place a test order.');
   await page.getByRole('button', { name: 'Save draft' }).click();
-  await expect(page.getByText('Draft, only you see it')).toBeVisible();
+  await expect(page.getByText('Draft, hidden from your customer')).toBeVisible();
   await visitor.goto(project.path);
   await expect(visitor.getByText('There are no updates yet.')).toBeVisible();
 

@@ -43,8 +43,22 @@ const describe = (project: QuietProject, today: string, origin: string | null) =
   return origin ? `${line}\n${origin}/projects/${project.id}/updates/new` : line;
 };
 
+/** The addresses of the team members on these projects, with their projects. */
+async function findTeamOf({ DB, OWNER_EMAIL }: Bindings, projects: QuietProject[]) {
+  const { results } = await DB.prepare(
+    `SELECT email, json_group_array(project_id) AS ids FROM project_team
+     JOIN users ON users.id = project_team.user_id
+     WHERE project_id IN (SELECT value FROM json_each(?)) AND email <> ?
+     GROUP BY users.id`,
+  )
+    .bind(JSON.stringify(projects.map(({ id }) => id)), OWNER_EMAIL.trim())
+    .all<{ email: string; ids: string }>();
+  return new Map(results.map(({ email, ids }) => [email, JSON.parse(ids) as string[]]));
+}
+
 /**
- * Runs every hour. One email names every quiet project. A project comes back
+ * Runs every hour. The owner gets one email that names every quiet project, and
+ * each team member gets one for theirs. A project comes back
  * only after the same number of days again, and a failed email is tried again
  * in the next hour, because the day is saved after it.
  */
@@ -55,18 +69,29 @@ export async function sendReminders(env: Bindings, now = new Date()): Promise<vo
   const quiet = await findQuietProjects(env.DB, today);
   if (quiet.length === 0) return;
   const origin = await readOrigin(env.DB);
-  const list = quiet.map((project) => describe(project, today, origin)).join('\n\n');
+  const emailFor = (to: string, projects: QuietProject[]) => ({
+    to,
+    subject:
+      projects.length === 1
+        ? `Time for an update on ${projects[0]?.name}`
+        : `Time for an update on ${projects.length} projects`,
+    text: `Your customers can see that nothing is new here:\n\n${projects
+      .map((project) => describe(project, today, origin))
+      .join(
+        '\n\n',
+      )}\n\nA short update is enough, also when nothing is finished yet.\nThe owner can change or stop this reminder with "Edit project".`,
+  });
+  const team = await findTeamOf(env, quiet);
   await sendEmails(
     env,
     [
-      {
-        to: env.OWNER_EMAIL,
-        subject:
-          quiet.length === 1
-            ? `Time for an update on ${quiet[0]?.name}`
-            : `Time for an update on ${quiet.length} projects`,
-        text: `Your customers can see that nothing is new here:\n\n${list}\n\nA short update is enough, also when nothing is finished yet.\nYou can change or stop this reminder with "Edit project".`,
-      },
+      emailFor(env.OWNER_EMAIL, quiet),
+      ...[...team].map(([email, ids]) =>
+        emailFor(
+          email,
+          quiet.filter(({ id }) => ids.includes(id)),
+        ),
+      ),
     ],
     `reminder-${today}-${hour}`,
   );

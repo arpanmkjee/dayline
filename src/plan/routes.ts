@@ -102,7 +102,10 @@ planRoutes.post(`${PROJECT}/links/${idParam('linkId')}/remove`, withProject, asy
   return removed ? back(c, 'link-removed') : c.notFound();
 });
 
-planRoutes.post(`${PROJECT}/payment`, withProject, async (c) => {
+/** The payment link and its status, for the owner only. */
+export const paymentRoutes = new Hono<AppEnv>();
+
+paymentRoutes.post(`${PROJECT}/payment`, withProject, async (c) => {
   const values = await readFields(c, ['label', 'url']);
   const parsed = parsePayment(values);
   if (!parsed.ok) return showProject(c, { form: 'payment', values, errors: parsed.errors });
@@ -110,7 +113,7 @@ planRoutes.post(`${PROJECT}/payment`, withProject, async (c) => {
   return back(c, parsed.value ? 'payment-saved' : 'payment-removed');
 });
 
-planRoutes.post(`${PROJECT}/payment/status`, withProject, async (c) => {
+paymentRoutes.post(`${PROJECT}/payment/status`, withProject, async (c) => {
   const status = parsePaymentStatus((await readFields(c, ['status'])).status);
   if (!status || !(await setPaymentStatus(c.env.DB, c.var.project.id, status))) return c.notFound();
   return back(c, `payment-${status}`);

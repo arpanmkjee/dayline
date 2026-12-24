@@ -6,6 +6,7 @@ import { dayOfDate, formatDate } from '../projects/days';
 import type { FailedForm } from '../projects/failed-form';
 import type { Project } from '../projects/repository';
 import { Field } from '../ui/field';
+import { joinNames } from '../ui/names';
 import { MAX_BODY, MAX_COMMENT, MAX_TITLE, type UpdateField, type UpdateValues } from './form';
 import type { Update } from './repository';
 
@@ -33,9 +34,12 @@ const UpdateCard = ({ project, update, viewer, failed, isClosed }: CardProps) =>
     <article class="card stack-small update" id={`update-${update.id}`}>
       <div class="update-meta">
         {update.publishedOn ? (
-          <span>{describeDay(project, update.publishedOn)}</span>
+          <span>
+            {describeDay(project, update.publishedOn)}
+            {update.authorName && `, by ${update.authorName}`}
+          </span>
         ) : (
-          <strong class="pill">Draft, only you see it</strong>
+          <strong class="pill">Draft, hidden from your customer</strong>
         )}
         {isAgency && !isClosed && (
           <a href={`${path}/edit`}>
@@ -110,10 +114,6 @@ export const UpdateList = ({ project, updates, viewer, failed, isSample = false 
     <MessageScripts canWrite={!isSample && !project.archivedOn} />
   </section>
 );
-
-/** "Lina, Jonas and Omar", or nothing when nobody can see the project. */
-const joinNames = (names: string[]) =>
-  names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
 
 interface FormProps {
   project: Project;

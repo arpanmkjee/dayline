@@ -6,7 +6,7 @@ export interface Bindings {
   FILES: KVNamespace;
   AGENCY_NAME: string;
   OWNER_NAME: string;
-  /** The one person who has agency access. */
+  /** The one person who sees all projects, customers and payments. */
   OWNER_EMAIL: string;
   /** IANA name, such as "Europe/Berlin". It decides when a new day starts. */
   TIME_ZONE: string;
@@ -24,9 +24,13 @@ interface Person {
   name: string;
 }
 
-/** The signed-in person. A customer is a member of one company or more. */
+/**
+ * The signed-in person. A customer is a member of one company or more. In the
+ * agency, the owner sees everything, and team members only their projects.
+ */
 export type Viewer =
-  (Person & { role: 'agency' }) | (Person & { role: 'customer'; companies: string[] });
+  | (Person & { role: 'agency'; isOwner: boolean })
+  | (Person & { role: 'customer'; companies: string[] });
 
 export interface AppEnv {
   Bindings: Bindings;

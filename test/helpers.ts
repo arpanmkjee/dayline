@@ -8,6 +8,7 @@ import { addFile } from '../src/files/repository';
 import { addFeature, addLink, addMilestone, readPlan } from '../src/plan/repository';
 import { createProject } from '../src/projects/repository';
 import { addRequest, listRequests } from '../src/requests/repository';
+import { addTeamMember, listTeam, setProjectTeam } from '../src/team/repository';
 import { createUpdate } from '../src/updates/repository';
 
 export const ORIGIN = 'https://dayline.example';
@@ -100,6 +101,15 @@ export async function signInOwner(): Promise<Browser> {
   return browserFor(id);
 }
 
+/** Adds a team member to these projects, and signs them in. */
+export async function signInMember(email: string, ...projects: string[]): Promise<Browser> {
+  await addTeamMember(env, { name: 'Sam Lee', email });
+  const browser = await signInPerson(email);
+  const [member] = (await listTeam(env)).filter((person) => person.email === email);
+  for (const project of projects) await setProjectTeam(env.DB, project, [member?.id as string]);
+  return browser;
+}
+
 export async function signInPerson(email: string): Promise<Browser> {
   const user = await env.DB.prepare('SELECT id FROM users WHERE email = ?')
     .bind(email)
@@ -169,6 +179,7 @@ export async function fillProject(projectId: string) {
     projectId,
     { title: 'Search is ready', body: 'It finds every product.' },
     '2027-01-15',
+    'Maya Rao',
   );
   return {
     updateId,

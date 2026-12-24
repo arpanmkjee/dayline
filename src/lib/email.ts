@@ -47,3 +47,14 @@ export async function sendEmails(env: Bindings, emails: Email[], key?: string): 
 }
 
 export const sendEmail = (env: Bindings, email: Email) => sendEmails(env, [email]);
+
+/** For an email that can be sent again by hand. Returns false when it was not sent. */
+export async function trySendEmail(env: Bindings, email: Email): Promise<boolean> {
+  try {
+    await sendEmail(env, email);
+    return true;
+  } catch (cause) {
+    console.error(`This email was not sent: ${email.subject}`, cause);
+    return false;
+  }
+}

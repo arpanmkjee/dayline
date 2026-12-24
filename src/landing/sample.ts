@@ -10,6 +10,7 @@ interface Sample {
   project: Project;
   plan: Plan;
   requests: Request[];
+  people: string[];
   updates: Update[];
 }
 
@@ -73,12 +74,14 @@ export function sampleProject(today: string): Sample {
       },
       files: [],
     },
+    people: [maya.authorName],
     requests: [{ id: 'logo', title: 'Final logo', neededBy: on(16), receivedOn: null }],
     updates: [
       {
         id: 'checkout',
         title: 'Checkout works from cart to receipt',
         body: 'You can now place a test order from start to finish. Card payments and the receipt page both work.\n\n**What comes next**\n- Finish the order emails\n- Check the shop on older phones',
+        authorName: maya.authorName,
         publishedOn: today,
         images: [],
         comments: [
@@ -90,6 +93,7 @@ export function sampleProject(today: string): Sample {
         id: 'products',
         title: 'Product pages and search are ready',
         body: 'All 48 products have their new pages. Search finds products by name, color and size.',
+        authorName: maya.authorName,
         publishedOn: on(10),
         images: [],
         comments: [],
@@ -98,6 +102,7 @@ export function sampleProject(today: string): Sample {
         id: 'demo',
         title: 'First demo is online',
         body: 'The demo link is on this page. Please look at the home page and tell me what you think of the photo sizes.',
+        authorName: maya.authorName,
         publishedOn: on(7),
         images: [],
         comments: [comment(lina, 'The photos look right to us.')],
