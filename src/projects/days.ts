@@ -38,9 +38,17 @@ export const formatDate = (date: string) =>
     timeZone: 'UTC',
   });
 
-export function describePosition(startDate: string, dayCount: number, today: string): string {
+interface Schedule {
+  startDate: string;
+  dayCount: number;
+  finishedOn: string | null;
+}
+
+/** Only the agency can finish a project. After the last day, the count goes on. */
+export function describePosition(schedule: Schedule, today: string): string {
+  const { startDate, dayCount, finishedOn } = schedule;
+  if (finishedOn) return `Finished ${formatDate(finishedOn)}`;
   const day = dayOfDate(startDate, today);
   if (day < 1) return `Starts ${formatDate(startDate)}`;
-  if (day > dayCount) return 'Finished';
-  return `Day ${day} of ${dayCount}`;
+  return day > dayCount ? `Day ${day}, planned ${dayCount}` : `Day ${day} of ${dayCount}`;
 }

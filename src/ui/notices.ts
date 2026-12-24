@@ -1,6 +1,8 @@
 /** The address carries only the key, so a link cannot put its own words on the page. */
 export const NOTICES = {
   'project-added': 'Project added.',
+  'project-finished': 'Project finished.',
+  'project-reopened': 'Project open again.',
   'project-saved': 'Project saved.',
   'update-published': 'Update published. Your customer gets an email.',
   'update-published-unseen': 'Update published. This project has no customer who can read it yet.',
@@ -18,6 +20,10 @@ export const NOTICES = {
   'feature-added': 'Feature added.',
   'features-saved': 'Features saved.',
   'date-added': 'Date added.',
+  'date-done': 'Marked as done.',
+  'date-late': 'Marked as late.',
+  'date-planned': 'Marked as planned.',
+  'date-moved': 'Date moved. Your customer sees the earlier date too.',
   'date-removed': 'Date removed.',
   'link-added': 'Link added.',
   'link-removed': 'Link removed.',

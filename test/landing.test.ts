@@ -28,7 +28,7 @@ describe('the public pages', () => {
 
   it('let a visitor pick a day of the sample', async () => {
     const page = await (await visitor.get('/sample?day=7')).text();
-    expect(page).toContain('First demo. Update: First demo is online.</span>');
+    expect(page).toContain('First demo: done. Update: First demo is online.</span>');
   });
 
   it('never read the database', async () => {

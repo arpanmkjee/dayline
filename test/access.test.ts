@@ -43,6 +43,9 @@ const ROUTES: Record<string, 'everyone' | 'signed in' | 'agency'> = {
   'POST /projects/:id/features/status': 'agency',
   'POST /projects/:id/dates': 'agency',
   'POST /projects/:id/dates/:dateId/remove': 'agency',
+  'POST /projects/:id/dates/:dateId/status': 'agency',
+  'POST /projects/:id/dates/:dateId/move': 'agency',
+  'POST /projects/:id/finished': 'agency',
   'GET /projects/:id/files/:fileId': 'signed in',
   'GET /projects/:id/files/:fileId/view': 'signed in',
   'POST /projects/:id/files': 'agency',
@@ -120,7 +123,7 @@ describe('access rules', () => {
     if (method === 'GET') return browser.get(path);
     if (route === 'POST /projects/:id/files') return browser.upload(path, 'Changed.pdf', 'Changed');
     return browser.post(path, [
-      ['status', 'paid'],
+      ['status', pattern.includes('/dates') ? 'done' : 'paid'],
       ['name', 'Changed'],
       ['summary', 'Changed'],
       ['start', '2027-01-01'],

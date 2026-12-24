@@ -664,6 +664,22 @@ h3 {
   flex: none;
   text-align: right;
 }
+.row-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+}
+.row-tools > details[open] {
+  flex-basis: 100%;
+}
+.card-foot small {
+  display: block;
+  font-size: 15px;
+}
+.date-late {
+  color: var(--danger);
+  font-weight: 600;
+}
 .rows + h2 {
   margin-top: 22px;
 }

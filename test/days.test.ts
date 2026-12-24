@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { dateOfDay, dayOfDate, describePosition, isDate, todayIn } from '../src/projects/days';
 
+const SCHEDULE = { startDate: '2027-01-06', dayCount: 21 };
+
 describe('project days', () => {
   it('counts the start date as day 1', () => {
     expect(dayOfDate('2027-01-06', '2027-01-06')).toBe(1);
@@ -17,9 +19,14 @@ describe('project days', () => {
     ['2027-01-05', 'Starts Wed, Jan 6'],
     ['2027-01-06', 'Day 1 of 21'],
     ['2027-01-26', 'Day 21 of 21'],
-    ['2027-01-27', 'Finished'],
+    ['2027-01-27', 'Day 22, planned 21'],
   ])('describes the position on %s', (today, text) => {
-    expect(describePosition('2027-01-06', 21, today)).toBe(text);
+    expect(describePosition({ ...SCHEDULE, finishedOn: null }, today)).toBe(text);
+  });
+
+  it('is finished only when the agency says so', () => {
+    const finished = { ...SCHEDULE, finishedOn: '2027-01-25' };
+    expect(describePosition(finished, '2027-01-26')).toBe('Finished Mon, Jan 25');
   });
 
   it('uses the date at the agency', () => {

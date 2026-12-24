@@ -18,14 +18,39 @@ interface CardProps {
   project: Project;
   details?: CardDetails;
   today: string;
+  isAgency: boolean;
   showCustomer: boolean;
 }
 
-const ProjectCard = ({ project, details, today, showCustomer }: CardProps) => (
+interface DateWarningProps {
+  lateDates?: number;
+  unconfirmedDates?: number;
+  isAgency: boolean;
+}
+
+/** The customer sees what is late. Only the agency can answer what is not confirmed. */
+const DateWarning = ({ lateDates = 0, unconfirmedDates = 0, isAgency }: DateWarningProps) => (
+  <>
+    {lateDates > 0 && (
+      <small class="date-late">
+        {lateDates === 1 ? '1 date is late' : `${lateDates} dates are late`}
+      </small>
+    )}
+    {isAgency && unconfirmedDates > 0 && (
+      <small class="date-late">
+        {unconfirmedDates === 1
+          ? '1 date needs a status'
+          : `${unconfirmedDates} dates need a status`}
+      </small>
+    )}
+  </>
+);
+
+const ProjectCard = ({ project, details, today, isAgency, showCustomer }: CardProps) => (
   <article class="card project-card">
     <div class="card-meta">
       {showCustomer && <span>{customerName(project)}</span>}
-      <span>{describePosition(project.startDate, project.dayCount, today)}</span>
+      <span>{describePosition(project, today)}</span>
     </div>
     <h2>{project.name}</h2>
     <MiniLine {...project} today={today} />
@@ -45,6 +70,7 @@ const ProjectCard = ({ project, details, today, showCustomer }: CardProps) => (
         ) : (
           'No dates left'
         )}
+        <DateWarning {...details} isAgency={isAgency} />
       </span>
       <a href={`/projects/${project.id}`} class="button button-light">
         Open project<span class="visually-hidden"> {project.name}</span>
@@ -85,6 +111,7 @@ export const ProjectList = ({ projects, details, today, viewer }: ListProps) => 
             project={project}
             details={details.get(project.id)}
             today={today}
+            isAgency={isAgency}
             showCustomer={isAgency || viewer.companies.length > 1}
           />
         ))}
@@ -115,9 +142,7 @@ export const ProjectDetail = (props: DetailProps) => {
         {isSample ? <a href="/">Back to Dayline</a> : <a href="/projects">All projects</a>}
         <div class="heading-row">
           <h1>{project.name}</h1>
-          <strong class="position">
-            {describePosition(project.startDate, project.dayCount, today)}
-          </strong>
+          <strong class="position">{describePosition(project, today)}</strong>
         </div>
         <p class="lead">{project.summary}</p>
       </div>
@@ -133,9 +158,21 @@ export const ProjectDetail = (props: DetailProps) => {
           <p>
             Customer: <strong>{customerName(project)}</strong>
           </p>
-          <a href={`/projects/${project.id}/edit`} class="button button-light">
-            Edit project
-          </a>
+          <div class="actions">
+            <form method="post" action={`/projects/${project.id}/finished`}>
+              <button
+                type="submit"
+                name="status"
+                value={project.finishedOn ? 'open' : 'finished'}
+                class="button button-light"
+              >
+                {project.finishedOn ? 'Open again' : 'Mark as finished'}
+              </button>
+            </form>
+            <a href={`/projects/${project.id}/edit`} class="button button-light">
+              Edit project
+            </a>
+          </div>
         </div>
       )}
       <div class="columns">

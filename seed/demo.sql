@@ -67,6 +67,12 @@ INSERT INTO milestones (id, project_id, title, kind, date) VALUES
   ('00000000-0000-4000-8000-000000001032', '00000000-0000-4000-8000-0000000000b4', 'First demo', 'commitment', date('now', '-9 days')),
   ('00000000-0000-4000-8000-000000001033', '00000000-0000-4000-8000-0000000000b4', 'Launch', 'commitment', date('now', '+2 days'));
 
+-- What happened on the dates that are in the past.
+UPDATE milestones SET status = 'done'
+  WHERE id LIKE '00000000-0000-4000-8000-%' AND date < date('now');
+UPDATE milestones SET moved_from = date('now', '-1 days')
+  WHERE id = '00000000-0000-4000-8000-000000001033';
+
 INSERT INTO links (id, project_id, kind, title, url, created_at) VALUES
   ('00000000-0000-4000-8000-000000001034', '00000000-0000-4000-8000-0000000000b1', 'demo', 'Shop demo', 'https://example.com/', unixepoch()),
   ('00000000-0000-4000-8000-000000001035', '00000000-0000-4000-8000-0000000000b1', 'document', 'Agreed scope', 'https://example.com/', unixepoch()),

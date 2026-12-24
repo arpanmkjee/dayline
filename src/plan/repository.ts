@@ -7,12 +7,14 @@ export const FEATURE_STATUSES = {
   done: 'Done',
 } as const;
 export const MILESTONE_KINDS = { commitment: 'Commitment', key_date: 'Key date' } as const;
+export const MILESTONE_STATUSES = { planned: 'Planned', done: 'Done', late: 'Late' } as const;
 export const LINK_KINDS = { document: 'Document', demo: 'Demo' } as const;
 
 export const PAYMENT_STATUSES = { due: 'Not paid yet', paid: 'Paid' } as const;
 
 export type PaymentStatus = keyof typeof PAYMENT_STATUSES;
 export type FeatureStatus = keyof typeof FEATURE_STATUSES;
+export type MilestoneStatus = keyof typeof MILESTONE_STATUSES;
 
 export interface Feature {
   id: string;
@@ -25,7 +27,12 @@ export interface Milestone {
   title: string;
   kind: keyof typeof MILESTONE_KINDS;
   date: string;
+  status: MilestoneStatus;
+  /** The date that was agreed first, or null when it never moved. */
+  movedFrom: string | null;
 }
+
+export type MilestoneInput = Pick<Milestone, 'title' | 'kind' | 'date'>;
 
 export interface Link {
   id: string;
@@ -61,7 +68,8 @@ export async function readPlan(db: D1Database, projectId: string): Promise<Plan>
       .bind(projectId),
     db
       .prepare(
-        'SELECT id, title, kind, date FROM milestones WHERE project_id = ? ORDER BY date, rowid',
+        `SELECT id, title, kind, date, status, moved_from AS movedFrom
+         FROM milestones WHERE project_id = ? ORDER BY date, rowid`,
       )
       .bind(projectId),
     db
@@ -119,11 +127,46 @@ export async function changeFeatures(
   if (statements.length > 0) await db.batch(statements);
 }
 
-export const addMilestone = (db: D1Database, projectId: string, item: Omit<Milestone, 'id'>) =>
+export const addMilestone = (db: D1Database, projectId: string, item: MilestoneInput) =>
   db
     .prepare('INSERT INTO milestones (id, project_id, title, kind, date) VALUES (?, ?, ?, ?, ?)')
     .bind(crypto.randomUUID(), projectId, item.title, item.kind, item.date)
     .run();
+
+/** Returns false when the project has no such date. */
+export async function setMilestoneStatus(
+  db: D1Database,
+  projectId: string,
+  id: string,
+  status: MilestoneStatus,
+): Promise<boolean> {
+  const changed = await db
+    .prepare('UPDATE milestones SET status = ? WHERE id = ? AND project_id = ? RETURNING id')
+    .bind(status, id, projectId)
+    .first();
+  return changed !== null;
+}
+
+/**
+ * A moved date is planned again. It keeps the date that was agreed first, also
+ * when it moves more than once, so the customer always sees the full delay.
+ */
+export async function moveMilestone(
+  db: D1Database,
+  projectId: string,
+  id: string,
+  date: string,
+): Promise<boolean> {
+  const moved = await db
+    .prepare(
+      `UPDATE milestones
+       SET date = ?1, status = 'planned', moved_from = NULLIF(COALESCE(moved_from, date), ?1)
+       WHERE id = ?2 AND project_id = ?3 RETURNING id`,
+    )
+    .bind(date, id, projectId)
+    .first();
+  return moved !== null;
+}
 
 export const addLink = (db: D1Database, projectId: string, link: Omit<Link, 'id'>) =>
   db

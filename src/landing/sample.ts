@@ -14,6 +14,9 @@ interface Sample {
 const lina = { authorRole: 'customer', authorName: 'Lina Haddad', authorCompany: 'Fern & Fold' };
 const maya = { authorRole: 'agency', authorName: 'Maya Rao', authorCompany: 'Northlight Studio' };
 
+const done = { status: 'done', movedFrom: null } as const;
+const planned = { status: 'planned', movedFrom: null } as const;
+
 /**
  * The project that everyone can see. It is always on day 14 of 21. It lives in
  * the code and never in the database, so a public page cannot show real data.
@@ -29,6 +32,7 @@ export function sampleProject(today: string): Sample {
       summary: 'A faster shop with a simple checkout, ready for the spring collection.',
       startDate,
       dayCount: 21,
+      finishedOn: null,
       customer: null,
     },
     plan: {
@@ -40,10 +44,16 @@ export function sampleProject(today: string): Sample {
         { id: 'notes', title: 'Gift notes', status: 'planned' },
       ],
       milestones: [
-        { id: 'scope', title: 'Scope agreed', kind: 'key_date', date: on(1) },
-        { id: 'demo', title: 'First demo', kind: 'commitment', date: on(7) },
-        { id: 'test', title: 'Checkout ready to test', kind: 'commitment', date: on(16) },
-        { id: 'launch', title: 'Launch', kind: 'commitment', date: on(21) },
+        { id: 'scope', title: 'Scope agreed', kind: 'key_date', date: on(1), ...done },
+        { id: 'demo', title: 'First demo', kind: 'commitment', date: on(7), ...done },
+        {
+          id: 'test',
+          title: 'Checkout ready to test',
+          kind: 'commitment',
+          date: on(16),
+          ...planned,
+        },
+        { id: 'launch', title: 'Launch', kind: 'commitment', date: on(21), ...planned },
       ],
       links: [
         { id: 'shop', title: 'Shop demo', kind: 'demo', url: 'https://example.com/' },

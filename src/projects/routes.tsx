@@ -7,7 +7,13 @@ import { todayIn } from './days';
 import { PROJECT_FIELDS, type ProjectField, type ProjectValues, parseProject } from './form';
 import { withProject } from './middleware';
 import { showInProjects, showProject } from './page';
-import { createProject, listVisibleProjects, readCardDetails, updateProject } from './repository';
+import {
+  createProject,
+  listVisibleProjects,
+  readCardDetails,
+  setFinished,
+  updateProject,
+} from './repository';
 import { ProjectForm, ProjectList } from './views';
 
 const HAS_COMMENTS =
@@ -90,4 +96,11 @@ projectAdminRoutes.post(`/projects/${ID}/edit`, withProject, async (c) => {
     return showForm(c, values, id, { customer: HAS_COMMENTS });
   }
   return c.redirect(`/projects/${id}?notice=project-saved`, 303);
+});
+
+projectAdminRoutes.post(`/projects/${ID}/finished`, withProject, async (c) => {
+  const { id } = c.var.project;
+  const finished = (await readFields(c, ['status'])).status === 'finished';
+  await setFinished(c.env.DB, id, finished ? todayIn(c.env.TIME_ZONE) : null);
+  return c.redirect(`/projects/${id}?notice=project-${finished ? 'finished' : 'reopened'}`, 303);
 });
