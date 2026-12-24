@@ -66,6 +66,7 @@ shareRoutes.get(LINK, withSharedProject, async (c) => {
     c,
     <VisitorPage title={project.name} end={<a href={signInPath}>Sign in</a>}>
       <ProjectDetail
+        agencyName={c.env.AGENCY_NAME}
         project={project}
         plan={{ ...plan, payment: null }}
         requests={requests}

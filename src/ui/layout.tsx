@@ -2,6 +2,9 @@ import type { Child } from 'hono/jsx';
 import type { Viewer } from '../env';
 import { NOTICES, type NoticeKey } from './notices';
 
+/** The home of Dayline itself, for people who want a page like this too. */
+export const REPOSITORY = 'https://github.com/arpanmkjee/dayline';
+
 interface DocumentProps {
   /** The complete title of the browser tab. */
   title: string;

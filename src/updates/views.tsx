@@ -25,67 +25,86 @@ interface CardProps {
   isClosed: boolean;
   /** The address of the public link, for a visitor who uses it. */
   sharedPath?: string;
+  isOpen: boolean;
 }
 
 const UpdateCard = (props: CardProps) => {
-  const { project, update, viewer, failed, isClosed, sharedPath } = props;
+  const { project, update, viewer, failed, isClosed, sharedPath, isOpen } = props;
   const path = `/projects/${project.id}/updates/${update.id}`;
   const contentPaths = sharedPath
     ? { projectPath: sharedPath, videoPath: `${sharedPath}/videos` }
     : { projectPath: `/projects/${project.id}` };
   const isAgency = viewer.role === 'agency';
   const failedHere = failed?.form === `comment-${update.id}` ? failed : undefined;
+  const count = update.comments.length;
   return (
-    <article class="card stack-small update" id={`update-${update.id}`}>
-      <div class="update-meta">
-        {update.publishedOn ? (
-          <span>
-            {describeDay(project, update.publishedOn)}
-            {update.authorName && `, by ${update.authorName}`}
+    <article class="update">
+      <details open={isOpen || failedHere !== undefined}>
+        <summary>
+          <span class="update-meta">
+            {update.publishedOn ? (
+              <span>
+                {describeDay(project, update.publishedOn)}
+                {update.authorName && `, by ${update.authorName}`}
+                {count > 0 && `, ${count === 1 ? '1 comment' : `${count} comments`}`}
+              </span>
+            ) : (
+              <strong class="pill">Draft, hidden from your customer</strong>
+            )}
           </span>
-        ) : (
-          <strong class="pill">Draft, hidden from your customer</strong>
-        )}
-        {isAgency && !isClosed && (
-          <a href={`${path}/edit`}>
-            Edit<span class="visually-hidden"> {update.title}</span>
-          </a>
-        )}
-      </div>
-      <h3>{update.title}</h3>
-      <MessageContent {...contentPaths} message={update} />
-      {update.comments.length > 0 && (
-        <ul class="comments" aria-label="Comments">
-          {update.comments.map((comment) => (
-            <li class={`comment comment-${comment.authorRole}`}>
-              <strong>{comment.authorName}</strong> <span>{comment.authorCompany}</span>
-              <MessageContent {...contentPaths} message={comment} />
-            </li>
-          ))}
-        </ul>
-      )}
-      {sharedPath && !isClosed && (
-        <a href={path}>
-          Sign in to comment<span class="visually-hidden"> on {update.title}</span>
-        </a>
-      )}
-      {update.publishedOn && !isClosed && !sharedPath && (
-        <form method="post" action={`${path}/comments`} class="comment-form">
-          <Editor
-            projectPath={contentPaths.projectPath}
-            images={failedHere?.images}
-            label={isAgency ? 'Write an answer' : 'Ask a question or add a comment'}
-            name="comment"
-            rows={2}
-            maxlength={MAX_COMMENT}
-            value={failedHere?.values.comment}
-            error={failedHere?.errors.comment}
-          />
-          <button type="submit" class="button button-light">
-            Send
-          </button>
-        </form>
-      )}
+          <h3>{update.title}</h3>
+        </summary>
+        <div class="update-body" id={`update-${update.id}`}>
+          <MessageContent {...contentPaths} message={update} />
+          {isAgency && !isClosed && (
+            <a href={`${path}/edit`}>
+              Edit<span class="visually-hidden"> {update.title}</span>
+            </a>
+          )}
+          {count > 0 && (
+            <ul class="comments" aria-label="Comments">
+              {update.comments.map((comment) => (
+                <li class={`comment comment-${comment.authorRole}`}>
+                  <strong>{comment.authorName}</strong> <span>{comment.authorCompany}</span>
+                  <MessageContent {...contentPaths} message={comment} />
+                </li>
+              ))}
+            </ul>
+          )}
+          {sharedPath && !isClosed && (
+            <a href={path} class="button button-light">
+              Sign in to comment<span class="visually-hidden"> on {update.title}</span>
+            </a>
+          )}
+          {update.publishedOn && !isClosed && !sharedPath && (
+            <details class="ask" open={failedHere !== undefined}>
+              <summary class="button button-light">
+                {isAgency ? 'Write an answer' : 'Ask a question'}
+              </summary>
+              <form
+                method="post"
+                action={`${path}/comments`}
+                class="comment-form"
+                id={`ask-${update.id}`}
+              >
+                <Editor
+                  projectPath={contentPaths.projectPath}
+                  images={failedHere?.images}
+                  label={isAgency ? 'Your answer' : 'Your question or comment'}
+                  name="comment"
+                  rows={3}
+                  maxlength={MAX_COMMENT}
+                  value={failedHere?.values.comment}
+                  error={failedHere?.errors.comment}
+                />
+                <button type="submit" class="button">
+                  Send
+                </button>
+              </form>
+            </details>
+          )}
+        </div>
+      </details>
     </article>
   );
 };
@@ -128,8 +147,10 @@ export const UpdateList = ({
         failed={failed}
         isClosed={isSample || project.archivedOn !== null}
         sharedPath={sharedPath}
+        isOpen={!update.publishedOn || update === updates.find(({ publishedOn }) => publishedOn)}
       />
     ))}
+    <script type="module" src="/open.js" />
     <MessageScripts canWrite={!isSample && !sharedPath && !project.archivedOn} />
   </section>
 );

@@ -444,125 +444,232 @@ textarea.input {
   flex-direction: column;
   gap: 12px;
 }
-.position {
-  font-size: 32px;
-}
-.line-panel {
-  min-width: 0;
-  padding: 22px 24px;
-  border-radius: 16px;
-  background: linear-gradient(#1b2140, #2f3568);
+/* Project page: the sky, with the line of days as the horizon */
+body:has(.sky) .top {
+  border: 0;
+  background: var(--ink);
   color: #fff;
 }
-.line {
+body:has(.sky) .top .logo {
+  color: #fff;
+}
+body:has(.sky) .top a:hover {
+  color: var(--sun-light);
+}
+body:has(.sky) .top .pill {
+  color: var(--ink);
+}
+body:has(.sky) .tab[aria-current] {
+  background: #353b62;
+}
+.page:has(.sky) {
+  max-width: none;
+  gap: 0;
+  padding: 0;
+}
+.page:has(.sky) > .notice {
+  border-radius: 0;
+  color: var(--ink);
+  text-align: center;
+}
+.sky,
+.line-panel {
   position: relative;
-  overflow-x: auto;
+  overflow: hidden;
+  background: var(--ink);
+  color: #fff;
+}
+.sky a:hover {
+  color: var(--sun-light);
+}
+.sky-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* On a phone, the words need this space. */
+@media (max-width: 700px) {
+  .sky-stars {
+    display: none;
+  }
+}
+.sky-hills {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  width: 100%;
+  height: 76px;
+}
+.sky-inner {
+  position: relative;
+  min-height: clamp(410px, 42vw, 520px);
+}
+/* It has the width of the line of days, so that the sun stands above today. */
+.sky-sun {
+  position: absolute;
+  inset: 0 24px;
+  width: calc(100% - 48px);
+  height: 100%;
+  overflow: visible;
+  --sun-size: clamp(48px, 6vw, 75px);
+}
+[dir="rtl"] .sky-sun {
+  transform: scaleX(-1);
+}
+.sun-disk {
+  r: var(--sun-size);
+}
+.sun-glow {
+  r: calc(var(--sun-size) * 1.74);
+}
+.sun-glow-far {
+  r: calc(var(--sun-size) * 2.64);
+}
+.sun-rise {
+  animation: sunrise 2.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@keyframes sunrise {
+  from {
+    transform: translateY(150px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sun-rise {
+    animation: none;
+  }
+}
+.sky-words {
+  position: relative;
+  z-index: 1;
+  padding-block: 14px 130px;
+}
+.sky h1 {
+  margin-top: clamp(26px, 4vw, 48px);
+  font-family: inherit;
+  font-size: clamp(22px, 2.4vw, 30px);
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+.position {
+  margin-top: 4px;
+  font-size: clamp(58px, 10vw, 120px);
+  line-height: 1;
+}
+.position small {
+  font-size: 0.5em;
+}
+.position-long {
+  font-size: clamp(42px, 6vw, 76px);
+}
+.status-line {
+  max-width: 24em;
+  margin-top: 16px;
+  font-size: clamp(20px, 2vw, 25px);
+  font-weight: 500;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+.line-panel {
+  overflow: visible;
+  padding-bottom: 36px;
+}
+.line-panel:has(+ .project-parts > .answers) {
+  padding-bottom: 180px;
+}
+.line,
+.line-detail {
+  position: relative;
 }
 .line ol {
   display: flex;
-  min-width: max-content;
   margin: 0;
-  padding: 0 0 6px;
+  padding: 0;
   list-style: none;
+  touch-action: pan-y;
+}
+/* The horizon. */
+.line-panel::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0;
+  top: -2px;
+  height: 3px;
+  background: #fff;
 }
 .line-day {
   position: relative;
-  flex: 1 0 44px;
-  width: 44px;
-}
-.line-day::before {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  top: 58px;
-  height: 4px;
-  background: #fff;
+  z-index: 1;
+  flex: 1 1 0;
+  min-width: 0;
 }
 .line-day a {
   position: relative;
   display: block;
-  height: 96px;
+  height: 72px;
+  margin-top: -22px;
   border-radius: 10px;
   color: inherit;
   text-decoration: none;
+  user-select: none;
 }
 .line-day a:focus-visible {
   outline-color: #fff;
   outline-offset: -3px;
 }
-/* Each row of names adds the height of two lines of text. */
-.line-rows-1 a {
-  height: 136px;
-}
-.line-rows-2 a {
-  height: 176px;
-}
-.line-rows-3 a {
-  height: 216px;
-}
-.line-number {
-  position: absolute;
-  inset-inline: 0;
-  top: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  text-align: center;
-}
 .line-dot {
   position: absolute;
-  top: 60px;
+  top: 22px;
   left: 50%;
-  width: 22px;
-  height: 22px;
-  border: 4px solid #fff;
+  width: min(12px, 80%);
+  aspect-ratio: 1;
+  border: 2px solid #fff;
   border-radius: 50%;
-  background: #262c57;
+  background: #3b3158;
   transform: translate(-50%, -50%);
 }
 .line-past .line-dot {
   background: #fff;
 }
 .line-day a[aria-current] .line-dot {
-  box-shadow:
-    0 0 0 4px #262c57,
-    0 0 0 7px var(--sun-light);
+  width: 20px;
+  box-shadow: 0 0 0 5px rgb(255 255 255 / 40%);
 }
-.line-today .line-number {
-  top: 0;
-  color: var(--sun-light);
-  font-size: 17px;
+.line-today {
+  z-index: 2;
 }
 .line-today .line-dot,
 .line-today a[aria-current] .line-dot {
-  width: 42px;
-  height: 42px;
-  border-color: var(--sun);
+  width: 26px;
+  border-width: 3px;
   background: var(--sun);
-  box-shadow:
-    0 0 0 8px rgb(255 122 61 / 30%),
-    0 0 0 14px rgb(255 122 61 / 14%);
+  box-shadow: 0 0 0 9px rgb(255 122 61 / 35%);
 }
+.line-now,
 .line-mark {
   position: absolute;
-  top: 92px;
-  display: -webkit-box;
-  width: 104px;
-  max-height: 38px;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  top: 44px;
   font-size: 15px;
   line-height: 19px;
   pointer-events: none;
 }
-.line-mark-row-1 {
-  top: 132px;
+.line-now {
+  left: 50%;
+  font-weight: 700;
+  transform: translateX(-50%);
 }
-.line-mark-row-2 {
-  top: 172px;
+.line-mark {
+  display: -webkit-box;
+  width: max-content;
+  max-width: 108px;
+  max-height: 38px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .line-mark-first {
-  left: 8px;
+  inset-inline-start: 0;
 }
 .line-mark-middle {
   left: 50%;
@@ -570,15 +677,111 @@ textarea.input {
   transform: translateX(-50%);
 }
 .line-mark-last {
-  right: 8px;
-  text-align: right;
+  inset-inline-end: 0;
+  text-align: end;
+}
+/* Each row of names adds the height of two lines of text. */
+.line-rows-1 a {
+  height: 90px;
+}
+.line-rows-2 a {
+  height: 132px;
+}
+.line-rows-3 a {
+  height: 174px;
+}
+.line-mark-row-1 {
+  top: 86px;
+}
+.line-mark-row-2 {
+  top: 128px;
+}
+/* On small screens, only the last day keeps its name. The others show when they are picked. */
+@media (max-width: 900px) {
+  .line-day .line-mark:not(.line-mark-last.line-mark-row-0) {
+    display: none;
+  }
+  .line ol a {
+    height: 72px;
+  }
 }
 .line-detail {
-  margin-top: 10px;
-  padding-top: 16px;
-  border-top: 1px solid #6a70a0;
+  min-height: 3em;
+  padding-top: 14px;
 }
-.line-detail strong {
+
+/* The three questions of a customer */
+.answers {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: -176px;
+}
+.answer {
+  display: flex;
+  flex: 1 1 290px;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 24px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 14px 40px rgb(27 33 64 / 14%);
+}
+.answer h2 {
+  color: var(--ink-soft);
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+.answer-text {
+  font-family: var(--serif);
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.16;
+}
+.answer-text a:not(:hover) {
+  text-decoration: none;
+}
+.answer-end {
+  margin-top: auto;
+  padding-top: 8px;
+}
+.answer-end.row {
+  flex-wrap: wrap;
+}
+.answer-needed {
+  background: #ffd9c2;
+}
+.answer-needed h2 {
+  color: inherit;
+}
+.answer .button {
+  min-height: 44px;
+  margin-inline-start: auto;
+}
+.project-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  padding-block: 32px 64px;
+}
+.made-with {
+  padding-block: 24px;
+  background: var(--ink);
+  color: #fff;
+}
+.made-with a:not(.logo) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.made-with a:hover {
   color: var(--sun-light);
 }
 
@@ -742,14 +945,59 @@ ol.prose {
   object-fit: cover;
 }
 .update {
-  gap: 14px;
+  border-top: 1px solid #e3cdb9;
+}
+.update > details > summary {
+  position: relative;
+  width: auto;
+  padding-block: 16px;
+  padding-inline-end: 48px;
+  list-style: none;
+  text-decoration: none;
+}
+.update > details > summary::-webkit-details-marker,
+.ask > summary::-webkit-details-marker {
+  display: none;
+}
+.update > details > summary::after {
+  content: "+" / "";
+  position: absolute;
+  inset-inline-end: 4px;
+  top: calc(50% - 18px);
+  font-size: 30px;
+  line-height: 36px;
+}
+.update > details[open] > summary::after {
+  transform: rotate(45deg);
+}
+.update-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding-bottom: 28px;
+  /* A link to an update shows its title too. */
+  scroll-margin-top: 130px;
+}
+.update-body > * {
+  max-width: 100%;
 }
 .update-meta {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 16px;
   font-size: 15px;
+}
+.ask > summary {
+  display: inline-flex;
+  list-style: none;
+  text-decoration: none;
+}
+.ask,
+.ask[open],
+.comments {
+  width: 100%;
+}
+.ask .comment-form {
+  max-width: 640px;
+  scroll-margin-top: 90px;
 }
 .pill {
   padding: 3px 12px;

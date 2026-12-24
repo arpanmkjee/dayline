@@ -18,7 +18,7 @@ describe('the public pages', () => {
     for (const now of ['2027-01-19', '2028-02-29', '2028-12-31']) {
       vi.useFakeTimers({ toFake: ['Date'], now: Date.parse(`${now}T12:00:00Z`) });
       const page = await (await visitor.get('/sample')).text();
-      expect(page).toContain('Day 14 of 21');
+      expect(page).toContain('Day 14<small> of 21');
       expect(page).toContain('in 7 days');
       expect(page).toContain('Can customers add a gift note?');
       expect(page).not.toContain('<form');
