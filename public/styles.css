@@ -775,6 +775,10 @@ body:has(.sky) .tab[aria-current] {
   gap: 16px;
   margin-top: -176px;
 }
+/* An approval makes its card tall. The other cards then keep their own height. */
+.answers:has(.approval) {
+  align-items: flex-start;
+}
 .answer {
   display: flex;
   flex: 1 1 290px;
