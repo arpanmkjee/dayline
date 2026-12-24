@@ -22,6 +22,14 @@ test('every page fits the screen, is accessible and has no errors', async ({ pag
   const feature = await openAddForm(page, 'Add a feature');
   await feature.getByLabel('Feature').fill('Checkout');
   await feature.getByRole('button', { name: 'Add a feature' }).click();
+  const request = await openAddForm(page, 'Ask for something');
+  await request.getByLabel('What do you need?').fill('Final logo');
+  await request.getByRole('button', { name: 'Ask for something' }).click();
+  await page.goto('/team');
+  await page.getByLabel('Name', { exact: true }).fill('Sam Lee');
+  await page.getByLabel('Email address').fill(`sam-${crypto.randomUUID()}@example.com`);
+  await page.getByRole('button', { name: 'Add and invite' }).click();
+  await page.goto(path);
   await publishUpdate(page, 'An update');
 
   const addresses = [
@@ -31,6 +39,8 @@ test('every page fits the screen, is accessible and has no errors', async ({ pag
     `${path}/edit`,
     '/projects/new',
     '/customers',
+    '/team',
+    `${path}/delete`,
   ];
   for (const address of addresses) {
     await page.goto(address);

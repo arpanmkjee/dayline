@@ -1,6 +1,14 @@
 import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { addCustomer, addProject, type Browser, count, signInOwner, signInPerson } from './helpers';
+import {
+  addCustomer,
+  addProject,
+  type Browser,
+  catchEmails,
+  count,
+  signInOwner,
+  signInPerson,
+} from './helpers';
 
 const PROJECT = {
   name: 'Online shop relaunch',
@@ -8,12 +16,14 @@ const PROJECT = {
   start: '2027-01-06',
   days: '21',
   customer: '',
+  remind: '3',
 };
 
 describe('the agency', () => {
   let owner: Browser;
 
   beforeEach(async () => {
+    catchEmails();
     owner = await signInOwner();
   });
 
@@ -41,6 +51,7 @@ describe('the agency', () => {
     ['days', '0', 'Enter a number of days from 1 to 60.'],
     ['days', '61', 'Enter a number of days from 1 to 60.'],
     ['days', '1e1', 'Enter a number of days from 1 to 60.'],
+    ['remind', '4', 'Choose from the list.'],
     ['customer', 'nobody', 'Choose a customer from the list.'],
   ])('sees an error when the project %s is "%s"', async (field, value, message) => {
     const response = await owner.post('/projects', { ...PROJECT, [field]: value });

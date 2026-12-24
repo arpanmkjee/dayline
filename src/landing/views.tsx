@@ -90,7 +90,7 @@ const Preview = ({ sample, today }: { sample: Sample; today: string }) => {
     <section class="hero-card" aria-label="A project page in Dayline">
       <div class="preview-head">
         <strong>{project.name}</strong>
-        <span>{describePosition(project.startDate, project.dayCount, today)}</span>
+        <span>{describePosition(project, today)}</span>
       </div>
       <PreviewLine />
       <div class="preview-parts">

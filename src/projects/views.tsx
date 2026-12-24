@@ -3,12 +3,17 @@ import type { Viewer } from '../env';
 import type { Errors } from '../lib/form';
 import type { Plan } from '../plan/repository';
 import { Features, KeyDates, Links, Payment } from '../plan/views';
-import { Field } from '../ui/field';
+import type { Request } from '../requests/repository';
+import { WaitingList } from '../requests/views';
+import type { TeamMember } from '../team/repository';
+import { ProjectTeam } from '../team/views';
+import { Checkbox, Field } from '../ui/field';
+import { joinNames } from '../ui/names';
 import type { Update } from '../updates/repository';
 import { UpdateList } from '../updates/views';
 import { describePosition, formatDate } from './days';
 import type { FailedForm } from './failed-form';
-import { MAX_DAYS, type ProjectField, type ProjectValues } from './form';
+import { MAX_DAYS, type ProjectField, type ProjectValues, REMINDERS } from './form';
 import { LineOfDays, MiniLine } from './line-of-days';
 import type { CardDetails, Project } from './repository';
 
@@ -18,14 +23,39 @@ interface CardProps {
   project: Project;
   details?: CardDetails;
   today: string;
+  isAgency: boolean;
   showCustomer: boolean;
 }
 
-const ProjectCard = ({ project, details, today, showCustomer }: CardProps) => (
+interface DateWarningProps {
+  lateDates?: number;
+  unconfirmedDates?: number;
+  isAgency: boolean;
+}
+
+/** The customer sees what is late. Only the agency can answer what is not confirmed. */
+const DateWarning = ({ lateDates = 0, unconfirmedDates = 0, isAgency }: DateWarningProps) => (
+  <>
+    {lateDates > 0 && (
+      <small class="date-late">
+        {lateDates === 1 ? '1 date is late' : `${lateDates} dates are late`}
+      </small>
+    )}
+    {isAgency && unconfirmedDates > 0 && (
+      <small class="date-late">
+        {unconfirmedDates === 1
+          ? '1 date needs a status'
+          : `${unconfirmedDates} dates need a status`}
+      </small>
+    )}
+  </>
+);
+
+const ProjectCard = ({ project, details, today, isAgency, showCustomer }: CardProps) => (
   <article class="card project-card">
     <div class="card-meta">
       {showCustomer && <span>{customerName(project)}</span>}
-      <span>{describePosition(project.startDate, project.dayCount, today)}</span>
+      <span>{describePosition(project, today)}</span>
     </div>
     <h2>{project.name}</h2>
     <MiniLine {...project} today={today} />
@@ -33,6 +63,11 @@ const ProjectCard = ({ project, details, today, showCustomer }: CardProps) => (
       Latest update
       <strong>{details?.latestUpdate ?? 'No updates yet'}</strong>
     </p>
+    {Boolean(details?.waiting) && (
+      <p class="waiting-count">
+        {isAgency ? 'Waiting for your customer' : 'Waiting for you'}: {details?.waiting}
+      </p>
+    )}
     <div class="card-foot">
       <span>
         {details?.nextDate ? (
@@ -45,6 +80,7 @@ const ProjectCard = ({ project, details, today, showCustomer }: CardProps) => (
         ) : (
           'No dates left'
         )}
+        <DateWarning {...details} isAgency={isAgency} />
       </span>
       <a href={`/projects/${project.id}`} class="button button-light">
         Open project<span class="visually-hidden"> {project.name}</span>
@@ -62,40 +98,82 @@ interface ListProps {
 
 export const ProjectList = ({ projects, details, today, viewer }: ListProps) => {
   const isAgency = viewer.role === 'agency';
+  const isOwner = viewer.role === 'agency' && viewer.isOwner;
+  const open = projects.filter(({ archivedOn }) => !archivedOn);
+  const archived = projects.filter(({ archivedOn }) => archivedOn);
   return (
     <>
       <div class="heading-row">
-        <h1>{isAgency ? 'All projects' : 'Your projects'}</h1>
-        {isAgency && (
+        <h1>{isOwner ? 'All projects' : 'Your projects'}</h1>
+        {isOwner && (
           <a href="/projects/new" class="button">
             New project
           </a>
         )}
       </div>
-      {projects.length === 0 && (
+      {open.length === 0 && (
         <p class="card">
-          {isAgency
+          {isOwner
             ? 'There are no projects yet. Add the first one.'
-            : 'There are no projects here yet. You see a project as soon as your agency opens it.'}
+            : isAgency
+              ? 'No project is assigned to you yet.'
+              : 'There are no projects here yet. You see a project as soon as your agency opens it.'}
         </p>
       )}
       <div class="project-grid">
-        {projects.map((project) => (
+        {open.map((project) => (
           <ProjectCard
             project={project}
             details={details.get(project.id)}
             today={today}
+            isAgency={isAgency}
             showCustomer={isAgency || viewer.companies.length > 1}
           />
         ))}
       </div>
+      {archived.length > 0 && (
+        <details>
+          <summary>Archived projects ({archived.length})</summary>
+          <ul class="card rows">
+            {archived.map((project) => (
+              <li class="row">
+                <a href={`/projects/${project.id}`}>{project.name}</a>
+                <span class="row-end">{customerName(project)}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </>
   );
 };
 
+/** For the agency, in place of the buttons that an open project has. */
+const ArchivedTools = ({ project }: { project: Project }) => (
+  <div class="heading-row">
+    <p>
+      Customer: <strong>{customerName(project)}</strong>
+    </p>
+    <div class="actions">
+      <form method="post" action={`/projects/${project.id}/archived`}>
+        <button type="submit" name="status" value="open" class="button button-light">
+          Restore project
+        </button>
+      </form>
+      <a href={`/projects/${project.id}/delete`}>Delete project</a>
+    </div>
+  </div>
+);
+
 interface DetailProps {
   project: Project;
   plan: Plan;
+  requests: Request[];
+  /** The names of the people who work on it. Customers see them too. */
+  people: string[];
+  /** For the owner: everyone in the team, and those who are on this project. */
+  team?: TeamMember[];
+  members?: TeamMember[];
   updates: Update[];
   viewer: Viewer;
   today: string;
@@ -106,20 +184,33 @@ interface DetailProps {
 }
 
 export const ProjectDetail = (props: DetailProps) => {
-  const { project, plan, updates, viewer, today, pickedDay, failed, isSample } = props;
+  const { project, plan, requests, people, updates, viewer, today, pickedDay, failed, isSample } =
+    props;
   const isAgency = viewer.role === 'agency';
-  const planProps = { projectPath: `/projects/${project.id}`, plan, today, isAgency, failed };
+  const isOwner = viewer.role === 'agency' && viewer.isOwner;
+  const canChange = isAgency && !project.archivedOn;
+  const planProps = {
+    projectPath: `/projects/${project.id}`,
+    plan,
+    today,
+    isAgency: canChange,
+    failed,
+  };
   return (
     <>
       <div class="project-head">
         {isSample ? <a href="/">Back to Dayline</a> : <a href="/projects">All projects</a>}
         <div class="heading-row">
           <h1>{project.name}</h1>
-          <strong class="position">
-            {describePosition(project.startDate, project.dayCount, today)}
-          </strong>
+          <strong class="position">{describePosition(project, today)}</strong>
         </div>
         <p class="lead">{project.summary}</p>
+        <p>
+          Working on this project: <strong>{joinNames(people)}</strong>
+        </p>
+        {project.archivedOn && (
+          <p class="notice">This project is archived. You can read it, but nobody can change it.</p>
+        )}
       </div>
       <LineOfDays
         {...project}
@@ -128,16 +219,32 @@ export const ProjectDetail = (props: DetailProps) => {
         updates={updates}
         picked={pickedDay}
       />
-      {isAgency && (
+      {isOwner && project.archivedOn && <ArchivedTools project={project} />}
+      {canChange && (
         <div class="heading-row">
           <p>
             Customer: <strong>{customerName(project)}</strong>
           </p>
-          <a href={`/projects/${project.id}/edit`} class="button button-light">
-            Edit project
-          </a>
+          {isOwner && (
+            <div class="actions">
+              <form method="post" action={`/projects/${project.id}/finished`}>
+                <button
+                  type="submit"
+                  name="status"
+                  value={project.finishedOn ? 'open' : 'finished'}
+                  class="button button-light"
+                >
+                  {project.finishedOn ? 'Open again' : 'Mark as finished'}
+                </button>
+              </form>
+              <a href={`/projects/${project.id}/edit`} class="button button-light">
+                Edit project
+              </a>
+            </div>
+          )}
         </div>
       )}
+      {!project.archivedOn && <WaitingList {...planProps} requests={requests} />}
       <div class="columns">
         <UpdateList
           project={project}
@@ -150,7 +257,14 @@ export const ProjectDetail = (props: DetailProps) => {
           <KeyDates {...planProps} />
           <Features {...planProps} />
           <Links {...planProps} />
-          <Payment {...planProps} />
+          {(isOwner || !isAgency) && <Payment {...planProps} />}
+          {isOwner && canChange && (
+            <ProjectTeam
+              projectPath={planProps.projectPath}
+              team={props.team ?? []}
+              members={props.members ?? []}
+            />
+          )}
         </aside>
       </div>
     </>
@@ -218,6 +332,19 @@ export const ProjectForm = ({ projectId, customers, values, errors = {} }: FormP
           rows={3}
           required
         />
+        <Field label="Remind me to write an update" name="remind" error={errors.remind}>
+          {Object.entries(REMINDERS).map(([days, label]) => (
+            <option value={days} selected={days === values.remind}>
+              {label}
+            </option>
+          ))}
+        </Field>
+        <Checkbox
+          label="Put the text of each update in the email"
+          name="emailText"
+          checked={values.emailText === 'on'}
+          hint="Your customer reads it without signing in, and so can anyone who gets the email from them."
+        />
         <div class="actions">
           <button type="submit" class="button">
             {projectId ? 'Save project' : 'Add project'}
@@ -225,6 +352,23 @@ export const ProjectForm = ({ projectId, customers, values, errors = {} }: FormP
           <a href={back}>Cancel</a>
         </div>
       </form>
+      {projectId && (
+        <details>
+          <summary>Archive or delete this project</summary>
+          <form method="post" action={`${back}/archived`} class="stack-small">
+            <p>
+              In the archive, you and your customer can still read the project, but nobody can
+              change it. You can restore it at any time.
+            </p>
+            <div class="actions">
+              <button type="submit" name="status" value="archived" class="button button-light">
+                Archive project
+              </button>
+              <a href={`${back}/delete`}>Delete project</a>
+            </div>
+          </form>
+        </details>
+      )}
     </>
   );
 };

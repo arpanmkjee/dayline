@@ -1,3 +1,4 @@
+import { ACTIVE_MEMBERSHIPS } from '../customers/access';
 import type { Bindings, Viewer } from '../env';
 import { hashToken, randomToken } from '../lib/crypto';
 import { nowInSeconds } from '../lib/time';
@@ -23,6 +24,7 @@ interface SessionRow {
   role: 'agency' | 'customer';
   name: string;
   email: string;
+  is_team: number;
   companies: string;
 }
 
@@ -30,8 +32,9 @@ interface SessionRow {
 export async function findViewer(env: Bindings, token: string): Promise<Viewer | null> {
   const row = await env.DB.prepare(
     `SELECT users.id AS user_id, users.role, users.name, users.email,
+            EXISTS (SELECT 1 FROM team_members WHERE user_id = users.id) AS is_team,
             (SELECT json_group_array(name) FROM (
-               SELECT customers.name FROM memberships
+               SELECT customers.name FROM ${ACTIVE_MEMBERSHIPS} AS memberships
                JOIN customers ON customers.id = memberships.customer_id
                WHERE memberships.user_id = users.id ORDER BY customers.name)) AS companies
      FROM sessions
@@ -42,7 +45,10 @@ export async function findViewer(env: Bindings, token: string): Promise<Viewer |
     .first<SessionRow>();
   if (!row) return null;
   const person = { userId: row.user_id, name: row.name };
-  if (row.role === 'agency') return isOwner(env, row.email) ? { ...person, role: 'agency' } : null;
+  if (row.role === 'agency') {
+    const owner = isOwner(env, row.email);
+    return owner || row.is_team ? { ...person, role: 'agency', isOwner: owner } : null;
+  }
   const companies = JSON.parse(row.companies) as string[];
   return companies.length > 0 ? { ...person, role: 'customer', companies } : null;
 }

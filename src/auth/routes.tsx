@@ -3,6 +3,7 @@ import type { AppEnv } from '../env';
 import { randomToken } from '../lib/crypto';
 import { checkEmail, readFields } from '../lib/form';
 import { networkOf } from '../lib/network';
+import { rememberOrigin } from '../lib/origin';
 import { render } from '../ui/render';
 import { CODE_LIFETIME, checkCode, sendCode } from './codes';
 import { clearCookie, readCookie, writeCookie } from './cookies';
@@ -52,6 +53,7 @@ authRoutes.post('/sign-in/code', async (c) => {
     const error = 'This code did not work. Check the digits, or get a new code.';
     return render(c, <CodePage error={error} />, 422);
   }
+  await rememberOrigin(c.env.DB, new URL(c.req.url).origin, userId);
   clearCookie(c, 'dayline_sign_in');
   writeCookie(c, 'dayline_session', await createSession(c.env.DB, userId), SESSION_LIFETIME);
   const page = returnPage(readCookie(c, 'dayline_return'));

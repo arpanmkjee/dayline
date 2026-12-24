@@ -7,7 +7,9 @@ import {
   LINK_KINDS,
   type Link,
   MILESTONE_KINDS,
-  type Milestone,
+  MILESTONE_STATUSES,
+  type MilestoneInput,
+  type MilestoneStatus,
   PAYMENT_STATUSES,
   type Payment,
   type PaymentStatus,
@@ -40,7 +42,7 @@ export function parseMilestone(values: {
   title: string;
   kind: string;
   date: string;
-}): Parsed<Omit<Milestone, 'id'>, 'title' | 'kind' | 'date'> {
+}): Parsed<MilestoneInput, 'title' | 'kind' | 'date'> {
   const kind = isKeyOf(MILESTONE_KINDS, values.kind) ? values.kind : undefined;
   return result(
     { title: values.title, kind: kind ?? 'key_date', date: values.date },
@@ -51,6 +53,12 @@ export function parseMilestone(values: {
     },
   );
 }
+
+export const parseMilestoneStatus = (value: string): MilestoneStatus | null =>
+  isKeyOf(MILESTONE_STATUSES, value) ? value : null;
+
+export const parseMove = (values: { date: string }): Parsed<string, 'date'> =>
+  result(values.date, { date: isDate(values.date) ? undefined : 'Enter the new date.' });
 
 /** Only https, so a link can never run a script or open an unsafe page. */
 function checkUrl(value: string): string | undefined {

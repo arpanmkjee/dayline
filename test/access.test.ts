@@ -2,6 +2,7 @@ import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { app } from '../src/app';
 import { setPayment } from '../src/plan/repository';
+import { listTeam } from '../src/team/repository';
 import {
   addCustomer,
   addProject,
@@ -10,6 +11,7 @@ import {
   count,
   fillProject,
   type ProjectItems,
+  signInMember,
   signInOwner,
   signInPerson,
 } from './helpers';
@@ -18,7 +20,7 @@ import {
  * Who can use each route. A new route fails the first test below until it is
  * added here, so nobody can forget to decide who may use it.
  */
-const ROUTES: Record<string, 'everyone' | 'signed in' | 'agency'> = {
+const ROUTES: Record<string, 'everyone' | 'signed in' | 'agency' | 'owner'> = {
   'GET /': 'everyone',
   'GET /sample': 'everyone',
   'GET /sign-in': 'everyone',
@@ -30,10 +32,10 @@ const ROUTES: Record<string, 'everyone' | 'signed in' | 'agency'> = {
   'GET /projects/:id': 'signed in',
   'GET /projects/:id/updates/:updateId': 'signed in',
   'POST /projects/:id/updates/:updateId/comments': 'signed in',
-  'GET /projects/new': 'agency',
-  'POST /projects': 'agency',
-  'GET /projects/:id/edit': 'agency',
-  'POST /projects/:id/edit': 'agency',
+  'GET /projects/new': 'owner',
+  'POST /projects': 'owner',
+  'GET /projects/:id/edit': 'owner',
+  'POST /projects/:id/edit': 'owner',
   'GET /projects/:id/updates/new': 'agency',
   'POST /projects/:id/updates': 'agency',
   'GET /projects/:id/updates/:updateId/edit': 'agency',
@@ -43,18 +45,41 @@ const ROUTES: Record<string, 'everyone' | 'signed in' | 'agency'> = {
   'POST /projects/:id/features/status': 'agency',
   'POST /projects/:id/dates': 'agency',
   'POST /projects/:id/dates/:dateId/remove': 'agency',
+  'POST /projects/:id/dates/:dateId/status': 'agency',
+  'POST /projects/:id/dates/:dateId/move': 'agency',
+  'POST /projects/:id/finished': 'owner',
+  'POST /projects/:id/archived': 'owner',
+  'GET /projects/:id/delete': 'owner',
+  'POST /projects/:id/delete': 'owner',
+  'POST /projects/:id/images': 'signed in',
+  'GET /projects/:id/images/:imageId': 'signed in',
+  'POST /projects/:id/preview': 'signed in',
+  'GET /videos/:provider/:videoId': 'signed in',
   'GET /projects/:id/files/:fileId': 'signed in',
   'GET /projects/:id/files/:fileId/view': 'signed in',
   'POST /projects/:id/files': 'agency',
   'POST /projects/:id/files/:fileId/remove': 'agency',
-  'POST /projects/:id/payment': 'agency',
-  'POST /projects/:id/payment/status': 'agency',
+  'POST /projects/:id/payment': 'owner',
+  'POST /projects/:id/payment/status': 'owner',
+  'POST /projects/:id/requests': 'agency',
+  'POST /projects/:id/requests/:requestId/received': 'agency',
+  'POST /projects/:id/requests/:requestId/remove': 'agency',
   'POST /projects/:id/links': 'agency',
   'POST /projects/:id/links/:linkId/remove': 'agency',
-  'GET /customers': 'agency',
-  'POST /customers': 'agency',
-  'POST /customers/:id/people': 'agency',
-  'POST /customers/:id/people/:personId/remove': 'agency',
+  'POST /projects/:id/team': 'owner',
+  'GET /team': 'owner',
+  'POST /team': 'owner',
+  'POST /team/:id/invite': 'owner',
+  'POST /team/:id/remove': 'owner',
+  'GET /customers': 'owner',
+  'POST /customers': 'owner',
+  'POST /customers/:id/people': 'owner',
+  'POST /customers/:id/rename': 'owner',
+  'POST /customers/:id/archived': 'owner',
+  'GET /customers/:id/delete': 'owner',
+  'POST /customers/:id/delete': 'owner',
+  'POST /customers/:id/people/:personId/remove': 'owner',
+  'POST /customers/:id/people/:personId/invite': 'owner',
 };
 
 const TABLES = [
@@ -68,18 +93,25 @@ const TABLES = [
   'milestones',
   'links',
   'files',
+  'requests',
+  'settings',
+  'images',
+  'team_members',
+  'project_team',
 ];
 
 /** Routes with an item of a project, such as an update, in the address. */
 const ITEM_ROUTES = Object.keys(ROUTES).filter(
   (route) =>
-    /:(updateId|dateId|linkId|fileId)/.test(route) &&
+    /:(updateId|dateId|linkId|fileId|requestId|imageId)/.test(route) &&
     // This one only leads to the project page, and shows nothing of the update.
     route !== 'GET /projects/:id/updates/:updateId',
 );
 
 const routesFor = (access: string) =>
   Object.keys(ROUTES).filter((route) => ROUTES[route] === access);
+
+const ADMIN_ROUTES = [...routesFor('agency'), ...routesFor('owner')];
 
 describe('access rules', () => {
   let fern: string;
@@ -89,6 +121,9 @@ describe('access rules', () => {
   let own: ProjectItems;
   let others: ProjectItems;
   let lina: Browser;
+  /** The id of a team member, and their browser. They are only on the first project. */
+  let sam: string;
+  let member: Browser;
 
   beforeEach(async () => {
     catchEmails();
@@ -100,6 +135,8 @@ describe('access rules', () => {
     await setPayment(env.DB, shop, { label: '', url: 'https://pay.example/' });
     others = await fillProject(booking);
     lina = await signInPerson('lina@fernfold.test');
+    member = await signInMember('sam@northlight.test', shop);
+    sam = (await listTeam(env))[0]?.id as string;
   });
 
   /** Sends a request that would work for the agency, with Lina's own ids. */
@@ -116,15 +153,24 @@ describe('access rules', () => {
       .replace(':dateId', items.dateId)
       .replace(':linkId', items.linkId)
       .replace(':fileId', items.fileId)
-      .replace(':id', pattern.startsWith('/customers') ? fern : project);
+      .replace(':requestId', items.requestId)
+      .replace(':imageId', items.imageId)
+      .replace(
+        ':id',
+        pattern.startsWith('/customers') ? fern : pattern.startsWith('/team') ? sam : project,
+      );
     if (method === 'GET') return browser.get(path);
+    if (route === 'POST /projects/:id/images') return browser.upload(path, 'a.gif', 'GIF89a');
     if (route === 'POST /projects/:id/files') return browser.upload(path, 'Changed.pdf', 'Changed');
     return browser.post(path, [
-      ['status', 'paid'],
+      ['status', pattern.includes('/dates') ? 'done' : 'paid'],
+      ['confirm', pattern.startsWith('/customers') ? 'Fern & Fold' : 'Online shop relaunch'],
       ['name', 'Changed'],
       ['summary', 'Changed'],
       ['start', '2027-01-01'],
       ['days', '5'],
+      ['remind', '3'],
+      ['received', 'yes'],
       ['company', 'Changed'],
       ['person', 'Changed'],
       ['email', 'changed@example.com'],
@@ -154,7 +200,7 @@ describe('access rules', () => {
     expect([...new Set(registered)].sort()).toEqual(Object.keys(ROUTES).sort());
   });
 
-  it.each([...routesFor('signed in'), ...routesFor('agency')])(
+  it.each([...routesFor('signed in'), ...ADMIN_ROUTES])(
     'send a signed-out person to sign in: %s',
     async (route) => {
       const before = await snapshot();
@@ -165,14 +211,32 @@ describe('access rules', () => {
     },
   );
 
-  it.each(routesFor('agency'))('stop a customer: %s', async (route) => {
+  it.each(ADMIN_ROUTES)('stop a customer: %s', async (route) => {
     const before = await snapshot();
     expect((await send(lina, route)).status).toBe(404);
     expect(await snapshot()).toBe(before);
   });
 
-  it.each(routesFor('agency'))('let the agency through: %s', async (route) => {
+  it.each(ADMIN_ROUTES)('let the owner through: %s', async (route) => {
     expect((await send(await signInOwner(), route)).status).toBeLessThan(400);
+  });
+
+  it.each(routesFor('owner'))('stop a team member: %s', async (route) => {
+    const before = await snapshot();
+    expect((await send(member, route)).status).toBe(404);
+    expect(await snapshot()).toBe(before);
+  });
+
+  it.each(routesFor('agency'))('let a team member through on their project: %s', async (route) => {
+    expect((await send(member, route)).status).toBeLessThan(400);
+  });
+
+  it.each(
+    [...routesFor('signed in'), ...routesFor('agency')].filter((route) => route.includes('/:id')),
+  )('stop a team member on another project: %s', async (route) => {
+    const before = await snapshot();
+    expect((await send(member, route, booking, others)).status).toBe(404);
+    expect(await snapshot()).toBe(before);
   });
 
   it('show a customer only the projects of their company', async () => {
@@ -249,7 +313,7 @@ describe('access rules', () => {
   it('do not show a customer the pages of the agency', async () => {
     for (const path of ['/projects', `/projects/${shop}`]) {
       const page = await (await lina.get(path)).text();
-      expect(page).not.toContain('/edit');
+      expect(page).not.toContain('/edit"');
       expect(page).not.toContain('/customers');
     }
   });
@@ -267,6 +331,7 @@ describe('access rules', () => {
       summary: 'Moved',
       start: '2027-01-06',
       days: '21',
+      remind: '3',
       customer,
     });
 
@@ -294,7 +359,8 @@ describe('access rules', () => {
     const owner = await signInOwner();
     await send(owner, 'POST /customers/:id/people/:personId/remove');
     expect((await lina.get('/projects')).headers.get('Location')).toBe('/sign-in');
-    expect(await count('sessions')).toBe(1);
+    // The owner and the team member stay signed in.
+    expect(await count('sessions')).toBe(2);
   });
 
   it('give nothing to a person without a company', async () => {

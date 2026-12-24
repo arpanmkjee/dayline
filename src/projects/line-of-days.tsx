@@ -1,4 +1,5 @@
 import type { Milestone } from '../plan/repository';
+import { describeMilestone } from '../plan/views';
 import type { Update } from '../updates/repository';
 import { dateOfDay, dayOfDate, formatDate } from './days';
 
@@ -59,9 +60,16 @@ interface FullLineProps extends LineProps {
 export const LineOfDays = (props: FullLineProps) => {
   const { startDate, dayCount, today, milestones, updates } = props;
   const names = new Map<number, string[]>();
-  for (const { date, title } of milestones) {
-    const day = dayOfDate(startDate, date);
-    if (day >= 1 && day <= dayCount) names.set(day, [...(names.get(day) ?? []), title]);
+  const dates = new Map<number, string[]>();
+  for (const milestone of milestones) {
+    const { title } = milestone;
+    const day = dayOfDate(startDate, milestone.date);
+    if (day < 1 || day > dayCount) continue;
+    names.set(day, [...(names.get(day) ?? []), title]);
+    // The distance to a planned date is easy to see here, so only the result shows.
+    const isOpen = milestone.status === 'planned' && milestone.date >= today;
+    const text = isOpen ? title : `${title}: ${describeMilestone(milestone, today).toLowerCase()}`;
+    dates.set(day, [...(dates.get(day) ?? []), text]);
   }
   const rows = placeMarks(
     [...names.keys()].sort((a, b) => a - b),
@@ -73,7 +81,7 @@ export const LineOfDays = (props: FullLineProps) => {
       .filter((update) => update.publishedOn === date)
       .toReversed()
       .map(({ title }) => `Update: ${title}`);
-    const events = [...(names.get(day) ?? []), ...updateNames];
+    const events = [...(dates.get(day) ?? []), ...updateNames];
     return {
       date: formatDate(date),
       updateNames,

@@ -7,6 +7,8 @@ import type { Bindings } from '../src/env';
 import { addFile } from '../src/files/repository';
 import { addFeature, addLink, addMilestone, readPlan } from '../src/plan/repository';
 import { createProject } from '../src/projects/repository';
+import { addRequest, listRequests } from '../src/requests/repository';
+import { addTeamMember, listTeam, setProjectTeam } from '../src/team/repository';
 import { createUpdate } from '../src/updates/repository';
 
 export const ORIGIN = 'https://dayline.example';
@@ -99,6 +101,15 @@ export async function signInOwner(): Promise<Browser> {
   return browserFor(id);
 }
 
+/** Adds a team member to these projects, and signs them in. */
+export async function signInMember(email: string, ...projects: string[]): Promise<Browser> {
+  await addTeamMember(env, { name: 'Sam Lee', email });
+  const browser = await signInPerson(email);
+  const [member] = (await listTeam(env)).filter((person) => person.email === email);
+  for (const project of projects) await setProjectTeam(env.DB, project, [member?.id as string]);
+  return browser;
+}
+
 export async function signInPerson(email: string): Promise<Browser> {
   const user = await env.DB.prepare('SELECT id FROM users WHERE email = ?')
     .bind(email)
@@ -118,7 +129,14 @@ export async function addCustomer(company: string, email: string): Promise<strin
 export const addProject = (name: string, customerId: string | null = null) =>
   createProject(
     env.DB,
-    { name, summary: `Summary of ${name}`, startDate: '2027-01-06', dayCount: 21 },
+    {
+      name,
+      summary: `Summary of ${name}`,
+      startDate: '2027-01-06',
+      dayCount: 21,
+      emailText: false,
+      remindAfter: 3,
+    },
     customerId,
   );
 
@@ -126,6 +144,19 @@ export const count = async (table: string) =>
   (await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first<{ n: number }>())?.n;
 
 const streamOf = (text: string) => new Response(text).body as ReadableStream;
+
+/** Adds a picture to an update, and returns its id. */
+export async function addPicture(projectId: string, updateId: string): Promise<string> {
+  const id = crypto.randomUUID();
+  await env.FILES.put(id, 'GIF89a');
+  await env.DB.prepare(
+    `INSERT INTO images (id, project_id, update_id, name, type, created_at)
+     VALUES (?, ?, ?, 'Search.gif', 'image/gif', 0)`,
+  )
+    .bind(id, projectId, updateId)
+    .run();
+  return id;
+}
 
 /** Adds one of everything to a project, and returns the ids. */
 export async function fillProject(projectId: string) {
@@ -141,18 +172,23 @@ export async function fillProject(projectId: string) {
     url: 'https://example.com/',
   });
   await addFile(env, projectId, { name: 'Scope.pdf', size: 4 }, streamOf('%PDF'));
+  await addRequest(env.DB, projectId, { title: 'Final logo', neededBy: null });
   const { features, milestones, links, files } = await readPlan(env.DB, projectId);
+  const updateId = await createUpdate(
+    env.DB,
+    projectId,
+    { title: 'Search is ready', body: 'It finds every product.' },
+    '2027-01-15',
+    'Maya Rao',
+  );
   return {
-    updateId: await createUpdate(
-      env.DB,
-      projectId,
-      { title: 'Search is ready', body: 'It finds every product.' },
-      '2027-01-15',
-    ),
+    updateId,
+    imageId: await addPicture(projectId, updateId),
     featureId: features[0]?.id as string,
     dateId: milestones[0]?.id as string,
     linkId: links[0]?.id as string,
     fileId: files[0]?.id as string,
+    requestId: (await listRequests(env.DB, projectId))[0]?.id as string,
   };
 }
 

@@ -7,6 +7,9 @@ import {
   FEATURE_STATUSES,
   LINK_KINDS,
   MILESTONE_KINDS,
+  MILESTONE_STATUSES,
+  type Milestone,
+  type MilestoneStatus,
   PAYMENT_STATUSES,
   type Plan,
 } from './repository';
@@ -36,7 +39,7 @@ interface AddFormProps {
   children: Child;
 }
 
-const AddForm = ({ action, label, open, children }: AddFormProps) => (
+export const AddForm = ({ action, label, open, children }: AddFormProps) => (
   <details open={open}>
     <summary>{label}</summary>
     <form method="post" action={action} class="stack">
@@ -48,7 +51,7 @@ const AddForm = ({ action, label, open, children }: AddFormProps) => (
   </details>
 );
 
-const RemoveForm = ({ action, title }: { action: string; title: string }) => (
+export const RemoveForm = ({ action, title }: { action: string; title: string }) => (
   <details>
     <summary aria-label={`Remove ${title}`}>Remove</summary>
     <form method="post" action={action}>
@@ -59,12 +62,58 @@ const RemoveForm = ({ action, title }: { action: string; title: string }) => (
   </details>
 );
 
-function describeDistance(date: string, today: string): string {
+const PASSED = 'Not confirmed yet';
+
+/** A date in the past is never "done" on its own: only the agency can say that. */
+export function describeMilestone({ date, status }: Milestone, today: string): string {
+  if (status !== 'planned') return MILESTONE_STATUSES[status];
   const days = dayOfDate(today, date) - 1;
-  if (days < 0) return 'Done';
+  if (days < 0) return PASSED;
   if (days === 0) return 'Today';
   return days === 1 ? 'in 1 day' : `in ${days} days`;
 }
+
+interface MilestoneToolsProps {
+  path: string;
+  milestone: Milestone;
+  failed?: FailedForm;
+}
+
+const MilestoneTools = ({ path, milestone, failed }: MilestoneToolsProps) => {
+  const { title, status, date } = milestone;
+  const button = (value: MilestoneStatus, label: string) =>
+    value !== status && (
+      <button type="submit" name="status" value={value} class="button button-light">
+        {label}
+      </button>
+    );
+  return (
+    <div class="row-tools">
+      <details open={failed !== undefined}>
+        <summary aria-label={`Change ${title}`}>Change</summary>
+        <form method="post" action={`${path}/status`} class="actions">
+          {button('done', 'Mark as done')}
+          {button('late', 'Mark as late')}
+          {button('planned', 'Mark as planned')}
+        </form>
+        <form method="post" action={`${path}/move`} class="stack-small">
+          <Field
+            label="New date"
+            name="date"
+            type="date"
+            value={failed?.values.date ?? date}
+            error={failed?.errors.date}
+            required
+          />
+          <button type="submit" class="button button-light">
+            Move the date
+          </button>
+        </form>
+      </details>
+      <RemoveForm action={`${path}/remove`} title={title} />
+    </div>
+  );
+};
 
 export const KeyDates = ({ projectPath, plan, today, isAgency, failed }: PlanProps) => {
   const own = failed?.form === 'milestone' ? failed : undefined;
@@ -73,19 +122,28 @@ export const KeyDates = ({ projectPath, plan, today, isAgency, failed }: PlanPro
       <h2 id="dates">Key dates</h2>
       {plan.milestones.length === 0 && <p class="empty">There are no dates yet.</p>}
       <ul class="rows">
-        {plan.milestones.map(({ id, title, kind, date }) => (
+        {plan.milestones.map((milestone) => (
           <li>
             <div class="row">
               <span>
-                {title}
-                <small>{MILESTONE_KINDS[kind]}</small>
+                {milestone.title}
+                <small>{MILESTONE_KINDS[milestone.kind]}</small>
+                {milestone.movedFrom && <small>Moved from {formatDate(milestone.movedFrom)}</small>}
               </span>
               <strong class="row-end">
-                {formatDate(date)}
-                <small>{describeDistance(date, today)}</small>
+                {formatDate(milestone.date)}
+                <small class={`date-${milestone.status}`}>
+                  {describeMilestone(milestone, today)}
+                </small>
               </strong>
             </div>
-            {isAgency && <RemoveForm action={`${projectPath}/dates/${id}/remove`} title={title} />}
+            {isAgency && (
+              <MilestoneTools
+                path={`${projectPath}/dates/${milestone.id}`}
+                milestone={milestone}
+                failed={failed?.form === `move-${milestone.id}` ? failed : undefined}
+              />
+            )}
           </li>
         ))}
       </ul>

@@ -1,4 +1,5 @@
 import { checkText, type Parsed, result } from '../lib/form';
+import { checkMessage } from '../messages/form';
 import type { UpdateInput } from './repository';
 
 export const UPDATE_FIELDS = ['title', 'body'] as const;
@@ -9,8 +10,11 @@ export const MAX_COMMENT = 2000;
 export type UpdateField = (typeof UPDATE_FIELDS)[number];
 export type UpdateValues = Record<UpdateField, string>;
 
-export const parseUpdate = (values: UpdateValues): Parsed<UpdateInput, UpdateField> =>
+export const parseUpdate = (
+  values: UpdateValues,
+  images: unknown[],
+): Parsed<UpdateInput, UpdateField> =>
   result(values, {
     title: checkText(values.title, 'a title', MAX_TITLE),
-    body: checkText(values.body, 'a few sentences', MAX_BODY),
+    body: checkMessage(values.body, images, 'a few sentences', MAX_BODY),
   });

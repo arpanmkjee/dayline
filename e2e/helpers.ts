@@ -80,7 +80,7 @@ export async function addCustomer(page: Page): Promise<Customer> {
   await form.getByLabel('Company').fill(customer.company);
   await form.getByLabel('Contact person').fill(customer.person);
   await form.getByLabel('Email address').fill(customer.email);
-  await form.getByRole('button', { name: 'Add customer' }).click();
+  await form.getByRole('button', { name: 'Add and invite customer' }).click();
   await expect(page.getByRole('status')).toContainText('Customer added.');
   return customer;
 }

@@ -52,7 +52,7 @@ test('no day is lit before the start or after the end', async ({ page }) => {
   await expect(page.locator('.line-today')).toHaveCount(0);
 
   await addProject(page, { start: daysFromToday(-30), days: 10 });
-  await expect(page.locator('.position')).toHaveText('Finished');
+  await expect(page.locator('.position')).toHaveText('Day 31, planned 10');
   await expect(page.locator('.line-past')).toHaveCount(10);
   await expect(page.locator('.line-today')).toHaveCount(0);
 });

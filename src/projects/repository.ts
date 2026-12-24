@@ -1,3 +1,4 @@
+import { ACTIVE_MEMBERSHIPS } from '../customers/access';
 import type { CustomerName } from '../customers/repository';
 import type { Viewer } from '../env';
 import { nowInSeconds } from '../lib/time';
@@ -8,11 +9,22 @@ export interface Project {
   summary: string;
   startDate: string;
   dayCount: number;
+  /** The day that the agency finished the project, or null while it runs. */
+  finishedOn: string | null;
+  /** An archived project cannot change. */
+  archivedOn: string | null;
+  /** The email about an update contains its text. */
+  emailText: boolean;
+  /** Days without an update before the agency gets a reminder. 0 is never. */
+  remindAfter: number;
   /** The one company that can see the project, if any. */
   customer: CustomerName | null;
 }
 
-export type ProjectInput = Omit<Project, 'id' | 'customer'>;
+export type ProjectInput = Pick<
+  Project,
+  'name' | 'summary' | 'startDate' | 'dayCount' | 'emailText' | 'remindAfter'
+>;
 
 interface ProjectRow {
   id: string;
@@ -20,33 +32,40 @@ interface ProjectRow {
   summary: string;
   start_date: string;
   day_count: number;
+  finished_on: string | null;
+  archived_on: string | null;
+  email_text: number;
+  remind_after: number;
   customer_id: string | null;
   customer_name: string | null;
 }
 
 /**
- * The access rule, in one place. The agency sees every project, and a customer
- * sees only the projects of the companies they are a member of. Every read of a
- * project goes through here.
+ * The access rule, in one place. The owner sees every project, a team member
+ * sees the projects that the owner chose for them, and a customer sees only the
+ * projects of the companies they are a member of. Every read of a project goes
+ * through here.
  */
 async function selectVisible(
   db: D1Database,
   viewer: Viewer,
   projectId: string | null,
 ): Promise<Project[]> {
-  const isAgency = viewer.role === 'agency';
-  const access = isAgency
-    ? '?1 IS NULL'
-    : 'projects.customer_id IN (SELECT customer_id FROM memberships WHERE user_id = ?1)';
+  const access =
+    viewer.role === 'agency'
+      ? viewer.isOwner
+        ? '?1 IS NOT NULL'
+        : 'projects.id IN (SELECT project_id FROM project_team WHERE user_id = ?1)'
+      : `projects.customer_id IN (SELECT customer_id FROM ${ACTIVE_MEMBERSHIPS} WHERE user_id = ?1)`;
   const { results } = await db
     .prepare(
       `SELECT projects.id, projects.name, summary, start_date, day_count,
-              customer_id, customers.name AS customer_name
+              finished_on, projects.archived_on, email_text, remind_after, customer_id, customers.name AS customer_name
        FROM projects LEFT JOIN customers ON customers.id = projects.customer_id
        WHERE ${access} AND (?2 IS NULL OR projects.id = ?2)
        ORDER BY start_date DESC, projects.name`,
     )
-    .bind(isAgency ? null : viewer.userId, projectId)
+    .bind(viewer.userId, projectId)
     .all<ProjectRow>();
   return results.map((row) => ({
     id: row.id,
@@ -54,6 +73,10 @@ async function selectVisible(
     summary: row.summary,
     startDate: row.start_date,
     dayCount: row.day_count,
+    finishedOn: row.finished_on,
+    archivedOn: row.archived_on,
+    emailText: row.email_text === 1,
+    remindAfter: row.remind_after,
     customer:
       row.customer_id !== null && row.customer_name !== null
         ? { id: row.customer_id, name: row.customer_name }
@@ -76,8 +99,10 @@ export async function createProject(
   const id = crypto.randomUUID();
   await db
     .prepare(
-      `INSERT INTO projects (id, name, summary, start_date, day_count, customer_id, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO projects 
+         (id, name, summary, start_date, day_count, email_text, remind_after, customer_id,
+          created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       id,
@@ -85,6 +110,8 @@ export async function createProject(
       input.summary,
       input.startDate,
       input.dayCount,
+      Number(input.emailText),
+      input.remindAfter,
       customerId,
       nowInSeconds(),
     )
@@ -105,22 +132,49 @@ export async function updateProject(
   const updated = await db
     .prepare(
       `UPDATE projects
-       SET name = ?1, summary = ?2, start_date = ?3, day_count = ?4, customer_id = ?5
+       SET name = ?1, summary = ?2, start_date = ?3, day_count = ?4, customer_id = ?5, email_text = ?7,
+           remind_after = ?8
        WHERE id = ?6 AND (?5 IS NULL OR NOT EXISTS (
          SELECT 1 FROM comments JOIN updates ON updates.id = comments.update_id
          WHERE updates.project_id = ?6 AND comments.author_role = 'customer'
            AND comments.customer_id IS NOT ?5))
        RETURNING id`,
     )
-    .bind(input.name, input.summary, input.startDate, input.dayCount, customerId, id)
+    .bind(
+      input.name,
+      input.summary,
+      input.startDate,
+      input.dayCount,
+      customerId,
+      id,
+      Number(input.emailText),
+      input.remindAfter,
+    )
     .first();
   return updated !== null;
 }
+
+/** Without a day, the project is open again. */
+export const setArchived = (db: D1Database, id: string, archivedOn: string | null) =>
+  db.prepare('UPDATE projects SET archived_on = ? WHERE id = ?').bind(archivedOn, id).run();
+
+/** Everything in the project goes with it. The caller must empty the file trash. */
+export const deleteProject = (db: D1Database, id: string) =>
+  db.prepare('DELETE FROM projects WHERE id = ?').bind(id).run();
+
+/** Without a day, the project runs again. */
+export const setFinished = (db: D1Database, id: string, finishedOn: string | null) =>
+  db.prepare('UPDATE projects SET finished_on = ? WHERE id = ?').bind(finishedOn, id).run();
 
 export interface CardDetails {
   /** The title of the newest published update. */
   latestUpdate: string | null;
   nextDate: { title: string; date: string } | null;
+  /** What the agency still needs from the customer. */
+  waiting: number;
+  lateDates: number;
+  /** Dates in the past that the agency has not marked as done, late or moved. */
+  unconfirmedDates: number;
 }
 
 /** What the cards show, for projects that the viewer can see. */
@@ -135,10 +189,16 @@ export async function readCardDetails(
          (SELECT title FROM updates
           WHERE project_id = projects.id AND published_at IS NOT NULL
           ORDER BY published_at DESC, created_at DESC, rowid DESC LIMIT 1) AS latest_update,
+         (SELECT COUNT(*) FROM requests
+          WHERE project_id = projects.id AND received_on IS NULL) AS waiting,
+         (SELECT COUNT(*) FROM milestones
+          WHERE project_id = projects.id AND status = 'late') AS late_dates,
+         (SELECT COUNT(*) FROM milestones
+          WHERE project_id = projects.id AND status = 'planned' AND date < ?1) AS unconfirmed_dates,
          next.title AS next_title, next.date AS next_date
        FROM projects
        LEFT JOIN milestones AS next ON next.rowid = (
-         SELECT rowid FROM milestones WHERE project_id = projects.id AND date >= ?1
+         SELECT rowid FROM milestones WHERE project_id = projects.id AND date >= ?1 AND status <> 'done'
          ORDER BY date, rowid LIMIT 1)
        WHERE projects.id IN (SELECT value FROM json_each(?2))`,
     )
@@ -146,6 +206,9 @@ export async function readCardDetails(
     .all<{
       id: string;
       latest_update: string | null;
+      waiting: number;
+      late_dates: number;
+      unconfirmed_dates: number;
       next_title: string | null;
       next_date: string | null;
     }>();
@@ -154,6 +217,9 @@ export async function readCardDetails(
       row.id,
       {
         latestUpdate: row.latest_update,
+        waiting: row.waiting,
+        lateDates: row.late_dates,
+        unconfirmedDates: row.unconfirmed_dates,
         nextDate:
           row.next_title !== null && row.next_date !== null
             ? { title: row.next_title, date: row.next_date }
@@ -173,7 +239,7 @@ export async function listReaders(db: D1Database, projectId: string): Promise<Re
   const { results } = await db
     .prepare(
       `SELECT users.name, users.email FROM users
-       JOIN memberships ON memberships.user_id = users.id
+       JOIN ${ACTIVE_MEMBERSHIPS} AS memberships ON memberships.user_id = users.id
        JOIN projects ON projects.customer_id = memberships.customer_id
        WHERE projects.id = ? ORDER BY users.name`,
     )

@@ -22,6 +22,12 @@ export function todayIn(timeZone: string, now = new Date()): string {
   return `${part('year')}-${part('month')}-${part('day')}`;
 }
 
+/** The hour of the day at the agency, from 0 to 23. */
+export const hourIn = (timeZone: string, now: Date) =>
+  Number(
+    new Intl.DateTimeFormat('en-US', { timeZone, hour: '2-digit', hourCycle: 'h23' }).format(now),
+  );
+
 /** The date of a project day. Day 1 is the start date. */
 export const dateOfDay = (startDate: string, day: number) =>
   format(parse(startDate) + (day - 1) * DAY);
@@ -38,9 +44,17 @@ export const formatDate = (date: string) =>
     timeZone: 'UTC',
   });
 
-export function describePosition(startDate: string, dayCount: number, today: string): string {
+interface Schedule {
+  startDate: string;
+  dayCount: number;
+  finishedOn: string | null;
+}
+
+/** Only the agency can finish a project. After the last day, the count goes on. */
+export function describePosition(schedule: Schedule, today: string): string {
+  const { startDate, dayCount, finishedOn } = schedule;
+  if (finishedOn) return `Finished ${formatDate(finishedOn)}`;
   const day = dayOfDate(startDate, today);
   if (day < 1) return `Starts ${formatDate(startDate)}`;
-  if (day > dayCount) return 'Finished';
-  return `Day ${day} of ${dayCount}`;
+  return day > dayCount ? `Day ${day}, planned ${dayCount}` : `Day ${day} of ${dayCount}`;
 }

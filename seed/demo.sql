@@ -12,6 +12,12 @@ INSERT INTO users (id, role, name, email, created_at) VALUES
   ('00000000-0000-4000-8000-0000000000a3', 'customer', 'Omar Said', 'omar@harborclinic.example', unixepoch()),
   ('00000000-0000-4000-8000-0000000000a4', 'customer', 'Ellen Park', 'ellen@oakstreet.example', unixepoch());
 
+-- Sam is in the team of the agency.
+INSERT INTO users (id, role, name, email, created_at) VALUES
+  ('00000000-0000-4000-8000-0000000000a5', 'agency', 'Sam Lee', 'sam@northlight.example', unixepoch());
+INSERT INTO team_members (user_id, created_at) VALUES
+  ('00000000-0000-4000-8000-0000000000a5', unixepoch());
+
 -- Jonas works for two companies.
 INSERT INTO memberships (user_id, customer_id, created_at) VALUES
   ('00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000c1', unixepoch()),
@@ -26,13 +32,19 @@ INSERT INTO projects (id, name, summary, start_date, day_count, customer_id, cre
   ('00000000-0000-4000-8000-0000000000b3', 'Appointment booking', 'Patients book, move and cancel their own appointments.', date('now', '-4 days'), 21, '00000000-0000-4000-8000-0000000000c2', unixepoch()),
   ('00000000-0000-4000-8000-0000000000b4', 'Stock dashboard', 'One screen that shows which books to order again.', date('now', '-18 days'), 21, '00000000-0000-4000-8000-0000000000c3', unixepoch());
 
+INSERT INTO project_team (project_id, user_id) VALUES
+  ('00000000-0000-4000-8000-0000000000b1', '00000000-0000-4000-8000-0000000000a5'),
+  ('00000000-0000-4000-8000-0000000000b3', '00000000-0000-4000-8000-0000000000a5');
+
 INSERT INTO updates (id, project_id, title, body, created_at, published_at, published_on) VALUES
-  ('00000000-0000-4000-8000-000000001001', '00000000-0000-4000-8000-0000000000b1', 'Checkout works from cart to receipt', 'You can now place a test order from start to finish. Card payments and the receipt page both work.' || char(10) || 'Next, I will finish the order emails and check the shop on older phones.', unixepoch('now', '+0 days'), unixepoch('now', '+0 days'), date('now', '+0 days')),
+  ('00000000-0000-4000-8000-000000001001', '00000000-0000-4000-8000-0000000000b1', 'Checkout works from cart to receipt', 'You can now place a test order from start to finish. Card payments and the receipt page both work.' || char(10) || char(10) || '**What comes next**' || char(10) || '- Finish the order emails' || char(10) || '- Check the shop on older phones', unixepoch('now', '+0 days'), unixepoch('now', '+0 days'), date('now', '+0 days')),
   ('00000000-0000-4000-8000-000000001004', '00000000-0000-4000-8000-0000000000b1', 'Product pages and search are ready', 'All 48 products have their new pages. Search finds products by name, color and size.', unixepoch('now', '-4 days'), unixepoch('now', '-4 days'), date('now', '-4 days')),
   ('00000000-0000-4000-8000-000000001005', '00000000-0000-4000-8000-0000000000b1', 'First demo is online', 'The demo link is on this page. Please look at the home page and tell me what you think of the photo sizes.', unixepoch('now', '-7 days'), unixepoch('now', '-7 days'), date('now', '-7 days')),
   ('00000000-0000-4000-8000-000000001007', '00000000-0000-4000-8000-0000000000b1', 'Order emails are ready', 'Customers now get an email when they order and when you ship.' || char(10) || 'Please send me the final logo for the email header.', unixepoch(), NULL, NULL),
   ('00000000-0000-4000-8000-000000001008', '00000000-0000-4000-8000-0000000000b3', 'The calendar shows free times', 'The calendar now reads the clinic opening hours.', unixepoch('now', '-1 days'), unixepoch('now', '-1 days'), date('now', '-1 days')),
   ('00000000-0000-4000-8000-000000001009', '00000000-0000-4000-8000-0000000000b4', 'Low stock alerts are on', 'You get an alert when fewer than three copies remain.', unixepoch('now', '-1 days'), unixepoch('now', '-1 days'), date('now', '-1 days'));
+
+UPDATE updates SET author_name = 'Maya Rao' WHERE id LIKE '00000000-0000-4000-8000-%';
 
 INSERT INTO comments (id, update_id, author_role, author_name, author_company, body, created_at, customer_id) VALUES
   ('00000000-0000-4000-8000-000000001002', '00000000-0000-4000-8000-000000001001', 'customer', 'Lina Haddad', 'Fern & Fold', 'This looks great. Can customers add a gift note?', unixepoch('now', '+0 days'), '00000000-0000-4000-8000-0000000000c1'),
@@ -66,6 +78,17 @@ INSERT INTO milestones (id, project_id, title, kind, date) VALUES
   ('00000000-0000-4000-8000-000000001031', '00000000-0000-4000-8000-0000000000b4', 'Scope agreed', 'key_date', date('now', '-18 days')),
   ('00000000-0000-4000-8000-000000001032', '00000000-0000-4000-8000-0000000000b4', 'First demo', 'commitment', date('now', '-9 days')),
   ('00000000-0000-4000-8000-000000001033', '00000000-0000-4000-8000-0000000000b4', 'Launch', 'commitment', date('now', '+2 days'));
+
+-- What happened on the dates that are in the past.
+UPDATE milestones SET status = 'done'
+  WHERE id LIKE '00000000-0000-4000-8000-%' AND date < date('now');
+UPDATE milestones SET moved_from = date('now', '-1 days')
+  WHERE id = '00000000-0000-4000-8000-000000001033';
+
+INSERT INTO requests (id, project_id, title, needed_by, created_at, received_on) VALUES
+  ('00000000-0000-4000-8000-000000001040', '00000000-0000-4000-8000-0000000000b1', 'Final logo for the email header', date('now', '+2 days'), unixepoch(), NULL),
+  ('00000000-0000-4000-8000-000000001041', '00000000-0000-4000-8000-0000000000b1', 'Approval of the photo sizes', NULL, unixepoch(), date('now', '-7 days')),
+  ('00000000-0000-4000-8000-000000001042', '00000000-0000-4000-8000-0000000000b3', 'Opening hours for the holidays', date('now', '+5 days'), unixepoch(), NULL);
 
 INSERT INTO links (id, project_id, kind, title, url, created_at) VALUES
   ('00000000-0000-4000-8000-000000001034', '00000000-0000-4000-8000-0000000000b1', 'demo', 'Shop demo', 'https://example.com/', unixepoch()),

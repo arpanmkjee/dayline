@@ -205,9 +205,77 @@ describe('the project page', () => {
         await owner.post(`${path}/dates`, { title, date, kind: 'commitment' });
       }
       const page = await html(lina);
-      const states = [...page.matchAll(/<small>(Done|Today|in \d+ days?)<\/small>/g)];
-      expect(states.map((match) => match[1])).toEqual(['Done', 'Today', 'in 1 day', 'in 7 days']);
+      const states = [
+        ...page.matchAll(
+          /<small class="date-planned">(Not confirmed yet|Today|in \d+ days?)<\/small>/g,
+        ),
+      ];
+      expect(states.map((match) => match[1])).toEqual([
+        'Not confirmed yet',
+        'Today',
+        'in 1 day',
+        'in 7 days',
+      ]);
       expect(await html(lina, '/projects')).toContain('Review, Tue, Jan 19');
+    });
+
+    describe('for a date in the past', () => {
+      let date: string;
+
+      const milestone = async () => (await readPlan(env.DB, project)).milestones[0];
+
+      beforeEach(async () => {
+        const fields = { title: 'First demo', date: '2027-01-12', kind: 'commitment' };
+        await owner.post(`${path}/dates`, fields);
+        date = `${path}/dates/${(await milestone())?.id}`;
+      });
+
+      it('never says that it is done, until the agency says so', async () => {
+        expect(await html(lina)).toContain('data-text="First demo: not confirmed yet."');
+        expect(await html(lina)).not.toContain('Done');
+        expect(await html(owner, '/projects')).toContain('1 date needs a status');
+        expect(await html(lina, '/projects')).not.toContain('needs a status');
+        await owner.post(`${date}/status`, { status: 'done' });
+        expect(await html(lina)).toContain('data-text="First demo: done."');
+        expect(await html(owner, '/projects')).not.toContain('needs a status');
+      });
+
+      it('shows that it is late, also on the list of projects', async () => {
+        await owner.post(`${date}/status`, { status: 'late' });
+        expect(await html(lina)).toContain('data-text="First demo: late."');
+        expect(await html(lina, '/projects')).toContain('1 date is late');
+      });
+
+      it('shows the date that was agreed first, also after a second move', async () => {
+        await owner.post(`${date}/status`, { status: 'late' });
+        await owner.post(`${date}/move`, { date: '2027-01-21' });
+        await owner.post(`${date}/move`, { date: '2027-01-22' });
+        expect(await milestone()).toMatchObject({
+          date: '2027-01-22',
+          status: 'planned',
+          movedFrom: '2027-01-12',
+        });
+        expect(await html(lina)).toContain('Moved from Tue, Jan 12');
+        await owner.post(`${date}/move`, { date: '2027-01-12' });
+        expect((await milestone())?.movedFrom).toBeNull();
+      });
+
+      it('refuses a status or a date that does not exist', async () => {
+        expect((await owner.post(`${date}/status`, { status: 'moved' })).status).toBe(404);
+        const response = await owner.post(`${date}/move`, { date: '2027-02-30' });
+        expect(response.status).toBe(422);
+        expect(await response.text()).toContain('Enter the new date.');
+        expect(await milestone()).toMatchObject({ date: '2027-01-12', status: 'planned' });
+      });
+    });
+
+    it('is finished only when the agency says so', async () => {
+      vi.setSystemTime(Date.parse('2027-01-28T12:00:00Z'));
+      expect(await html(lina)).toContain('Day 23, planned 21');
+      await owner.post(`${path}/finished`, { status: 'finished' });
+      expect(await html(lina)).toContain('Finished Thu, Jan 28');
+      await owner.post(`${path}/finished`, { status: 'open' });
+      expect(await html(lina)).toContain('Day 23, planned 21');
     });
 
     it.each([

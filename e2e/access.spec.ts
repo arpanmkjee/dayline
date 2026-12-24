@@ -33,7 +33,7 @@ test('a customer sees only the project that the agency opens', async ({ page, br
   await chooseCustomer(page, hidden.path, customer.company);
   await chooseCustomer(page, theirs.path, 'No customer yet');
   await page.goto('/customers');
-  await expect(customerCard(page, customer).getByRole('link')).toHaveText([hidden.name]);
+  await expect(customerCard(page, customer).locator('.plain-list a')).toHaveText([hidden.name]);
 
   await visitor.goto('/projects');
   await expect(visitor.getByRole('heading', { name: hidden.name })).toBeVisible();
@@ -47,9 +47,9 @@ test('a person can be added, and loses access when removed', async ({ page, brow
   const card = customerCard(page, customer);
   const second = { name: 'Second Person', email: `second-${customer.email}` };
   await card.getByText('Add a person').click();
-  await card.getByLabel('Name').fill(second.name);
+  await card.getByLabel('Name', { exact: true }).fill(second.name);
   await card.getByLabel('Email address').fill(second.email);
-  await card.getByRole('button', { name: 'Add person' }).click();
+  await card.getByRole('button', { name: 'Add and invite person' }).click();
   await expect(page.getByRole('status')).toContainText('Person added.');
 
   const visitor = await newVisitor(browser);
@@ -95,9 +95,9 @@ test('a person at two companies sees the projects of both', async ({ page, brows
   await page.goto('/customers');
   const card = customerCard(page, second);
   await card.getByText('Add a person').click();
-  await card.getByLabel('Name').fill(first.person);
+  await card.getByLabel('Name', { exact: true }).fill(first.person);
   await card.getByLabel('Email address').fill(first.email);
-  await card.getByRole('button', { name: 'Add person' }).click();
+  await card.getByRole('button', { name: 'Add and invite person' }).click();
   await expect(page.getByRole('status')).toContainText('a member of this company too');
 
   const visitor = await newVisitor(browser);
@@ -114,10 +114,10 @@ test('a person at two companies sees the projects of both', async ({ page, brows
 
 test('an email address of the agency shows an error and keeps the text', async ({ page }) => {
   await page.goto('/customers');
-  await page.getByLabel('Company').fill('Another company');
+  await page.getByLabel('Company', { exact: true }).fill('Another company');
   await page.getByLabel('Contact person').fill('Another person');
   await page.getByLabel('Email address').last().fill('maya@northlight.example');
-  await page.getByRole('button', { name: 'Add customer' }).click();
+  await page.getByRole('button', { name: 'Add and invite customer' }).click();
   await expect(page.getByText('This email address belongs to the agency.')).toBeVisible();
-  await expect(page.getByLabel('Company')).toHaveValue('Another company');
+  await expect(page.getByLabel('Company', { exact: true })).toHaveValue('Another company');
 });

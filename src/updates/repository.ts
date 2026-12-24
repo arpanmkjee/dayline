@@ -1,4 +1,5 @@
 import type { Viewer } from '../env';
+import type { Image } from '../images/repository';
 import { nowInSeconds } from '../lib/time';
 
 export interface Comment {
@@ -6,14 +7,20 @@ export interface Comment {
   authorName: string;
   authorCompany: string;
   body: string;
+  images: Image[];
 }
+
+export type NewComment = Omit<Comment, 'images'>;
 
 export interface Update {
   id: string;
   title: string;
   body: string;
+  /** Empty for an update from before the team existed. */
+  authorName: string;
   /** The day it was published, or null for a draft. */
   publishedOn: string | null;
+  images: Image[];
   comments: Comment[];
 }
 
@@ -23,10 +30,12 @@ interface UpdateRow {
   id: string;
   title: string;
   body: string;
+  author_name: string;
   published_on: string | null;
 }
 
 interface CommentRow {
+  id: string;
   update_id: string;
   author_role: Viewer['role'];
   author_name: string;
@@ -34,13 +43,15 @@ interface CommentRow {
   body: string;
 }
 
-const COLUMNS = 'id, title, body, published_on';
+const COLUMNS = 'id, title, body, author_name, published_on';
 
 const toUpdate = (row: UpdateRow): Update => ({
   id: row.id,
   title: row.title,
   body: row.body,
+  authorName: row.author_name,
   publishedOn: row.published_on,
+  images: [],
   comments: [],
 });
 
@@ -54,7 +65,7 @@ export async function listUpdates(
   projectId: string,
 ): Promise<Update[]> {
   const drafts = viewer.role === 'agency' ? '' : 'AND published_at IS NOT NULL';
-  const [updates, comments] = (await db.batch([
+  const [updates, comments, images] = (await db.batch([
     db
       .prepare(
         `SELECT ${COLUMNS} FROM updates WHERE project_id = ? ${drafts}
@@ -63,36 +74,55 @@ export async function listUpdates(
       .bind(projectId),
     db
       .prepare(
-        `SELECT update_id, author_role, author_name, author_company, comments.body
+        `SELECT comments.id, update_id, author_role, comments.author_name, author_company, comments.body
          FROM comments JOIN updates ON updates.id = comments.update_id
          WHERE updates.project_id = ? ${drafts}
          ORDER BY comments.created_at, comments.rowid`,
       )
       .bind(projectId),
-  ])) as [D1Result<UpdateRow>, D1Result<CommentRow>];
-  const byId = new Map(updates.results.map((row) => [row.id, toUpdate(row)]));
+    db
+      .prepare(
+        `SELECT id, name, COALESCE(comment_id, update_id) AS message_id FROM images
+         WHERE project_id = ? AND (comment_id IS NOT NULL OR update_id IS NOT NULL)
+         ORDER BY created_at, rowid`,
+      )
+      .bind(projectId),
+  ])) as [D1Result<UpdateRow>, D1Result<CommentRow>, D1Result<Image & { message_id: string }>];
+  const imagesOf = Map.groupBy(images.results, ({ message_id }) => message_id);
+  const byId = new Map(
+    updates.results.map((row) => [
+      row.id,
+      { ...toUpdate(row), images: imagesOf.get(row.id) ?? [] },
+    ]),
+  );
   for (const row of comments.results) {
     byId.get(row.update_id)?.comments.push({
       authorRole: row.author_role,
       authorName: row.author_name,
       authorCompany: row.author_company,
       body: row.body,
+      images: imagesOf.get(row.id) ?? [],
     });
   }
   return [...byId.values()];
 }
 
-/** For the agency: a draft or a published update, without its comments. */
+/** For the agency: a draft or a published update, with its pictures but without its comments. */
 export async function findUpdate(
   db: D1Database,
   projectId: string,
   id: string,
 ): Promise<Update | null> {
-  const row = await db
-    .prepare(`SELECT ${COLUMNS} FROM updates WHERE id = ? AND project_id = ?`)
-    .bind(id, projectId)
-    .first<UpdateRow>();
-  return row && toUpdate(row);
+  const [updates, images] = (await db.batch([
+    db
+      .prepare(`SELECT ${COLUMNS} FROM updates WHERE id = ? AND project_id = ?`)
+      .bind(id, projectId),
+    db
+      .prepare('SELECT id, name FROM images WHERE update_id = ? ORDER BY created_at, rowid')
+      .bind(id),
+  ])) as [D1Result<UpdateRow>, D1Result<Image>];
+  const [row] = updates.results;
+  return row ? { ...toUpdate(row), images: images.results } : null;
 }
 
 /** Without a day, the update stays a draft. */
@@ -101,15 +131,17 @@ export async function createUpdate(
   projectId: string,
   input: UpdateInput,
   publishedOn: string | null,
+  authorName: string,
 ): Promise<string> {
   const id = crypto.randomUUID();
   const now = nowInSeconds();
   await db
     .prepare(
-      `INSERT INTO updates (id, project_id, title, body, created_at, published_at, published_on)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO updates 
+         (id, project_id, title, body, created_at, published_at, published_on, author_name)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-    .bind(id, projectId, input.title, input.body, now, publishedOn && now, publishedOn)
+    .bind(id, projectId, input.title, input.body, now, publishedOn && now, publishedOn, authorName)
     .run();
   return id;
 }
@@ -150,7 +182,7 @@ export async function addComment(
   db: D1Database,
   projectId: string,
   updateId: string,
-  comment: Comment,
+  comment: NewComment,
 ): Promise<{ id: string; updateTitle: string } | null> {
   const id = crypto.randomUUID();
   const added = await db

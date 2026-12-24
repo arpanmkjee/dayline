@@ -34,7 +34,7 @@ interface PageProps {
   title: string;
   viewer: Viewer;
   agencyName: string;
-  current: 'projects' | 'customers';
+  current: 'projects' | 'customers' | 'team';
   notice?: NoticeKey;
   children: Child;
 }
@@ -57,7 +57,12 @@ export const Page = ({ title, viewer, agencyName, current, notice, children }: P
             <Logo href="/projects" />
             <nav aria-label="Main">
               {link('projects', 'Projects')}
-              {viewer.role === 'agency' && link('customers', 'Customers')}
+              {viewer.role === 'agency' && viewer.isOwner && (
+                <>
+                  {link('customers', 'Customers')}
+                  {link('team', 'Team')}
+                </>
+              )}
             </nav>
           </div>
           <form method="post" action="/sign-out" class="top-group">
