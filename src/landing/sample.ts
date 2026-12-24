@@ -8,6 +8,7 @@ import type { Comment, Update } from '../updates/repository';
 const TODAY = 14;
 
 interface Sample {
+  agencyName: string;
   project: Project;
   plan: Plan;
   requests: Request[];
@@ -32,6 +33,7 @@ export function sampleProject(today: string): Sample {
   const comment = (author: typeof lina, body: string) =>
     ({ ...author, body, images: [] }) as Comment;
   return {
+    agencyName: maya.authorCompany,
     project: {
       id: 'sample',
       name: 'Online shop relaunch',
@@ -44,7 +46,7 @@ export function sampleProject(today: string): Sample {
       remindAfter: 0,
       repository: null,
       shareToken: null,
-      customer: null,
+      customer: { id: 'sample', name: lina.authorCompany },
     },
     plan: {
       features: [

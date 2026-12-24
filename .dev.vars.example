@@ -11,5 +11,9 @@ OWNER_EMAIL="maya@northlight.example"
 OWNER_NAME="Maya Rao"
 AGENCY_NAME="Northlight Studio"
 
+# Turns answers by email into comments. Local work receives no email, so this
+# only shows the answer address in the terminal.
+REPLY_ADDRESS="reply@northlight.example"
+
 # Shows the landing page and the sample project.
 PUBLIC_PAGES="on"

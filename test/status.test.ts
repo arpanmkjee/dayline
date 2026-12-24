@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest';
+import type { Milestone } from '../src/plan/repository';
+import { colorsAt } from '../src/projects/sky';
+import { describeStatus } from '../src/projects/status';
+
+const project = { startDate: '2027-01-06', dayCount: 21, finishedOn: null, archivedOn: null };
+const milestone = (title: string, date: string, more: Partial<Milestone> = {}): Milestone => ({
+  id: title,
+  title,
+  date,
+  kind: 'commitment',
+  status: 'planned',
+  movedFrom: null,
+  ...more,
+});
+const demo = milestone('First demo', '2027-01-12', { status: 'done' });
+const launch = milestone('Launch', '2027-01-26');
+const logo = { title: 'Final logo' };
+
+const status = (
+  milestones: Milestone[],
+  { requests = [logo], today = '2027-01-19', ...more }: Record<string, unknown> = {},
+) =>
+  describeStatus({
+    project: { ...project, ...more },
+    milestones,
+    waiting: (requests as (typeof logo)[]).map(({ title }) => title),
+    today: today as string,
+  });
+
+describe('the status sentence', () => {
+  it('says that the project is on track, what is next and what is needed', () => {
+    expect(status([demo, launch])).toBe(
+      'On track. Next: Launch, on Tue, Jan 26. We need one thing from you: Final logo.',
+    );
+    expect(status([launch], { today: '2027-01-22', requests: [] })).toBe(
+      'On track. Next: Launch, on Tuesday. We need nothing from you.',
+    );
+    expect(status([launch], { today: '2027-01-26', requests: [logo, logo] })).toBe(
+      'On track. Next: Launch, today. We need 2 things from you.',
+    );
+  });
+
+  it('tells the truth about late and moved dates', () => {
+    const late = milestone('Checkout', '2027-01-15', { status: 'late' });
+    const moved = { ...launch, movedFrom: '2027-01-25' };
+    expect(status([late, moved], { requests: [] })).toBe(
+      'Checkout is late. Next: Launch, on Tue, Jan 26, moved from Mon, Jan 25. We need nothing from you.',
+    );
+    expect(status([late, late], { requests: [] })).toMatch(/^2 dates are late\./);
+  });
+
+  it.each([
+    [
+      'a date has passed that nobody confirmed',
+      [{ ...demo, status: 'planned' as const }, launch],
+      {},
+    ],
+    ['there are no dates', [], {}],
+    ['the last day has passed', [launch], { dayCount: 5 }],
+    ['the project did not start', [launch], { startDate: '2027-01-20' }],
+  ])('does not say "On track" when %s', (_, milestones, more) => {
+    expect(status(milestones, more)).not.toContain('On track');
+  });
+
+  it('says that the work is done, and praises kept dates only when all were kept', () => {
+    const finishedOn = '2027-01-19';
+    expect(status([demo], { finishedOn })).toBe('The work is done. Every date was kept.');
+    expect(status([demo, launch], { finishedOn })).toBe('The work is done.');
+    expect(status([], { finishedOn })).toBe('The work is done.');
+  });
+
+  it('is silent for a project that was archived before its end', () => {
+    expect(status([launch], { archivedOn: '2027-01-19' })).toBe('');
+  });
+});
+
+it('the sky has the same color at the top on every day', () => {
+  for (const progress of [0, 0.3, 0.65, 0.8, 1]) {
+    expect(colorsAt(progress).sky[0]).toBe('#1b2140');
+  }
+});

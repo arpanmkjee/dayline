@@ -69,15 +69,15 @@ describe('the language of a customer', () => {
     lina = await signInPerson(LINA);
   });
 
-  const choose = (language: string, emails = 'each') =>
-    lina.post('/settings', { language, emails });
+  const choose = (language: string, fields = {}) =>
+    lina.post('/settings', { language, updates: 'on', ...fields });
   const html = async (browser: Browser, address: string) => (await browser.get(address)).text();
 
   it('changes the pages and the emails for this person only', async () => {
     expect((await choose('ar')).headers.get('Location')).toBe('/settings?notice=settings-saved');
     const page = await html(lina, path);
     expect(page).toContain('<html lang="ar" dir="rtl">');
-    expect(page).toContain('اليوم 14 من 21');
+    expect(page).toContain('اليوم 14<small> من 21');
     expect(await html(owner, path)).toContain('<html lang="en" dir="ltr">');
     await owner.post(`${path}/updates`, { title: 'Search', body: 'Text', action: 'publish' });
     expect(mail.emails[0]?.text).toContain('يمكنك الرد على هذه الرسالة');
@@ -92,7 +92,7 @@ describe('the language of a customer', () => {
     await choose('ar');
     // What people wrote, and names.
     const own =
-      /Dayline|Northlight Studio|Online shop|Summary of|Fern &amp; Fold|Contact at|Maya Rao|Checkout|First demo|Second demo|Shop demo|Final logo|Search is ready|It finds every product\.|Scope\.pdf|Search\.gif|Hello|lina@fernfold\.test|English|Deutsch|\bB\b/g;
+      /Dayline|Northlight Studio|Online shop|Summary of|Fern &amp; Fold|Contact at|Maya Rao|Checkout|First demo|Second demo|Shop demo|Final logo|Search is ready|It finds every product\.|Scope\.pdf|Search\.gif|Hello|lina@fernfold\.test|English|Deutsch|KB|\bB\b/g;
     const stranger = new Browser();
     const arabic = { headers: { 'Accept-Language': 'ar' } };
     const pages = [
@@ -155,16 +155,47 @@ describe('the language of a customer', () => {
   it.each(Object.keys(LANGUAGES) as Language[])(
     'has settings for everybody: %s',
     async (language) => {
-      await choose(language, 'weekly');
+      await choose(language, { weekly: 'on' });
       const page = await html(lina, '/settings');
-      expect(page).toContain(wordsFor(language).settings.weekly);
-      expect(page).toMatch(/value="weekly" checked/);
+      expect(page).toContain(wordsFor(language).settings.events.weekly);
+      expect(page).toMatch(/name="weekly" value="on" checked/);
     },
   );
 
+  it.each([
+    ['updates', ['updates']],
+    ['answers', ['answers']],
+    ['needs', ['request', 'approval']],
+    ['nothing', []],
+  ])('sends only the chosen emails: %s', async (chosen, expected) => {
+    await lina.post('/settings', { language: 'en', [chosen]: 'on' });
+    const getsEmail = async (address: string, fields: Record<string, string>) => {
+      mail.emails.length = 0;
+      const response = await owner.post(address, fields);
+      const isSent = mail.emails.some(({ to }) => to === LINA);
+      return { isSent, notice: response.headers.get('Location') };
+    };
+    const update = { title: 'Search', body: 'Text', action: 'publish' };
+    const steps: Record<string, Awaited<ReturnType<typeof getsEmail>>> = {};
+    steps.updates = await getsEmail(`${path}/updates`, update);
+    const id = await env.DB.prepare('SELECT id FROM updates').first('id');
+    steps.answers = await getsEmail(`${path}/updates/${id}/comments`, { comment: 'Hello' });
+    steps.request = await getsEmail(`${path}/requests`, { title: 'Logo', neededBy: '' });
+    steps.approval = await getsEmail(`${path}/approvals`, { title: 'Demo', details: '' });
+    expect(Object.keys(steps).filter((step) => steps[step]?.isSent)).toEqual(expected);
+    // The agency knows when nobody gets an email.
+    const isAsked = expected.includes('approval');
+    expect(steps.approval.notice).toContain(`notice=approval-added${isAsked ? '' : '-quiet'}`);
+    // The copy of an approval always arrives.
+    mail.emails.length = 0;
+    const approval = await env.DB.prepare('SELECT id FROM approvals').first('id');
+    await lina.post(`${path}/approvals/${approval}/approve`);
+    expect(mail.emails.map(({ to }) => to)).toContain(LINA);
+  });
+
   it('gives no settings page to the agency', async () => {
     expect((await owner.get('/settings')).status).toBe(404);
-    expect((await owner.post('/settings', { language: 'de', emails: 'each' })).status).toBe(404);
+    expect((await owner.post('/settings', { language: 'de', updates: 'on' })).status).toBe(404);
   });
 
   describe('with the link in an email', () => {
@@ -178,7 +209,7 @@ describe('the language of a customer', () => {
       const address = await link();
       const phone = new Browser();
       expect(await html(phone, address)).toContain(LINA);
-      const saved = await phone.post(address, { language: 'de', emails: 'weekly' });
+      const saved = await phone.post(address, { language: 'de', weekly: 'on' });
       expect(saved.headers.get('Location')).toBe(`${address}?notice=settings-saved`);
       expect(await html(phone, `${address}?notice=settings-saved`)).toContain(
         'Einstellungen gespeichert.',
@@ -199,7 +230,7 @@ describe('the language of a customer', () => {
       expect((await new Browser().get(address)).status).toBe(200);
       await env.DB.prepare('DELETE FROM memberships').run();
       expect((await new Browser().get(address)).status).toBe(404);
-      expect((await new Browser().post(address, { language: 'de', emails: 'each' })).status).toBe(
+      expect((await new Browser().post(address, { language: 'de', updates: 'on' })).status).toBe(
         404,
       );
     });

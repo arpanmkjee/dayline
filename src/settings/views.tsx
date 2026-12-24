@@ -1,16 +1,11 @@
 import { LANGUAGES, useWords } from '../i18n';
-import { Field } from '../ui/field';
+import { Checkbox, Field } from '../ui/field';
+import { EMAIL_EVENTS } from './emails';
 import type { Settings } from './repository';
 
 /** For a customer: their language, and how often they get emails. */
 export const SettingsForm = ({ settings, action }: { settings: Settings; action: string }) => {
   const t = useWords().settings;
-  const choice = (value: string, label: string, checked: boolean) => (
-    <label class="check">
-      <input type="radio" name="emails" value={value} checked={checked} />
-      <strong>{label}</strong>
-    </label>
-  );
   return (
     <>
       <div class="stack-small">
@@ -27,8 +22,9 @@ export const SettingsForm = ({ settings, action }: { settings: Settings; action:
         </Field>
         <fieldset class="choices">
           <legend>{t.emails}</legend>
-          {choice('each', t.each, !settings.weekly)}
-          {choice('weekly', t.weekly, settings.weekly)}
+          {EMAIL_EVENTS.map((event) => (
+            <Checkbox label={t.events[event]} name={event} checked={settings.emails[event]} />
+          ))}
           <p class="small">{t.hint}</p>
         </fieldset>
         <div class="actions">

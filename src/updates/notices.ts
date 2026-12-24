@@ -3,7 +3,7 @@ import { wordsFor } from '../i18n';
 import { sendEmails } from '../lib/email';
 import { createPersonalLinks } from '../links/repository';
 import { toPlainText } from '../messages/text';
-import { listReaders, type Project } from '../projects/repository';
+import { listReaders, type Project, type Reader } from '../projects/repository';
 import { createReplyAddresses, replyMarker } from '../replies/address';
 import { customerLink, linkWarning } from '../share/link';
 import { listProjectAgency } from '../team/repository';
@@ -21,15 +21,16 @@ interface Subject {
   update: { id: string; title: string };
 }
 
-/** Writes to each person who wants an email for every update and answer. */
+/** Writes to each person who wants an email about this event. */
 async function writeToReaders(
   env: Bindings,
   { origin, project, update }: Subject,
+  event: 'updates' | 'answers',
   key: string,
   write: (t: ReturnType<typeof wordsFor>, link: string) => { subject: string; text: string },
-): Promise<{ now: number; weekly: number }> {
+): Promise<Reader[]> {
   const all = await listReaders(env.DB, project.id);
-  const readers = all.filter(({ weekly }) => !weekly);
+  const readers = all.filter(({ emails }) => emails[event]);
   const ids = readers.map(({ id }) => id);
   const [replyTo, settings] = await Promise.all([
     createReplyAddresses(env, ids, update.id),
@@ -48,7 +49,7 @@ async function writeToReaders(
         text,
         canReply && t.canReply,
         `${t.footer(env.AGENCY_NAME, project.name)}${linkWarning(project, words)}`,
-        `${t.fewer}\n${origin}/emails/${settings[index]}`,
+        `${t.choose}\n${origin}/emails/${settings[index]}`,
       ];
       return {
         to: email,
@@ -59,12 +60,12 @@ async function writeToReaders(
     }),
     key,
   );
-  return { now: readers.length, weekly: all.length - readers.length };
+  return all;
 }
 
 /**
- * Tells the people at the customer about a new update. Returns how many got an
- * email now, and how many will read it in their weekly summary.
+ * Tells the people at the customer about a new update. Returns everybody who can
+ * read it, also those who chose no email.
  */
 export const announceUpdate = (
   env: Bindings,
@@ -73,7 +74,7 @@ export const announceUpdate = (
 ) => {
   const { project, update } = subject;
   const text = project.emailText ? `${update.title}\n\n${toPlainText(body)}` : update.title;
-  return writeToReaders(env, subject, `update-${update.id}`, ({ email: t }, link) => ({
+  return writeToReaders(env, subject, 'updates', `update-${update.id}`, ({ email: t }, link) => ({
     subject: `${project.name}: ${update.title}`,
     text: `${t.update(authorName, project.name)}\n\n${text}\n\n${project.emailText ? t.updateTextLink : t.updateLink}\n${link}`,
   }));
@@ -125,7 +126,7 @@ export async function announceComment(
   if (!(await isFirstOfBurst(env.DB, comment.id))) return;
   if (comment.authorRole === 'customer') return writeToAgency(env, subject, comment);
   const { project, update } = subject;
-  await writeToReaders(env, subject, `comment-${comment.id}`, ({ email: t }, link) => ({
+  await writeToReaders(env, subject, 'answers', `comment-${comment.id}`, ({ email: t }, link) => ({
     subject: t.commentSubject(project.name, comment.authorName),
     text: `${t.comment(comment.authorName, update.title, project.name)}\n\n${t.commentLink}\n${link}`,
   }));

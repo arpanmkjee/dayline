@@ -27,69 +27,88 @@ interface CardProps {
   isClosed: boolean;
   /** The address of the public link, for a visitor who uses it. */
   sharedPath?: string;
+  isOpen: boolean;
 }
 
 const UpdateCard = (props: CardProps) => {
   const t = useWords();
-  const { project, update, viewer, failed, isClosed, sharedPath } = props;
+  const { project, update, viewer, failed, isClosed, sharedPath, isOpen } = props;
   const path = `/projects/${project.id}/updates/${update.id}`;
   const contentPaths = sharedPath
     ? { projectPath: sharedPath, videoPath: `${sharedPath}/videos` }
     : { projectPath: `/projects/${project.id}` };
   const isAgency = viewer.role === 'agency';
   const failedHere = failed?.form === `comment-${update.id}` ? failed : undefined;
+  const count = update.comments.length;
   return (
-    <article class="card stack-small update" id={`update-${update.id}`}>
-      <div class="update-meta">
-        {update.publishedOn ? (
-          <span>
-            {describeDay(project, update.publishedOn, t)}
-            {update.authorName && `${t.comma}${t.updates.by(update.authorName)}`}
+    <article class="update">
+      <details open={isOpen || failedHere !== undefined}>
+        <summary>
+          <span class="update-meta">
+            {update.publishedOn ? (
+              <span>
+                {describeDay(project, update.publishedOn, t)}
+                {update.authorName && `${t.comma}${t.updates.by(update.authorName)}`}
+                {count > 0 && `${t.comma}${t.updates.commentCount(count)}`}
+              </span>
+            ) : (
+              <strong class="pill">Draft, hidden from your customer</strong>
+            )}
           </span>
-        ) : (
-          <strong class="pill">Draft, hidden from your customer</strong>
-        )}
-        {isAgency && !isClosed && (
-          <a href={`${path}/edit`}>
-            Edit<span class="visually-hidden"> {update.title}</span>
-          </a>
-        )}
-      </div>
-      <h3 dir="auto">{update.title}</h3>
-      <MessageContent {...contentPaths} message={update} />
-      {update.comments.length > 0 && (
-        <ul class="comments" aria-label={t.updates.comments}>
-          {update.comments.map((comment) => (
-            <li class={`comment comment-${comment.authorRole}`}>
-              <strong>{comment.authorName}</strong> <bdi>{comment.authorCompany}</bdi>
-              <MessageContent {...contentPaths} message={comment} />
-            </li>
-          ))}
-        </ul>
-      )}
-      {sharedPath && !isClosed && (
-        <a href={path}>
-          {t.updates.signIn}
-          <span class="visually-hidden">: {update.title}</span>
-        </a>
-      )}
-      {update.publishedOn && !isClosed && !sharedPath && (
-        <form method="post" action={`${path}/comments`} class="comment-form">
-          <Editor
-            projectPath={contentPaths.projectPath}
-            images={failedHere?.images}
-            label={isAgency ? 'Write an answer' : t.updates.ask}
-            name="comment"
-            rows={2}
-            maxlength={MAX_COMMENT}
-            value={failedHere?.values.comment}
-            error={failedHere?.errors.comment}
-          />
-          <button type="submit" class="button button-light">
-            {t.updates.send}
-          </button>
-        </form>
-      )}
+          <h3 dir="auto">{update.title}</h3>
+        </summary>
+        <div class="update-body" id={`update-${update.id}`}>
+          <MessageContent {...contentPaths} message={update} />
+          {isAgency && !isClosed && (
+            <a href={`${path}/edit`}>
+              Edit<span class="visually-hidden"> {update.title}</span>
+            </a>
+          )}
+          {count > 0 && (
+            <ul class="comments" aria-label={t.updates.comments}>
+              {update.comments.map((comment) => (
+                <li class={`comment comment-${comment.authorRole}`}>
+                  <strong>{comment.authorName}</strong> <bdi>{comment.authorCompany}</bdi>
+                  <MessageContent {...contentPaths} message={comment} />
+                </li>
+              ))}
+            </ul>
+          )}
+          {sharedPath && !isClosed && (
+            <a href={path} class="button button-light">
+              {t.updates.signIn}
+              <span class="visually-hidden">: {update.title}</span>
+            </a>
+          )}
+          {update.publishedOn && !isClosed && !sharedPath && (
+            <details class="ask" open={failedHere !== undefined}>
+              <summary class="button button-light">
+                {isAgency ? 'Write an answer' : t.updates.question}
+              </summary>
+              <form
+                method="post"
+                action={`${path}/comments`}
+                class="comment-form"
+                id={`ask-${update.id}`}
+              >
+                <Editor
+                  projectPath={contentPaths.projectPath}
+                  images={failedHere?.images}
+                  label={isAgency ? 'Your answer' : t.updates.ask}
+                  name="comment"
+                  rows={3}
+                  maxlength={MAX_COMMENT}
+                  value={failedHere?.values.comment}
+                  error={failedHere?.errors.comment}
+                />
+                <button type="submit" class="button">
+                  {t.updates.send}
+                </button>
+              </form>
+            </details>
+          )}
+        </div>
+      </details>
     </article>
   );
 };
@@ -103,8 +122,14 @@ interface ListProps {
   sharedPath?: string;
 }
 
-export const UpdateList = (props: ListProps) => {
-  const { project, updates, viewer, failed, isSample = false, sharedPath } = props;
+export const UpdateList = ({
+  project,
+  updates,
+  viewer,
+  failed,
+  isSample = false,
+  sharedPath,
+}: ListProps) => {
   const t = useWords();
   return (
     <section class="stack" aria-labelledby="updates">
@@ -126,8 +151,10 @@ export const UpdateList = (props: ListProps) => {
           failed={failed}
           isClosed={isSample || project.archivedOn !== null}
           sharedPath={sharedPath}
+          isOpen={!update.publishedOn || update === updates.find(({ publishedOn }) => publishedOn)}
         />
       ))}
+      <script type="module" src="/open.js" />
       <MessageScripts canWrite={!isSample && !sharedPath && !project.archivedOn} />
     </section>
   );
@@ -149,8 +176,8 @@ interface FormProps {
 
 export const UpdateForm = (props: FormProps) => {
   const { project, update, values, images, errors = {}, draft, readers, today } = props;
-  const now = readers.filter(({ weekly }) => !weekly).map(({ name }) => name);
-  const later = readers.filter(({ weekly }) => weekly).map(({ name }) => name);
+  const now = readers.filter(({ emails }) => emails.updates).map(({ name }) => name);
+  const quiet = readers.filter(({ emails }) => !emails.updates).map(({ name }) => name);
   const projectPath = `/projects/${project.id}`;
   const path = update ? `${projectPath}/updates/${update.id}` : undefined;
   const isPublished = Boolean(update?.publishedOn);
@@ -194,8 +221,7 @@ export const UpdateForm = (props: FormProps) => {
             <p>
               {now.length > 0 &&
                 `When you publish, ${joinNames(now)} ${now.length > 1 ? 'get' : 'gets'} an email with ${project.emailText ? 'the text of' : 'a link to'} this update. `}
-              {later.length > 0 &&
-                `${joinNames(later)} ${later.length > 1 ? 'read' : 'reads'} it in the weekly summary.`}
+              {quiet.length > 0 && `${joinNames(quiet)} chose no email about updates.`}
               {readers.length === 0 &&
                 'No customer can see this project yet, so nobody can read this update.'}
             </p>

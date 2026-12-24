@@ -60,8 +60,12 @@ approvalAdminRoutes.post(APPROVALS, withProject, async (c) => {
   try {
     const { origin } = new URL(c.req.url);
     const { title } = parsed.value;
-    const people = await askForApproval(c.env, origin, project, { id, title });
-    notice = people > 0 ? 'approval-added' : 'approval-added-unseen';
+    const readers = await askForApproval(c.env, origin, project, { id, title });
+    if (readers.length === 0) notice = 'approval-added-unseen';
+    else
+      notice = readers.some(({ emails }) => emails.needs)
+        ? 'approval-added'
+        : 'approval-added-quiet';
   } catch (cause) {
     console.error('The email that asks for an approval was not sent.', cause);
     notice = 'approval-added-no-email';

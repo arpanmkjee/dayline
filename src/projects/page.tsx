@@ -57,6 +57,7 @@ export async function showProject(c: Context<AppEnv>, failed?: FailedForm) {
     c,
     project.name,
     <ProjectDetail
+      agencyName={c.env.AGENCY_NAME}
       project={project}
       plan={plan}
       requests={requests}

@@ -72,8 +72,9 @@ test('a customer pastes a screenshot into a question', async ({ page, browser })
   await signIn(visitor, customer.email);
   await visitor.goto(project.path);
 
+  await visitor.getByText('Ask a question', { exact: true }).click();
   const paste = () =>
-    visitor.getByLabel('Ask a question').evaluate(async (field) => {
+    visitor.getByLabel('Your question or comment').evaluate(async (field) => {
       const canvas = Object.assign(document.createElement('canvas'), { width: 40, height: 20 });
       canvas.getContext('2d')?.fillRect(0, 0, 40, 20);
       const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done));
@@ -95,6 +96,7 @@ test('a customer pastes a screenshot into a question', async ({ page, browser })
   await page.goto(project.path);
   await expect(page.getByRole('img', { name: 'image.png' })).toBeVisible();
 
+  await visitor.getByText('Ask a question', { exact: true }).click();
   await visitor.locator('input[type="file"]').setInputFiles({
     name: 'drawing.svg',
     mimeType: 'image/svg+xml',

@@ -2,6 +2,7 @@ import { ACTIVE_MEMBERSHIPS } from '../customers/access';
 import type { CustomerName } from '../customers/repository';
 import { randomKey } from '../lib/crypto';
 import { nowInSeconds } from '../lib/time';
+import { EMAIL_COLUMNS, type EmailChoice, type EmailRow, readChoice } from '../settings/emails';
 
 export interface Project {
   id: string;
@@ -278,23 +279,25 @@ export interface Reader {
   email: string;
   /** Null until the person signs in for the first time or chooses one. */
   language: string | null;
-  /** They get one summary each week, and no email about an update or an answer. */
-  weekly: boolean;
+  emails: EmailChoice;
 }
 
 /** The customer people who can see the project. */
 export async function listReaders(db: D1Database, projectId: string): Promise<Reader[]> {
   const { results } = await db
     .prepare(
-      `SELECT users.id, users.name, users.email, users.language, users.weekly_summary FROM users
+      `SELECT users.id, users.name, users.email, users.language, ${EMAIL_COLUMNS} FROM users
        JOIN ${ACTIVE_MEMBERSHIPS} AS memberships ON memberships.user_id = users.id
        JOIN projects ON projects.customer_id = memberships.customer_id
        WHERE projects.id = ? ORDER BY users.name`,
     )
     .bind(projectId)
-    .all<Omit<Reader, 'weekly'> & { weekly_summary: number }>();
-  return results.map(({ weekly_summary, ...reader }) => ({
-    ...reader,
-    weekly: weekly_summary === 1,
+    .all<Omit<Reader, 'emails'> & EmailRow>();
+  return results.map(({ id, name, email, language, ...row }) => ({
+    id,
+    name,
+    email,
+    language,
+    emails: readChoice(row),
   }));
 }

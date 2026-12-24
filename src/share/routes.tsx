@@ -66,6 +66,7 @@ shareRoutes.get(LINK, withSharedProject, async (c) => {
     c,
     <VisitorPage title={project.name} language={language} end={end}>
       <ProjectDetail
+        agencyName={c.env.AGENCY_NAME}
         project={project}
         plan={{ ...plan, payment: null }}
         requests={requests}

@@ -25,7 +25,8 @@ test('a customer approves from the email after the sign-in, and the owner has th
   await customer.goto(await linkInEmail(email, `${project.name}: please approve "${title}"`));
   await expect(customer).toHaveURL('/sign-in');
   await signIn(customer, email, /#approvals$/);
-  await expect(customer.getByText(title)).toBeInViewport();
+  const card = customer.getByRole('region', { name: 'What do you need from me?' });
+  await expect(card.getByText(title)).toBeInViewport();
   await customer.getByRole('button', { name: 'Approve' }).click();
   await expect(customer.getByRole('status')).toHaveText('Approved. Thank you.');
   await expect(customer.getByText(`Approved by ${person}`)).toBeVisible();

@@ -34,7 +34,7 @@ interface News {
 async function findPeople(env: Bindings, now: Date, today: string): Promise<Person[]> {
   const { results } = await env.DB.prepare(
     `SELECT id, email, language, COALESCE(summary_at, 0) AS since FROM users
-     WHERE role = 'customer' AND weekly_summary = 1 ORDER BY id`,
+     WHERE role = 'customer' AND email_weekly = 1 ORDER BY id`,
   ).all<Person>();
   return results.filter(
     ({ since }) =>
@@ -112,7 +112,7 @@ async function writeSummary(env: Bindings, person: Person, origin: string, today
   return {
     to: person.email,
     subject: t.summarySubject(env.AGENCY_NAME),
-    text: `${parts.join('\n\n\n')}\n\n\n${warning}${t.change}\n${origin}/emails/${settings}`,
+    text: `${parts.join('\n\n\n')}\n\n\n${warning}${t.choose}\n${origin}/emails/${settings}`,
   };
 }
 

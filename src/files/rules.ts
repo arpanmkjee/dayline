@@ -10,8 +10,7 @@ const MAX_NAME = 150;
 export const isPdf = ({ name }: Pick<StoredFile, 'name'>) => /\.pdf$/i.test(name);
 
 export function describeSize(size: number): string {
-  if (size < 1024) return `${size} bytes`;
-  if (size < MEGABYTE) return `${Math.round(size / 1024)} KB`;
+  if (size < MEGABYTE) return `${Math.max(1, Math.round(size / 1024))} KB`;
   return `${(size / MEGABYTE).toFixed(1)} MB`;
 }
 

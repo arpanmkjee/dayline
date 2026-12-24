@@ -7,7 +7,7 @@ const NOTICES = {
   'project-reopened': 'Project open again.',
   'project-saved': 'Project saved.',
   'update-published': 'Update published. Your customer gets an email.',
-  'update-published-weekly': 'Update published. Your customer reads it in the weekly summary.',
+  'update-published-quiet': 'Update published. Your customer chose to get no email about updates.',
   'update-published-unseen': 'Update published. This project has no customer who can read it yet.',
   'update-published-no-email':
     'Update published, but the email was not sent. Please tell your customer yourself.',
@@ -34,6 +34,8 @@ const NOTICES = {
   'request-removed': 'Removed from the list.',
   'approval-added': 'Added. Your customer gets an email.',
   'approval-added-unseen': 'Added. This project has no customer who can approve it yet.',
+  'approval-added-quiet':
+    'Added. Your customer chose to get no email about this, so please tell them.',
   'approval-added-no-email':
     'Added, but the email was not sent. Your customer sees it at the top of the page.',
   'approval-removed': 'Removed. Your customer cannot approve it any more.',

@@ -115,13 +115,15 @@ async function announce(
 ): Promise<NoticeKey> {
   const { origin } = new URL(c.req.url);
   try {
-    const { now, weekly } = await announceUpdate(
+    const readers = await announceUpdate(
       c.env,
       { origin, project: c.var.project, update },
       { body, authorName },
     );
-    if (now > 0) return 'update-published';
-    return weekly > 0 ? 'update-published-weekly' : 'update-published-unseen';
+    if (readers.length === 0) return 'update-published-unseen';
+    return readers.some(({ emails }) => emails.updates)
+      ? 'update-published'
+      : 'update-published-quiet';
   } catch (cause) {
     console.error('The email about an update was not sent.', cause);
     return 'update-published-no-email';

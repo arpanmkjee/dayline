@@ -31,7 +31,7 @@ describe('the weekly summary', () => {
     await browser.post('/sign-in', { email: env.OWNER_EMAIL });
     await browser.post('/sign-in/code', { code: mail.lastCode() });
     lina = await signInPerson(LINA);
-    await lina.post('/settings', { language: 'en', emails: 'weekly' });
+    await lina.post('/settings', { language: 'en', weekly: 'on', needs: 'on' });
     vi.setSystemTime(MONDAY - 3 * DAY);
     mail.emails.length = 0;
   });
@@ -47,7 +47,7 @@ describe('the weekly summary', () => {
   };
 
   it('replaces the emails about updates and answers', async () => {
-    expect((await publish('Search')).headers.get('Location')).toContain('update-published-weekly');
+    expect((await publish('Search')).headers.get('Location')).toContain('update-published-quiet');
     const id = await env.DB.prepare('SELECT id FROM updates').first('id');
     await owner.post(`${path}/updates/${id}/comments`, { comment: 'Any question?' });
     expect(mail.emails).toEqual([]);
@@ -102,7 +102,7 @@ describe('the weekly summary', () => {
   });
 
   it('is in the language of the person', async () => {
-    await lina.post('/settings', { language: 'de', emails: 'weekly' });
+    await lina.post('/settings', { language: 'de', weekly: 'on' });
     const [email] = await run(MONDAY);
     expect(email?.subject).toBe('Ihre Woche mit Northlight Studio');
     expect(email?.text).toContain('Tag 13 von 21');

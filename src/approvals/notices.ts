@@ -1,36 +1,43 @@
 import type { Bindings } from '../env';
 import { wordsFor } from '../i18n';
 import { sendEmails } from '../lib/email';
+import { createPersonalLinks } from '../links/repository';
 import { toPlainText } from '../messages/text';
-import { listReaders, type Project } from '../projects/repository';
+import { listReaders, type Project, type Reader } from '../projects/repository';
 import { listProjectAgency } from '../team/repository';
 import { type ApprovalRecord, describeTime } from './repository';
 
 /**
- * Asks each person at the customer. The link needs a sign-in. It also goes to
- * people with a weekly summary, because the agency waits for it. The details
- * stay behind the sign-in, like the text of an update. Returns how many people.
+ * Asks each person at the customer. The link needs a sign-in. The details
+ * stay behind the sign-in, like the text of an update. Returns
+ * everybody who can approve, also those who chose no email.
  */
 export async function askForApproval(
   env: Bindings,
   origin: string,
   project: Project,
   { id, title }: { id: string; title: string },
-): Promise<number> {
-  const readers = await listReaders(env.DB, project.id);
+): Promise<Reader[]> {
+  const all = await listReaders(env.DB, project.id);
+  const readers = all.filter(({ emails }) => emails.needs);
+  const settings = await createPersonalLinks(
+    env,
+    'settings',
+    readers.map(({ id }) => id),
+  );
   await sendEmails(
     env,
-    readers.map(({ email, language }) => {
+    readers.map(({ email, language }, index) => {
       const { email: t } = wordsFor(language);
       return {
         to: email,
         subject: t.approvalSubject(project.name, title),
-        text: `${t.approval(env.AGENCY_NAME, project.name)}\n\n${title}\n\n${t.approvalLink}\n${origin}/projects/${project.id}/approvals/${id}\n\n${t.approvalQuestion}\n\n${t.footer(env.AGENCY_NAME, project.name)}`,
+        text: `${t.approval(env.AGENCY_NAME, project.name)}\n\n${title}\n\n${t.approvalLink}\n${origin}/projects/${project.id}/approvals/${id}\n\n${t.approvalQuestion}\n\n${t.footer(env.AGENCY_NAME, project.name)}\n\n${t.choose}\n${origin}/emails/${settings[index]}`,
       };
     }),
     `approval-${id}`,
   );
-  return readers.length;
+  return all;
 }
 
 /**
