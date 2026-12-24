@@ -1,4 +1,4 @@
-import { en, type Words } from '../i18n';
+import { en, endSentence, type Words } from '../i18n';
 import type { Milestone } from '../plan/repository';
 import { dayOfDate, formatDate } from './days';
 import type { Project } from './repository';
@@ -70,5 +70,5 @@ export function describeStatus(
   const [first, ...others] = waiting;
   if (!first) parts.push(t.needNothing);
   else parts.push(others.length === 0 ? t.needOne(first) : t.needCount(others.length + 1));
-  return parts.join(' ');
+  return parts.map(endSentence).join(' ');
 }

@@ -73,6 +73,15 @@ describe('the language of a customer', () => {
     lina.post('/settings', { language, updates: 'on', ...fields });
   const html = async (browser: Browser, address: string) => (await browser.get(address)).text();
 
+  it('writes German sentences with one period and large nouns', async () => {
+    await owner.post(`${path}/dates`, { title: 'Start', kind: 'key_date', date: '2027-01-26' });
+    await choose('de');
+    const page = await html(lina, path);
+    expect(page).toContain('Als Nächstes: Start, am Di., 26. Jan. Wir brauchen nichts');
+    expect(page).toContain('Di., 26. Jan., in 7 Tagen');
+    expect(page).toContain('Heute, Di., 19. Jan.<');
+  });
+
   it('changes the pages and the emails for this person only', async () => {
     expect((await choose('ar')).headers.get('Location')).toBe('/settings?notice=settings-saved');
     const page = await html(lina, path);

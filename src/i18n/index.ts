@@ -45,6 +45,15 @@ export function pickLanguage(header: string | undefined): Language {
   return wanted.map(({ language }) => language).find(isLanguage) ?? 'en';
 }
 
+/**
+ * For a text that moves into a sentence, such as "Late". Only the first letter
+ * changes, because German nouns keep their large letter: "in 3 Tagen".
+ */
+export const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+
+/** Ends a sentence. A short German date already ends with a period: "19. Jan." */
+export const endSentence = (text: string) => (text.endsWith('.') ? text : `${text}.`);
+
 /** The language of the signed-in person, or of the browser when nobody is signed in. */
 export const languageOf = (c: Context<AppEnv>): Language =>
   c.var.viewer?.language ?? pickLanguage(c.req.header('Accept-Language'));

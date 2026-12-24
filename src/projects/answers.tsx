@@ -1,6 +1,6 @@
 import type { Approval } from '../approvals/repository';
 import { OpenApproval } from '../approvals/views';
-import { useWords } from '../i18n';
+import { lowerFirst, useWords } from '../i18n';
 import type { Milestone } from '../plan/repository';
 import { describeMilestone } from '../plan/views';
 import type { Request } from '../requests/repository';
@@ -63,7 +63,7 @@ const Next = ({
           <strong class="answer-end">
             {when === t.days.today
               ? when
-              : `${formatDate(next.date, t)}${t.comma}${when?.toLocaleLowerCase(t.locale)}`}
+              : `${formatDate(next.date, t)}${t.comma}${lowerFirst(when ?? '')}`}
           </strong>
         </>
       ) : (

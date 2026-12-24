@@ -821,6 +821,13 @@ body:has(.sky) .tab[aria-current] {
   min-height: 44px;
   margin-inline-start: auto;
 }
+.answer .approval .button {
+  margin-inline-start: 0;
+}
+/* A title in another language stays on the side where the page starts. */
+[dir="rtl"] :is(h1, h2, h3, .answer-text)[dir="auto"] {
+  text-align: right;
+}
 .project-parts {
   display: flex;
   flex-direction: column;

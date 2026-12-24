@@ -1,4 +1,4 @@
-import { useWords } from '../i18n';
+import { endSentence, lowerFirst, useWords } from '../i18n';
 import type { Milestone } from '../plan/repository';
 import { describeMilestone } from '../plan/views';
 import type { Update } from '../updates/repository';
@@ -81,9 +81,7 @@ export const LineOfDays = (props: FullLineProps) => {
     names.set(day, [...(names.get(day) ?? []), title]);
     // The distance to a planned date is easy to see here, so only the result shows.
     const isOpen = milestone.status === 'planned' && milestone.date >= today;
-    const text = isOpen
-      ? title
-      : `${title}: ${describeMilestone(milestone, today, t).toLocaleLowerCase(t.locale)}`;
+    const text = isOpen ? title : `${title}: ${lowerFirst(describeMilestone(milestone, today, t))}`;
     dates.set(day, [...(dates.get(day) ?? []), text]);
   }
   const rows = placeMarks(
@@ -101,8 +99,10 @@ export const LineOfDays = (props: FullLineProps) => {
     return {
       date: formatDate(date, t),
       updateNames,
-      title: `${date === today ? t.days.today : t.days.day(day)}${t.comma}${formatDate(date, t)}.`,
-      text: events.length > 0 ? `${events.join('. ')}.` : t.days.nothing,
+      title: endSentence(
+        `${date === today ? t.days.today : t.days.day(day)}${t.comma}${formatDate(date, t)}`,
+      ),
+      text: events.length > 0 ? endSentence(events.join('. ')) : t.days.nothing,
     };
   };
   const current = Math.min(Math.max(dayOfDate(startDate, today), 1), dayCount);
