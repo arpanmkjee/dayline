@@ -3,7 +3,14 @@ import { checkText, type Parsed, result } from '../lib/form';
 import { isDate } from './days';
 import type { ProjectInput } from './repository';
 
-export const PROJECT_FIELDS = ['name', 'summary', 'start', 'days', 'customer'] as const;
+export const PROJECT_FIELDS = [
+  'name',
+  'summary',
+  'start',
+  'days',
+  'customer',
+  'emailText',
+] as const;
 export const MAX_DAYS = 60;
 
 export type ProjectField = (typeof PROJECT_FIELDS)[number];
@@ -16,7 +23,13 @@ export function parseProject(
   const dayCount = /^\d{1,2}$/.test(values.days) ? Number(values.days) : 0;
   return result(
     {
-      project: { name: values.name, summary: values.summary, startDate: values.start, dayCount },
+      project: {
+        name: values.name,
+        summary: values.summary,
+        startDate: values.start,
+        dayCount,
+        emailText: values.emailText === 'on',
+      },
       customerId: values.customer || null,
     },
     {

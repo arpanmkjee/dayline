@@ -10,11 +10,16 @@ export interface Project {
   dayCount: number;
   /** The day that the agency finished the project, or null while it runs. */
   finishedOn: string | null;
+  /** The email about an update contains its text. */
+  emailText: boolean;
   /** The one company that can see the project, if any. */
   customer: CustomerName | null;
 }
 
-export type ProjectInput = Pick<Project, 'name' | 'summary' | 'startDate' | 'dayCount'>;
+export type ProjectInput = Pick<
+  Project,
+  'name' | 'summary' | 'startDate' | 'dayCount' | 'emailText'
+>;
 
 interface ProjectRow {
   id: string;
@@ -23,6 +28,7 @@ interface ProjectRow {
   start_date: string;
   day_count: number;
   finished_on: string | null;
+  email_text: number;
   customer_id: string | null;
   customer_name: string | null;
 }
@@ -44,7 +50,7 @@ async function selectVisible(
   const { results } = await db
     .prepare(
       `SELECT projects.id, projects.name, summary, start_date, day_count,
-              finished_on, customer_id, customers.name AS customer_name
+              finished_on, email_text, customer_id, customers.name AS customer_name
        FROM projects LEFT JOIN customers ON customers.id = projects.customer_id
        WHERE ${access} AND (?2 IS NULL OR projects.id = ?2)
        ORDER BY start_date DESC, projects.name`,
@@ -58,6 +64,7 @@ async function selectVisible(
     startDate: row.start_date,
     dayCount: row.day_count,
     finishedOn: row.finished_on,
+    emailText: row.email_text === 1,
     customer:
       row.customer_id !== null && row.customer_name !== null
         ? { id: row.customer_id, name: row.customer_name }
@@ -80,8 +87,9 @@ export async function createProject(
   const id = crypto.randomUUID();
   await db
     .prepare(
-      `INSERT INTO projects (id, name, summary, start_date, day_count, customer_id, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO projects 
+         (id, name, summary, start_date, day_count, email_text, customer_id, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       id,
@@ -89,6 +97,7 @@ export async function createProject(
       input.summary,
       input.startDate,
       input.dayCount,
+      Number(input.emailText),
       customerId,
       nowInSeconds(),
     )
@@ -109,14 +118,22 @@ export async function updateProject(
   const updated = await db
     .prepare(
       `UPDATE projects
-       SET name = ?1, summary = ?2, start_date = ?3, day_count = ?4, customer_id = ?5
+       SET name = ?1, summary = ?2, start_date = ?3, day_count = ?4, customer_id = ?5, email_text = ?7
        WHERE id = ?6 AND (?5 IS NULL OR NOT EXISTS (
          SELECT 1 FROM comments JOIN updates ON updates.id = comments.update_id
          WHERE updates.project_id = ?6 AND comments.author_role = 'customer'
            AND comments.customer_id IS NOT ?5))
        RETURNING id`,
     )
-    .bind(input.name, input.summary, input.startDate, input.dayCount, customerId, id)
+    .bind(
+      input.name,
+      input.summary,
+      input.startDate,
+      input.dayCount,
+      customerId,
+      id,
+      Number(input.emailText),
+    )
     .first();
   return updated !== null;
 }

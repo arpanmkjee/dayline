@@ -1,6 +1,14 @@
 import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { addCustomer, addProject, type Browser, count, signInOwner, signInPerson } from './helpers';
+import {
+  addCustomer,
+  addProject,
+  type Browser,
+  catchEmails,
+  count,
+  signInOwner,
+  signInPerson,
+} from './helpers';
 
 const PROJECT = {
   name: 'Online shop relaunch',
@@ -14,6 +22,7 @@ describe('the agency', () => {
   let owner: Browser;
 
   beforeEach(async () => {
+    catchEmails();
     owner = await signInOwner();
   });
 

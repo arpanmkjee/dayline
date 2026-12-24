@@ -3,13 +3,15 @@ import type { AppEnv } from '../env';
 import { readFields } from '../lib/form';
 import { ID } from '../lib/id';
 import { Page } from '../ui/layout';
-import { readNotice } from '../ui/notices';
+import { type NoticeKey, readNotice } from '../ui/notices';
 import { render } from '../ui/render';
 import { CUSTOMER_FIELDS, PERSON_FIELDS, parseCustomer, parsePerson } from './form';
+import { invite } from './invitation';
 import {
   addPerson,
   createCustomer,
-  customerExists,
+  findCustomer,
+  findMember,
   listCustomers,
   removePerson,
 } from './repository';
@@ -38,22 +40,34 @@ async function show(c: Context<AppEnv>, failed?: FailedForm) {
   );
 }
 
+/** Emails the invitation, and goes back to the page with what happened. */
+async function inviteAndGoBack(
+  c: Context<AppEnv>,
+  person: { email: string; company: string },
+  notice: NoticeKey,
+) {
+  const sent = await invite(c.env, new URL(c.req.url).origin, person);
+  return c.redirect(`/customers?notice=${sent ? notice : 'invitation-not-sent'}`, 303);
+}
+
 customerRoutes.get('/customers', (c) => show(c));
 
 customerRoutes.post('/customers', async (c) => {
   const values = await readFields(c, CUSTOMER_FIELDS);
   const parsed = parseCustomer(values);
   if (!parsed.ok) return show(c, { customerId: null, values, errors: parsed.errors });
-  const added = await createCustomer(c.env.DB, parsed.value.company, parsed.value.person);
+  const { company, person } = parsed.value;
+  const added = await createCustomer(c.env.DB, company, person);
   if (added === 'agency') {
     return show(c, { customerId: null, values, errors: { email: AGENCY_EMAIL } });
   }
-  return c.redirect('/customers?notice=customer-added', 303);
+  return inviteAndGoBack(c, { email: person.email, company }, 'customer-added');
 });
 
 customerRoutes.post(`/customers/${ID}/people`, async (c) => {
   const customerId = c.req.param('id');
-  if (!(await customerExists(c.env.DB, customerId))) return c.notFound();
+  const customer = await findCustomer(c.env.DB, customerId);
+  if (!customer) return c.notFound();
   const values = { company: '', ...(await readFields(c, PERSON_FIELDS)) };
   const parsed = parsePerson(values);
   if (!parsed.ok) return show(c, { customerId, values, errors: parsed.errors });
@@ -62,8 +76,13 @@ customerRoutes.post(`/customers/${ID}/people`, async (c) => {
     const email = added === 'agency' ? AGENCY_EMAIL : ALREADY_MEMBER;
     return show(c, { customerId, values, errors: { email } });
   }
-  const notice = added === 'joined' ? 'member-added' : 'person-added';
-  return c.redirect(`/customers?notice=${notice}`, 303);
+  const invitation = { email: parsed.value.email, company: customer.name };
+  return inviteAndGoBack(c, invitation, added === 'joined' ? 'member-added' : 'person-added');
+});
+
+customerRoutes.post(`/customers/${ID}/people/:personId/invite`, async (c) => {
+  const member = await findMember(c.env.DB, c.req.param('id'), c.req.param('personId'));
+  return member ? inviteAndGoBack(c, member, 'invited') : c.notFound();
 });
 
 customerRoutes.post(`/customers/${ID}/people/:personId/remove`, async (c) => {

@@ -33,6 +33,7 @@ export function sampleProject(today: string): Sample {
       startDate,
       dayCount: 21,
       finishedOn: null,
+      emailText: false,
       customer: null,
     },
     plan: {

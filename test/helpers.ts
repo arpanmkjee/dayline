@@ -118,7 +118,13 @@ export async function addCustomer(company: string, email: string): Promise<strin
 export const addProject = (name: string, customerId: string | null = null) =>
   createProject(
     env.DB,
-    { name, summary: `Summary of ${name}`, startDate: '2027-01-06', dayCount: 21 },
+    {
+      name,
+      summary: `Summary of ${name}`,
+      startDate: '2027-01-06',
+      dayCount: 21,
+      emailText: false,
+    },
     customerId,
   );
 

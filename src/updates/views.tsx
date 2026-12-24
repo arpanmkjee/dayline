@@ -157,7 +157,7 @@ export const UpdateForm = ({ project, update, values, errors = {}, readers, toda
           {!isPublished && (
             <p>
               {readers.length > 0
-                ? `When you publish, ${joinNames(readers)} ${readers.length > 1 ? 'get' : 'gets'} an email with a link to this update.`
+                ? `When you publish, ${joinNames(readers)} ${readers.length > 1 ? 'get' : 'gets'} an email with ${project.emailText ? 'the text of' : 'a link to'} this update.`
                 : 'No customer can see this project yet, so nobody can read this update.'}
             </p>
           )}

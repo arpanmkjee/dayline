@@ -27,9 +27,14 @@ export const NOTICES = {
   'date-removed': 'Date removed.',
   'link-added': 'Link added.',
   'link-removed': 'Link removed.',
-  'customer-added': 'Customer added. Now you can choose them for a project.',
-  'person-added': 'Person added. They can sign in now.',
-  'member-added': 'This person already had access, so they are now a member of this company too.',
+  'customer-added':
+    'Customer added. The contact person gets an email. Now you can choose the customer for a project.',
+  'person-added': 'Person added. They get an email with a link to sign in.',
+  'member-added':
+    'This person already had access. They are now a member of this company too, and get an email.',
+  invited: 'Invitation sent.',
+  'invitation-not-sent':
+    'This person has access, but the email was not sent. Try "Invite again" later.',
   'person-removed': 'Person removed. They can no longer see the projects of this company.',
 } as const;
 

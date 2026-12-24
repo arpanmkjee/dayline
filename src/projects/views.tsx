@@ -3,7 +3,7 @@ import type { Viewer } from '../env';
 import type { Errors } from '../lib/form';
 import type { Plan } from '../plan/repository';
 import { Features, KeyDates, Links, Payment } from '../plan/views';
-import { Field } from '../ui/field';
+import { Checkbox, Field } from '../ui/field';
 import type { Update } from '../updates/repository';
 import { UpdateList } from '../updates/views';
 import { describePosition, formatDate } from './days';
@@ -254,6 +254,12 @@ export const ProjectForm = ({ projectId, customers, values, errors = {} }: FormP
           maxlength={300}
           rows={3}
           required
+        />
+        <Checkbox
+          label="Put the text of each update in the email"
+          name="emailText"
+          checked={values.emailText === 'on'}
+          hint="Your customer reads it without signing in, and so can anyone who gets the email from them."
         />
         <div class="actions">
           <button type="submit" class="button">

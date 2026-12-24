@@ -48,8 +48,20 @@ export async function listCustomers(db: D1Database): Promise<Customer[]> {
 export const listCustomerNames = async (db: D1Database) =>
   (await db.prepare('SELECT id, name FROM customers ORDER BY name').all<CustomerName>()).results;
 
-export const customerExists = async (db: D1Database, id: string) =>
-  (await db.prepare('SELECT 1 FROM customers WHERE id = ?').bind(id).first()) !== null;
+export const findCustomer = (db: D1Database, id: string) =>
+  db.prepare('SELECT id, name FROM customers WHERE id = ?').bind(id).first<CustomerName>();
+
+/** Returns null when the person is not a member of this company. */
+export const findMember = (db: D1Database, customerId: string, personId: string) =>
+  db
+    .prepare(
+      `SELECT users.email, customers.name AS company FROM memberships
+       JOIN users ON users.id = memberships.user_id
+       JOIN customers ON customers.id = memberships.customer_id
+       WHERE customers.id = ? AND users.id = ?`,
+    )
+    .bind(customerId, personId)
+    .first<{ email: string; company: string }>();
 
 type NewPerson = Omit<Person, 'id'>;
 

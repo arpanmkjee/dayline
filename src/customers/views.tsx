@@ -54,14 +54,21 @@ const CustomerCard = ({ customer, failed }: CardProps) => (
             <br />
             <span class="email">{person.email}</span>
           </div>
-          <details>
-            <summary aria-label={`Remove ${person.name}`}>Remove</summary>
-            <form method="post" action={`/customers/${customer.id}/people/${person.id}/remove`}>
-              <button type="submit" class="button button-danger">
-                Yes, remove {person.name}
+          <div class="row-tools">
+            <form method="post" action={`/customers/${customer.id}/people/${person.id}/invite`}>
+              <button type="submit" class="link-button">
+                Invite again<span class="visually-hidden">: {person.name}</span>
               </button>
             </form>
-          </details>
+            <details>
+              <summary aria-label={`Remove ${person.name}`}>Remove</summary>
+              <form method="post" action={`/customers/${customer.id}/people/${person.id}/remove`}>
+                <button type="submit" class="button button-danger">
+                  Yes, remove {person.name}
+                </button>
+              </form>
+            </details>
+          </div>
         </li>
       ))}
     </ul>
@@ -70,7 +77,7 @@ const CustomerCard = ({ customer, failed }: CardProps) => (
       <form method="post" action={`/customers/${customer.id}/people`} class="stack">
         <PersonFields failed={failed} personLabel="Name" />
         <button type="submit" class="button button-light">
-          Add person
+          Add and invite person
         </button>
       </form>
     </details>
@@ -125,7 +132,7 @@ export const CustomersPage = ({ customers, failed }: PageProps) => {
         />
         <PersonFields failed={failedNew} personLabel="Contact person" />
         <button type="submit" class="button">
-          Add customer
+          Add and invite customer
         </button>
       </form>
     </>

@@ -64,6 +64,7 @@ projectAdminRoutes.get('/projects/new', (c) =>
     start: todayIn(c.env.TIME_ZONE),
     days: '21',
     customer: '',
+    emailText: '',
   }),
 );
 
@@ -83,6 +84,7 @@ projectAdminRoutes.get(`/projects/${ID}/edit`, withProject, (c) => {
     start: project.startDate,
     days: String(project.dayCount),
     customer: project.customer?.id ?? '',
+    emailText: project.emailText ? 'on' : '',
   };
   return showForm(c, values, project.id);
 });

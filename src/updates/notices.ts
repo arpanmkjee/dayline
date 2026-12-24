@@ -4,8 +4,9 @@ import { listReaders, type Project } from '../projects/repository';
 import { isFirstOfBurst } from './repository';
 
 /**
- * The emails name the project and the update, but they never contain the text
- * of an update or a comment. That stays behind the sign-in.
+ * The emails name the project and the update. The text stays behind the sign-in,
+ * unless the agency chose for this project to email the text of its updates. The
+ * text of a comment is never in an email.
  */
 interface Subject {
   /** The address of the app, such as https://portal.example.com. */
@@ -21,8 +22,16 @@ const footer = (env: Bindings, { project }: Subject) =>
   `You get this email because ${env.AGENCY_NAME} works with you on "${project.name}".`;
 
 /** Tells every person at the customer about a new update. Returns how many people. */
-export async function announceUpdate(env: Bindings, subject: Subject): Promise<number> {
+export async function announceUpdate(
+  env: Bindings,
+  subject: Subject,
+  body: string,
+): Promise<number> {
   const { project, update } = subject;
+  const text = project.emailText ? `${update.title}\n\n${body}` : update.title;
+  const link = project.emailText
+    ? 'Ask your questions here'
+    : 'Read it and ask your questions here';
   const readers = await listReaders(env.DB, project.id);
   if (readers.length === 0) return 0;
   await sendEmails(
@@ -30,7 +39,7 @@ export async function announceUpdate(env: Bindings, subject: Subject): Promise<n
     readers.map(({ email }) => ({
       to: email,
       subject: `${project.name}: ${update.title}`,
-      text: `${env.OWNER_NAME} posted an update on "${project.name}":\n${update.title}\n\nRead it and ask your questions here:\n${linkTo(subject)}\n\n${footer(env, subject)}`,
+      text: `${env.OWNER_NAME} posted an update on "${project.name}":\n\n${text}\n\n${link}:\n${linkTo(subject)}\n\n${footer(env, subject)}`,
     })),
     `update-${update.id}`,
   );

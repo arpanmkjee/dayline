@@ -97,11 +97,11 @@ async function showForm(
 /** Emails the customer, and returns the notice that says what happened. */
 async function announce(
   c: Context<AppEnv>,
-  update: { id: string; title: string },
+  { body, ...update }: { id: string; title: string; body: string },
 ): Promise<NoticeKey> {
   const { origin } = new URL(c.req.url);
   try {
-    const people = await announceUpdate(c.env, { origin, project: c.var.project, update });
+    const people = await announceUpdate(c.env, { origin, project: c.var.project, update }, body);
     return people > 0 ? 'update-published' : 'update-published-unseen';
   } catch (cause) {
     console.error('The email about an update was not sent.', cause);
@@ -120,7 +120,7 @@ updateRoutes.post(UPDATES, withProject, async (c) => {
   const { project } = c.var;
   const day = publish ? todayIn(c.env.TIME_ZONE) : null;
   const id = await createUpdate(c.env.DB, project.id, parsed.value, day);
-  const notice = publish ? await announce(c, { id, title: parsed.value.title }) : 'draft-saved';
+  const notice = publish ? await announce(c, { id, ...parsed.value }) : 'draft-saved';
   return c.redirect(`/projects/${project.id}?notice=${notice}`, 303);
 });
 
@@ -140,7 +140,7 @@ updateRoutes.post(`${UPDATE}/edit`, withProject, async (c) => {
   const day = publish ? todayIn(c.env.TIME_ZONE) : null;
   if (!(await saveUpdate(c.env.DB, project.id, update.id, parsed.value, day))) return c.notFound();
   const saved = update.publishedOn ? 'update-saved' : 'draft-saved';
-  const notice = publish ? await announce(c, { id: update.id, title: parsed.value.title }) : saved;
+  const notice = publish ? await announce(c, { id: update.id, ...parsed.value }) : saved;
   return c.redirect(`/projects/${project.id}?notice=${notice}`, 303);
 });
 

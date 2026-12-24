@@ -18,6 +18,25 @@ interface FieldProps {
   children?: Child;
 }
 
+interface CheckboxProps {
+  label: string;
+  name: string;
+  checked: boolean;
+  value?: string;
+  /** What happens when the box is checked. */
+  hint?: string;
+}
+
+export const Checkbox = ({ label, name, checked, value = 'on', hint }: CheckboxProps) => (
+  <label class="check">
+    <input type="checkbox" name={name} value={value} checked={checked} />
+    <span>
+      <strong>{label}</strong>
+      {hint && <small>{hint}</small>}
+    </span>
+  </label>
+);
+
 /** A label, its control and its error, tied together for screen readers. */
 export const Field = ({ label, error, rows, children, value, ...control }: FieldProps) => {
   const errorId = `${control.name}-error`;

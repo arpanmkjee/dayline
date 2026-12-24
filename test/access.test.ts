@@ -58,6 +58,7 @@ const ROUTES: Record<string, 'everyone' | 'signed in' | 'agency'> = {
   'POST /customers': 'agency',
   'POST /customers/:id/people': 'agency',
   'POST /customers/:id/people/:personId/remove': 'agency',
+  'POST /customers/:id/people/:personId/invite': 'agency',
 };
 
 const TABLES = [

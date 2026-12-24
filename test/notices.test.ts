@@ -35,6 +35,8 @@ describe('email notices', () => {
     owner = await signInOwner();
     await owner.post(`/customers/${fern}/people`, { person: 'Jonas Weber', email: JONAS });
     path = `/projects/${await addProject('Online shop relaunch', fern)}`;
+    mail.emails.length = 0;
+    mail.keys.length = 0;
     lina = await signInPerson(LINA);
   });
 
@@ -55,6 +57,27 @@ describe('email notices', () => {
     const all = JSON.stringify(mail.emails);
     expect(all).not.toContain('secret text');
     expect(all).not.toContain('private question');
+  });
+
+  it('contain the text of an update when the project says so, but no comment', async () => {
+    const id = path.split('/').at(-1);
+    await owner.post(`${path}/edit`, {
+      name: 'Online shop relaunch',
+      summary: 'A faster shop.',
+      start: '2027-01-06',
+      days: '21',
+      customer: String(
+        await env.DB.prepare('SELECT customer_id FROM projects WHERE id = ?')
+          .bind(id)
+          .first('customer_id'),
+      ),
+      emailText: 'on',
+    });
+    expect(await (await owner.get(`${path}/updates/new`)).text()).toContain('the text of this');
+    await publish();
+    expect(mail.emails[0]?.text).toContain('Checkout works\n\nThe secret text.\n');
+    await comment(lina, 'My private question');
+    expect(JSON.stringify(mail.emails)).not.toContain('private question');
   });
 
   it('are not sent for a draft, and are sent once when it is published', async () => {
@@ -107,6 +130,44 @@ describe('email notices', () => {
     vi.setSystemTime(Date.now() + 11 * MINUTE);
     await comment(lina, 'Much later');
     expect(mail.emails).toHaveLength(2);
+  });
+
+  describe('for a new person', () => {
+    const ELLEN = 'ellen@oakstreet.test';
+    const add = () =>
+      owner.post('/customers', { company: 'Oak Street', person: 'Ellen Park', email: ELLEN });
+    const ellen = async () => {
+      const row = await env.DB.prepare(
+        `SELECT '/customers/' || customer_id || '/people/' || user_id AS path FROM memberships
+         JOIN users ON users.id = user_id WHERE email = ?`,
+      )
+        .bind(ELLEN)
+        .first<{ path: string }>();
+      return row?.path as string;
+    };
+
+    it('invite them, with the address for the sign-in', async () => {
+      const response = await add();
+      expect(response.headers.get('Location')).toBe('/customers?notice=customer-added');
+      expect(mail.emails).toHaveLength(1);
+      expect(mail.emails[0]).toMatchObject({
+        to: ELLEN,
+        subject: 'Northlight Studio opened a project page for Oak Street',
+      });
+      expect(mail.emails[0]?.text).toContain(`${ORIGIN}/projects\n`);
+      expect(mail.emails[0]?.text).not.toMatch(/\d{6}/);
+    });
+
+    it('can be sent again, also after a failure', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.mocked(fetch).mockResolvedValueOnce(new Response('{}', { status: 429 }));
+      expect((await add()).headers.get('Location')).toContain('invitation-not-sent');
+      const again = await owner.post(`${await ellen()}/invite`);
+      expect(again.headers.get('Location')).toBe('/customers?notice=invited');
+      expect(mail.emails.map(({ to }) => to)).toEqual([ELLEN]);
+      const other = `/customers/${crypto.randomUUID()}/people/${(await ellen()).split('/').at(-1)}`;
+      expect((await owner.post(`${other}/invite`)).status).toBe(404);
+    });
   });
 
   it('do not stop a comment when they cannot be sent', async () => {
