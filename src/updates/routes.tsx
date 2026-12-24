@@ -1,7 +1,12 @@
 import { type Context, Hono } from 'hono';
 import type { AppEnv } from '../env';
-import { checkText, type Errors, readFields } from '../lib/form';
+import { emptyTrash } from '../files/trash';
+import type { Image } from '../images/repository';
+import { findImages, setImages } from '../images/repository';
+import { readImageIds } from '../images/routes';
+import { type Errors, readFields } from '../lib/form';
 import { ID, idParam } from '../lib/id';
+import { checkMessage } from '../messages/form';
 import { todayIn } from '../projects/days';
 import { withProject } from '../projects/middleware';
 import { showInProjects, showProject } from '../projects/page';
@@ -40,9 +45,11 @@ commentRoutes.post(`${UPDATE}/comments`, withProject, async (c) => {
   const { project, viewer } = c.var;
   const updateId = c.req.param('updateId');
   const values = await readFields(c, ['comment']);
-  const error = checkText(values.comment, 'a comment', MAX_COMMENT);
+  const images = await findImages(c.env.DB, viewer, project.id, await readImageIds(c));
+  const error = checkMessage(values.comment, images, 'a comment', MAX_COMMENT);
   if (error) {
     return showProject(c, {
+      images,
       form: `comment-${updateId}`,
       values,
       errors: { comment: error },
@@ -56,6 +63,8 @@ commentRoutes.post(`${UPDATE}/comments`, withProject, async (c) => {
   };
   const added = await addComment(c.env.DB, project.id, updateId, comment);
   if (!added) return c.notFound();
+  const ids = images.map(({ id }) => id);
+  await setImages(c.env.DB, viewer, project.id, { commentId: added.id }, ids);
   const subject = {
     origin: new URL(c.req.url).origin,
     project,
@@ -75,6 +84,7 @@ export const updateRoutes = new Hono<AppEnv>();
 async function showForm(
   c: Context<AppEnv>,
   values: UpdateValues,
+  images: Image[],
   update?: Update,
   errors?: Errors<UpdateField>,
 ) {
@@ -86,12 +96,23 @@ async function showForm(
       project={project}
       update={update}
       values={values}
+      images={images}
       errors={errors}
       readers={(await listReaders(c.env.DB, project.id)).map(({ name }) => name)}
       today={todayIn(c.env.TIME_ZONE)}
     />,
     errors ? 422 : 200,
   );
+}
+
+/** The pictures that the form sent, as far as they exist. */
+const readImages = async (c: Context<AppEnv>) =>
+  findImages(c.env.DB, c.var.viewer, c.var.project.id, await readImageIds(c));
+
+async function saveImages(c: Context<AppEnv>, updateId: string, images: Image[]) {
+  const ids = images.map(({ id }) => id);
+  await setImages(c.env.DB, c.var.viewer, c.var.project.id, { updateId }, ids);
+  c.executionCtx.waitUntil(emptyTrash(c.env));
 }
 
 /** Emails the customer, and returns the notice that says what happened. */
@@ -109,24 +130,27 @@ async function announce(
   }
 }
 
-updateRoutes.get(`${UPDATES}/new`, withProject, (c) => showForm(c, { title: '', body: '' }));
+updateRoutes.get(`${UPDATES}/new`, withProject, (c) => showForm(c, { title: '', body: '' }, []));
 
 updateRoutes.post(UPDATES, withProject, async (c) => {
   const { action, ...values } = await readFields(c, [...UPDATE_FIELDS, 'action']);
-  const parsed = parseUpdate(values);
-  if (!parsed.ok) return showForm(c, values, undefined, parsed.errors);
+  const images = await readImages(c);
+  const parsed = parseUpdate(values, images);
+  if (!parsed.ok) return showForm(c, values, images, undefined, parsed.errors);
   // Only a clear "publish" shows the update to customers.
   const publish = action === 'publish';
   const { project } = c.var;
   const day = publish ? todayIn(c.env.TIME_ZONE) : null;
   const id = await createUpdate(c.env.DB, project.id, parsed.value, day);
+  await saveImages(c, id, images);
   const notice = publish ? await announce(c, { id, ...parsed.value }) : 'draft-saved';
   return c.redirect(`/projects/${project.id}?notice=${notice}`, 303);
 });
 
 updateRoutes.get(`${UPDATE}/edit`, withProject, async (c) => {
   const update = await findUpdate(c.env.DB, c.var.project.id, c.req.param('updateId'));
-  return update ? showForm(c, { title: update.title, body: update.body }, update) : c.notFound();
+  if (!update) return c.notFound();
+  return showForm(c, { title: update.title, body: update.body }, update.images, update);
 });
 
 updateRoutes.post(`${UPDATE}/edit`, withProject, async (c) => {
@@ -134,11 +158,13 @@ updateRoutes.post(`${UPDATE}/edit`, withProject, async (c) => {
   const update = await findUpdate(c.env.DB, project.id, c.req.param('updateId'));
   if (!update) return c.notFound();
   const { action, ...values } = await readFields(c, [...UPDATE_FIELDS, 'action']);
-  const parsed = parseUpdate(values);
-  if (!parsed.ok) return showForm(c, values, update, parsed.errors);
+  const images = await readImages(c);
+  const parsed = parseUpdate(values, images);
+  if (!parsed.ok) return showForm(c, values, images, update, parsed.errors);
   const publish = !update.publishedOn && action === 'publish';
   const day = publish ? todayIn(c.env.TIME_ZONE) : null;
   if (!(await saveUpdate(c.env.DB, project.id, update.id, parsed.value, day))) return c.notFound();
+  await saveImages(c, update.id, images);
   const saved = update.publishedOn ? 'update-saved' : 'draft-saved';
   const notice = publish ? await announce(c, { id: update.id, ...parsed.value }) : saved;
   return c.redirect(`/projects/${project.id}?notice=${notice}`, 303);
@@ -147,5 +173,6 @@ updateRoutes.post(`${UPDATE}/edit`, withProject, async (c) => {
 updateRoutes.post(`${UPDATE}/delete`, withProject, async (c) => {
   const { project } = c.var;
   const deleted = await deleteUpdate(c.env.DB, project.id, c.req.param('updateId'));
+  c.executionCtx.waitUntil(emptyTrash(c.env));
   return deleted ? c.redirect(`/projects/${project.id}?notice=update-deleted`, 303) : c.notFound();
 });

@@ -135,6 +135,19 @@ export const count = async (table: string) =>
 
 const streamOf = (text: string) => new Response(text).body as ReadableStream;
 
+/** Adds a picture to an update, and returns its id. */
+export async function addPicture(projectId: string, updateId: string): Promise<string> {
+  const id = crypto.randomUUID();
+  await env.FILES.put(id, 'GIF89a');
+  await env.DB.prepare(
+    `INSERT INTO images (id, project_id, update_id, name, type, created_at)
+     VALUES (?, ?, ?, 'Search.gif', 'image/gif', 0)`,
+  )
+    .bind(id, projectId, updateId)
+    .run();
+  return id;
+}
+
 /** Adds one of everything to a project, and returns the ids. */
 export async function fillProject(projectId: string) {
   await addFeature(env.DB, projectId, { title: 'Checkout', status: 'planned' });
@@ -151,13 +164,15 @@ export async function fillProject(projectId: string) {
   await addFile(env, projectId, { name: 'Scope.pdf', size: 4 }, streamOf('%PDF'));
   await addRequest(env.DB, projectId, { title: 'Final logo', neededBy: null });
   const { features, milestones, links, files } = await readPlan(env.DB, projectId);
+  const updateId = await createUpdate(
+    env.DB,
+    projectId,
+    { title: 'Search is ready', body: 'It finds every product.' },
+    '2027-01-15',
+  );
   return {
-    updateId: await createUpdate(
-      env.DB,
-      projectId,
-      { title: 'Search is ready', body: 'It finds every product.' },
-      '2027-01-15',
-    ),
+    updateId,
+    imageId: await addPicture(projectId, updateId),
     featureId: features[0]?.id as string,
     dateId: milestones[0]?.id as string,
     linkId: links[0]?.id as string,

@@ -1,5 +1,6 @@
 import type { Bindings } from '../env';
 import { sendEmails } from '../lib/email';
+import { toPlainText } from '../messages/text';
 import { listReaders, type Project } from '../projects/repository';
 import { isFirstOfBurst } from './repository';
 
@@ -28,7 +29,7 @@ export async function announceUpdate(
   body: string,
 ): Promise<number> {
   const { project, update } = subject;
-  const text = project.emailText ? `${update.title}\n\n${body}` : update.title;
+  const text = project.emailText ? `${update.title}\n\n${toPlainText(body)}` : update.title;
   const link = project.emailText
     ? 'Ask your questions here'
     : 'Read it and ask your questions here';

@@ -8,8 +8,11 @@ import { authRoutes } from './auth/routes';
 import { customerRoutes } from './customers/routes';
 import type { AppEnv } from './env';
 import { fileAdminRoutes, fileRoutes, isUpload } from './files/routes';
+import { imageRoutes } from './images/routes';
 import { landingRoutes } from './landing/routes';
 import { isLocal, secretProblems, settingProblems } from './lib/settings';
+import { messageRoutes } from './messages/routes';
+import { PLAYER_HOSTS } from './messages/video';
 import { planRoutes } from './plan/routes';
 import { projectAdminRoutes, projectRoutes } from './projects/routes';
 import { requestRoutes } from './requests/routes';
@@ -28,6 +31,7 @@ app.use(
       fontSrc: ["'self'"],
       imgSrc: ["'self'"],
       connectSrc: ["'self'"],
+      frameSrc: PLAYER_HOSTS,
       formAction: ["'self'"],
       baseUri: ["'none'"],
       frameAncestors: ["'none'"],
@@ -95,6 +99,8 @@ app.use(requireViewer);
 app.route('/', projectRoutes);
 app.route('/', commentRoutes);
 app.route('/', fileRoutes);
+app.route('/', imageRoutes);
+app.route('/', messageRoutes);
 
 // 3. The agency.
 app.use(requireAgency);

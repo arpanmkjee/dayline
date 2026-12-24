@@ -26,7 +26,8 @@ const planned = { status: 'planned', movedFrom: null } as const;
 export function sampleProject(today: string): Sample {
   const startDate = dateOfDay(today, 2 - TODAY);
   const on = (day: number) => dateOfDay(startDate, day);
-  const comment = (author: typeof lina, body: string) => ({ ...author, body }) as Comment;
+  const comment = (author: typeof lina, body: string) =>
+    ({ ...author, body, images: [] }) as Comment;
   return {
     project: {
       id: 'sample',
@@ -77,8 +78,9 @@ export function sampleProject(today: string): Sample {
       {
         id: 'checkout',
         title: 'Checkout works from cart to receipt',
-        body: 'You can now place a test order from start to finish. Card payments and the receipt page both work.\nNext, I will finish the order emails and check the shop on older phones.',
+        body: 'You can now place a test order from start to finish. Card payments and the receipt page both work.\n\n**What comes next**\n- Finish the order emails\n- Check the shop on older phones',
         publishedOn: today,
+        images: [],
         comments: [
           comment(lina, 'This looks great. Can customers add a gift note?'),
           comment(maya, 'Yes. I added gift notes to the feature list, and they fit before launch.'),
@@ -89,6 +91,7 @@ export function sampleProject(today: string): Sample {
         title: 'Product pages and search are ready',
         body: 'All 48 products have their new pages. Search finds products by name, color and size.',
         publishedOn: on(10),
+        images: [],
         comments: [],
       },
       {
@@ -96,6 +99,7 @@ export function sampleProject(today: string): Sample {
         title: 'First demo is online',
         body: 'The demo link is on this page. Please look at the home page and tell me what you think of the photo sizes.',
         publishedOn: on(7),
+        images: [],
         comments: [comment(lina, 'The photos look right to us.')],
       },
     ],

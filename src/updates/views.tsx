@@ -1,5 +1,7 @@
 import type { Viewer } from '../env';
+import type { Image } from '../images/repository';
 import type { Errors } from '../lib/form';
+import { Editor, MessageContent, MessageScripts } from '../messages/views';
 import { dayOfDate, formatDate } from '../projects/days';
 import type { FailedForm } from '../projects/failed-form';
 import type { Project } from '../projects/repository';
@@ -23,7 +25,8 @@ interface CardProps {
 }
 
 const UpdateCard = ({ project, update, viewer, failed, isClosed }: CardProps) => {
-  const path = `/projects/${project.id}/updates/${update.id}`;
+  const projectPath = `/projects/${project.id}`;
+  const path = `${projectPath}/updates/${update.id}`;
   const isAgency = viewer.role === 'agency';
   const failedHere = failed?.form === `comment-${update.id}` ? failed : undefined;
   return (
@@ -41,27 +44,28 @@ const UpdateCard = ({ project, update, viewer, failed, isClosed }: CardProps) =>
         )}
       </div>
       <h3>{update.title}</h3>
-      <p class="prose">{update.body}</p>
+      <MessageContent projectPath={projectPath} message={update} />
       {update.comments.length > 0 && (
         <ul class="comments" aria-label="Comments">
           {update.comments.map((comment) => (
             <li class={`comment comment-${comment.authorRole}`}>
               <strong>{comment.authorName}</strong> <span>{comment.authorCompany}</span>
-              <p class="prose">{comment.body}</p>
+              <MessageContent projectPath={projectPath} message={comment} />
             </li>
           ))}
         </ul>
       )}
       {update.publishedOn && !isClosed && (
         <form method="post" action={`${path}/comments`} class="comment-form">
-          <Field
+          <Editor
+            projectPath={projectPath}
+            images={failedHere?.images}
             label={isAgency ? 'Write an answer' : 'Ask a question or add a comment'}
             name="comment"
             rows={2}
             maxlength={MAX_COMMENT}
             value={failedHere?.values.comment}
             error={failedHere?.errors.comment}
-            required
           />
           <button type="submit" class="button button-light">
             Send
@@ -103,6 +107,7 @@ export const UpdateList = ({ project, updates, viewer, failed, isSample = false 
         isClosed={isSample || project.archivedOn !== null}
       />
     ))}
+    <MessageScripts canWrite={!isSample && !project.archivedOn} />
   </section>
 );
 
@@ -115,13 +120,15 @@ interface FormProps {
   /** The update that is edited, or nothing for a new one. */
   update?: Update;
   values: UpdateValues;
+  images: Image[];
   errors?: Errors<UpdateField>;
   /** The names of the people who get an email when the update is published. */
   readers: string[];
   today: string;
 }
 
-export const UpdateForm = ({ project, update, values, errors = {}, readers, today }: FormProps) => {
+export const UpdateForm = (props: FormProps) => {
+  const { project, update, values, images, errors = {}, readers, today } = props;
   const projectPath = `/projects/${project.id}`;
   const path = update ? `${projectPath}/updates/${update.id}` : undefined;
   const isPublished = Boolean(update?.publishedOn);
@@ -136,7 +143,7 @@ export const UpdateForm = ({ project, update, values, errors = {}, readers, toda
           method="post"
           action={path ? `${path}/edit` : `${projectPath}/updates`}
           class="stack"
-          data-preview
+          data-preview={`${projectPath}/preview`}
         >
           <Field
             label="What changed?"
@@ -146,15 +153,20 @@ export const UpdateForm = ({ project, update, values, errors = {}, readers, toda
             maxlength={MAX_TITLE}
             required
           />
-          <Field
+          <Editor
+            projectPath={projectPath}
+            images={images}
             label="Tell your customer in a few sentences"
             name="body"
             value={values.body}
             error={errors.body}
             maxlength={MAX_BODY}
             rows={8}
-            required
           />
+          <p class="small">
+            Paste a YouTube or Loom link on its own line, and your customer can play the video on
+            the page.
+          </p>
           {!isPublished && (
             <p>
               {readers.length > 0
@@ -181,12 +193,12 @@ export const UpdateForm = ({ project, update, values, errors = {}, readers, toda
           <h2 id="preview">Your customer sees</h2>
           <div class="card stack-small">
             <span>{describeDay(project, update?.publishedOn ?? today)}</span>
-            <h3 data-preview-of="title" data-empty="Your title">
+            <h3 data-preview-title data-empty="Your title">
               {values.title || 'Your title'}
             </h3>
-            <p class="prose" data-preview-of="body" data-empty="Your text">
-              {values.body || 'Your text'}
-            </p>
+            <div data-preview-body>
+              <MessageContent projectPath={projectPath} message={{ body: values.body, images }} />
+            </div>
           </div>
         </section>
       </div>
@@ -201,6 +213,7 @@ export const UpdateForm = ({ project, update, values, errors = {}, readers, toda
           </form>
         </details>
       )}
+      <MessageScripts canWrite />
       <script type="module" src="/preview.js" />
     </>
   );

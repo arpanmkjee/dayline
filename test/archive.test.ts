@@ -124,12 +124,12 @@ describe('the archive', () => {
 
     it('removes a project with its files, also from the archive', async () => {
       const other = await addProject('Booking', fern);
-      const { fileId } = await fillProject(other);
+      const { fileId, imageId } = await fillProject(other);
       await archive();
       const response = await owner.post(`${path}/delete`, { confirm: 'Online shop' });
       expect(response.headers.get('Location')).toBe('/projects?notice=project-deleted');
       expect([await count('projects'), await count('updates')]).toEqual([1, 1]);
-      expect(await storedFiles()).toEqual([fileId]);
+      expect(await storedFiles()).toEqual([fileId, imageId].sort());
       expect((await readPlan(env.DB, other)).files).toHaveLength(1);
     });
 
@@ -156,7 +156,7 @@ describe('the archive', () => {
       const broken = { ...env, FILES: { delete: () => Promise.reject(new Error('offline')) } };
       await env.DB.prepare('DELETE FROM projects').run();
       await expect(emptyTrash(broken as unknown as typeof env)).rejects.toThrow();
-      expect(await storedFiles()).toHaveLength(1);
+      expect(await storedFiles()).toHaveLength(2);
       await emptyTrash(env);
       expect(await storedFiles()).toEqual([]);
       expect(await count('file_trash')).toBe(0);

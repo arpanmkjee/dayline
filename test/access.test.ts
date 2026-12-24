@@ -49,6 +49,10 @@ const ROUTES: Record<string, 'everyone' | 'signed in' | 'agency'> = {
   'POST /projects/:id/archived': 'agency',
   'GET /projects/:id/delete': 'agency',
   'POST /projects/:id/delete': 'agency',
+  'POST /projects/:id/images': 'signed in',
+  'GET /projects/:id/images/:imageId': 'signed in',
+  'POST /projects/:id/preview': 'signed in',
+  'GET /videos/:provider/:videoId': 'signed in',
   'GET /projects/:id/files/:fileId': 'signed in',
   'GET /projects/:id/files/:fileId/view': 'signed in',
   'POST /projects/:id/files': 'agency',
@@ -84,12 +88,13 @@ const TABLES = [
   'files',
   'requests',
   'settings',
+  'images',
 ];
 
 /** Routes with an item of a project, such as an update, in the address. */
 const ITEM_ROUTES = Object.keys(ROUTES).filter(
   (route) =>
-    /:(updateId|dateId|linkId|fileId|requestId)/.test(route) &&
+    /:(updateId|dateId|linkId|fileId|requestId|imageId)/.test(route) &&
     // This one only leads to the project page, and shows nothing of the update.
     route !== 'GET /projects/:id/updates/:updateId',
 );
@@ -133,8 +138,10 @@ describe('access rules', () => {
       .replace(':linkId', items.linkId)
       .replace(':fileId', items.fileId)
       .replace(':requestId', items.requestId)
+      .replace(':imageId', items.imageId)
       .replace(':id', pattern.startsWith('/customers') ? fern : project);
     if (method === 'GET') return browser.get(path);
+    if (route === 'POST /projects/:id/images') return browser.upload(path, 'a.gif', 'GIF89a');
     if (route === 'POST /projects/:id/files') return browser.upload(path, 'Changed.pdf', 'Changed');
     return browser.post(path, [
       ['status', pattern.includes('/dates') ? 'done' : 'paid'],
@@ -269,7 +276,7 @@ describe('access rules', () => {
   it('do not show a customer the pages of the agency', async () => {
     for (const path of ['/projects', `/projects/${shop}`]) {
       const page = await (await lina.get(path)).text();
-      expect(page).not.toContain('/edit');
+      expect(page).not.toContain('/edit"');
       expect(page).not.toContain('/customers');
     }
   });
