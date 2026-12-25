@@ -12,6 +12,8 @@ const LIST_FORM = 'feature-list';
 
 interface FeaturesProps extends PlanProps {
   groups: PhaseGroup[];
+  /** For the agency: what is wrong with the tool that fills the phases. */
+  sourceProblem: string | null;
 }
 
 const FeatureTools = ({ features, phases }: { features: Feature[]; phases: Phase[] }) => (
@@ -85,21 +87,36 @@ const PhaseTools = ({
             <button type="submit" class="button button-light">
               Save phase
             </button>
-            {!isFirst && (
+            {!isFirst && !phase.source && (
               <button type="submit" name="move" value="up" class="button button-light">
                 Move up
               </button>
             )}
           </div>
         </form>
+        {(phase.source || phase.isHidden) && (
+          <form method="post" action={`${path}/hidden`}>
+            <button
+              type="submit"
+              name="hidden"
+              value={phase.isHidden ? 'no' : 'yes'}
+              class="button button-light"
+            >
+              {phase.isHidden ? 'Show to customer' : 'Hide from customer'}
+              <span class="visually-hidden">: {phase.title}</span>
+            </button>
+          </form>
+        )}
       </details>
-      <RemoveForm action={`${path}/remove`} title={phase.title} />
+      {!phase.source && !phase.isHidden && (
+        <RemoveForm action={`${path}/remove`} title={phase.title} />
+      )}
     </div>
   );
 };
 
 /** For the agency: every phase is open, and each one can change. */
-const FeatureEditor = (props: FeaturesProps) => {
+const FeatureEditor = (props: Omit<FeaturesProps, 'sourceProblem'>) => {
   const { projectPath, plan, today, failed, groups } = props;
   const { features, phases } = plan;
   const own = failed?.form === 'feature' ? failed : undefined;
@@ -116,6 +133,7 @@ const FeatureEditor = (props: FeaturesProps) => {
               <div class="row">
                 <PhaseTitle group={group} today={today} />
               </div>
+              {group.phase?.isHidden && <p class="small">Hidden from your customer</p>}
               {group.phase && (
                 <PhaseTools
                   projectPath={projectPath}
@@ -188,13 +206,18 @@ const FeatureRows = ({ features }: { features: Feature[] }) => {
 };
 
 /** What the customer gets. In a project with phases, the customer sees the roadmap instead. */
-export const Features = (props: FeaturesProps) => {
+export const Features = ({ sourceProblem, ...props }: FeaturesProps) => {
   const t = useWords();
   const { plan, isAgency } = props;
   return (
     <section class="card" aria-labelledby="features">
       <h2 id="features">{isAgency ? 'Features' : t.plan.features}</h2>
       {plan.features.length + plan.phases.length === 0 && <p class="empty">{t.plan.noFeatures}</p>}
+      {isAgency && sourceProblem && (
+        <p class="date-late">
+          {sourceProblem} Check its address in "Edit project", and the key LINEAR_API_KEY.
+        </p>
+      )}
       {isAgency ? <FeatureEditor {...props} /> : <FeatureRows features={plan.features} />}
     </section>
   );

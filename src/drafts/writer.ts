@@ -13,7 +13,7 @@ export interface Source {
   projectName: string;
   /** What the agency typed. It can be empty. */
   note: string;
-  /** The titles of new work on GitHub. */
+  /** The titles of new work on GitHub and in Linear. */
   work: string[];
   language: DraftLanguage;
 }

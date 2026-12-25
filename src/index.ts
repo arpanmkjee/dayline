@@ -4,6 +4,7 @@ import { deleteExpiredSessions } from './auth/sessions';
 import type { Bindings } from './env';
 import { emptyTrash } from './files/trash';
 import { deleteUnusedImages } from './images/repository';
+import { syncLinear } from './linear/sync';
 import { deleteExpiredLinks } from './links/repository';
 import { sendReminders } from './projects/reminders';
 import { receiveReply } from './replies/receive';
@@ -20,6 +21,7 @@ export default {
       deleteExpiredSessions(env.DB),
       deleteUnusedImages(env.DB).then(() => emptyTrash(env)),
       deleteExpiredLinks(env.DB),
+      syncLinear(env),
       sendReminders(env),
       sendSummaries(env),
     ]);
