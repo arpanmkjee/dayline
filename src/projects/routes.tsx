@@ -5,6 +5,8 @@ import { emptyTrash } from '../files/trash';
 import { wordsFor } from '../i18n';
 import { type Errors, readFields } from '../lib/form';
 import { ID } from '../lib/id';
+import { syncProject } from '../linear/sync';
+import { forgetSource } from '../plan/source';
 import { DeletePage, WRONG_NAME } from '../ui/delete-page';
 import { todayIn } from './days';
 import { PROJECT_FIELDS, type ProjectField, type ProjectValues, parseProject } from './form';
@@ -67,6 +69,18 @@ async function showForm(
   );
 }
 
+/** Shows the phases at once, without a wait for the next hour. False when Linear gives nothing. */
+async function readLinear(c: Context<AppEnv>, id: string, linearProject: string | null) {
+  if (!linearProject) return true;
+  try {
+    await syncProject(c.env, { id, linearProject });
+    return true;
+  } catch (cause) {
+    console.error('Linear did not give the phases.', cause);
+    return false;
+  }
+}
+
 projectAdminRoutes.get('/projects/new', (c) =>
   showForm(c, {
     name: '',
@@ -77,6 +91,7 @@ projectAdminRoutes.get('/projects/new', (c) =>
     emailText: '',
     remind: '3',
     repository: '',
+    linear: '',
     showHours: '',
     agreedHours: '',
     hoursPeriod: 'project',
@@ -88,7 +103,8 @@ projectAdminRoutes.post('/projects', async (c) => {
   const parsed = parseProject(values, await listCustomerNames(c.env.DB));
   if (!parsed.ok) return showForm(c, values, undefined, parsed.errors);
   const id = await createProject(c.env.DB, parsed.value.project, parsed.value.customerId);
-  return c.redirect(`/projects/${id}?notice=project-added`, 303);
+  const isRead = await readLinear(c, id, parsed.value.project.linearProject);
+  return c.redirect(`/projects/${id}?notice=project-added${isRead ? '' : '-no-linear'}`, 303);
 });
 
 projectAdminRoutes.get(`/projects/${ID}/edit`, withProject, (c) => {
@@ -102,6 +118,7 @@ projectAdminRoutes.get(`/projects/${ID}/edit`, withProject, (c) => {
     emailText: project.emailText ? 'on' : '',
     remind: String(project.remindAfter),
     repository: project.repository ?? '',
+    linear: project.linearProject ?? '',
     showHours: project.showHours ? 'on' : '',
     agreedHours: String(project.agreedHours ?? ''),
     hoursPeriod: project.hoursMonthly ? 'month' : 'project',
@@ -118,7 +135,10 @@ projectAdminRoutes.post(`/projects/${ID}/edit`, withProject, async (c) => {
   if (!(await updateProject(c.env.DB, id, parsed.value.project, parsed.value.customerId))) {
     return showForm(c, values, id, { customer: HAS_COMMENTS });
   }
-  return c.redirect(`/projects/${id}?notice=project-saved`, 303);
+  const { linearProject } = parsed.value.project;
+  if (linearProject !== c.var.project.linearProject) await forgetSource(c.env.DB, id);
+  const isRead = await readLinear(c, id, linearProject);
+  return c.redirect(`/projects/${id}?notice=project-saved${isRead ? '' : '-no-linear'}`, 303);
 });
 
 projectAdminRoutes.post(`/projects/${ID}/finished`, withProject, async (c) => {

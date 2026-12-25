@@ -1,6 +1,6 @@
 import { type Context, Hono } from 'hono';
 import { draftFor } from '../drafts/draft';
-import { type DraftState, MAX_NOTE } from '../drafts/views';
+import { type DraftState, hasSource, MAX_NOTE } from '../drafts/views';
 import { DRAFT_LANGUAGES, type DraftLanguage } from '../drafts/writer';
 import type { AppEnv } from '../env';
 import { emptyTrash } from '../files/trash';
@@ -146,13 +146,17 @@ updateRoutes.post(`${UPDATES}/draft`, withProject, async (c) => {
   const { note, language: chosen } = await readFields(c, ['note', 'language']);
   const language = Object.hasOwn(DRAFT_LANGUAGES, chosen) ? (chosen as DraftLanguage) : 'en';
   const state = { note, language };
-  const error = note || !project.repository ? checkText(note, 'a short note', MAX_NOTE) : undefined;
+  const error = note || !hasSource(project) ? checkText(note, 'a short note', MAX_NOTE) : undefined;
   if (error) return showForm(c, EMPTY, [], undefined, undefined, { ...state, error });
-  const { draft, isGitHubClosed } = await draftFor(c.env, project, note, language);
+  const { draft, closed } = await draftFor(c.env, project, note, language);
   const messages = [
-    isGitHubClosed &&
+    closed.includes('GitHub') &&
       `Dayline cannot read ${project.repository}. Check its name, and the GitHub token for a private repository.`,
-    !draft && !isGitHubClosed && 'There is no new work since your last update. Type a short note.',
+    closed.includes('Linear') &&
+      'Dayline cannot read the Linear project. Check its address, and the key LINEAR_API_KEY.',
+    !draft &&
+      closed.length === 0 &&
+      'There is no new work since your last update. Type a short note.',
     draft?.isWritten && 'The draft is below. Check it, then publish it.',
     draft &&
       !draft.isWritten &&

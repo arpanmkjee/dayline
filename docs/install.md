@@ -44,6 +44,7 @@ The command opens Cloudflare in your browser to sign you in, and then asks these
 | Address for answers | Turns answers by email into comments. Type `none` for now, and add it later with [Answers by email](#answers-by-email). |
 | Demo data | Adds made-up customers and projects. The answer is no unless you type `y`. |
 | API key of Resend | The key from step 1. The terminal does not show it. |
+| Linear key | Only for phases from Linear. See [Phases from Linear](#phases-from-linear). |
 | GitHub token | Only for drafts from private repositories. See [Drafts from GitHub](#drafts-from-github). |
 | European Union | Stores the database and the files only there. You cannot change this later. Cloudflare can still keep short-lived copies of uploaded files [in other places](https://developers.cloudflare.com/kv/reference/data-location/). |
 
@@ -99,6 +100,21 @@ Open **Edit project** and enter the repository, such as `northlight/shop`. Then 
 A public repository needs nothing else. For private ones, make a [fine-grained token](https://github.com/settings/personal-access-tokens/new) that can only read **Contents** of the repositories you choose. Then run `npm run deploy -- --edit` and paste it when it asks. A token ends after some time, and Dayline then says that it cannot read the repository.
 
 Workers AI writes the drafts. Its free part has a limit for each day, and on the free plan it stops there and costs nothing. Dayline then puts your note and the titles in the form instead. On the paid plan of Workers, use above the free part costs money.
+
+## Phases from Linear
+
+If you plan in [Linear](https://linear.app), Dayline can fill the phases of a project from its milestones. This is optional.
+
+1. In Linear, make a [personal API key](https://linear.app/settings/account/security). Give it only the **Read** permission, and only the teams of your client projects. An admin may first have to allow keys for members.
+2. Run `npm run deploy -- --edit` and paste the key when it asks.
+3. In Dayline, open **Edit project** and paste the address of the project page in Linear.
+
+Each milestone becomes a phase with its name, its target date and a count such as "8 of 12 parts ready". Each issue in the milestone is one part. Issues that are in triage, canceled or duplicates do not count. Dayline reads Linear when you save the project, and then every hour, for up to 20 projects in each hour.
+
+- **Your client sees the names of your milestones**, so write names that they understand. You can also change a name or a date in Dayline, and it then stays, or hide a phase.
+- Dayline does not ask Linear for issue titles, people, comments or priorities to make the phases. It reads the titles of finished issues only for the draft of an update, which only you see until you publish it.
+- When Linear does not answer, your client keeps the last numbers, and the project page tells you after some hours.
+- Without the address, the phases that have features stay as your own, and the others go away.
 
 ## Demo data
 

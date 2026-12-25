@@ -32,7 +32,9 @@ export interface Tools {
   withFile(name: string, contents: string, use: (path: string) => Promise<void>): Promise<void>;
 }
 
-type Secrets = Partial<Record<'AUTH_SECRET' | 'RESEND_API_KEY' | 'GITHUB_TOKEN', string>>;
+type Secrets = Partial<
+  Record<'AUTH_SECRET' | 'RESEND_API_KEY' | 'GITHUB_TOKEN' | 'LINEAR_API_KEY', string>
+>;
 
 /** A problem that the person can correct. It needs no stack trace. */
 export class Stop extends Error {}
@@ -262,6 +264,15 @@ async function chooseSecrets(tools: Tools, existing: string[], edit: boolean): P
         'A token of GitHub starts with "github_pat_".',
     });
     if (token) secrets.GITHUB_TOKEN = token;
+    const linear = await tools.ask({
+      text: existing.includes('LINEAR_API_KEY')
+        ? 'Linear key for phases (press Enter to keep the current one)'
+        : 'Linear key for phases from Linear milestones (press Enter for none)',
+      secret: true,
+      check: (value) =>
+        value !== '' && !value.startsWith('lin_api_') && 'A key of Linear starts with "lin_api_".',
+    });
+    if (linear) secrets.LINEAR_API_KEY = linear;
   }
   return secrets;
 }

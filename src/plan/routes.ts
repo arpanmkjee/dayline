@@ -30,6 +30,7 @@ import {
   setMilestoneStatus,
   setPaymentStatus,
 } from './repository';
+import { setPhaseHidden } from './source';
 
 const PROJECT = `/projects/${ID}` as const;
 const PAYMENT = `${PROJECT}/payments/${idParam('paymentId')}` as const;
@@ -74,6 +75,17 @@ planRoutes.post(PHASE, withProject, async (c) => {
   if (!(await savePhase(c.env.DB, c.var.project.id, id, parsed.value))) return c.notFound();
   if (move === 'up') await movePhaseUp(c.env.DB, c.var.project.id, id);
   return back(c, 'phase-saved');
+});
+
+planRoutes.post(`${PHASE}/hidden`, withProject, async (c) => {
+  const isHidden = (await readFields(c, ['hidden'])).hidden === 'yes';
+  const changed = await setPhaseHidden(
+    c.env.DB,
+    c.var.project.id,
+    c.req.param('phaseId'),
+    isHidden,
+  );
+  return changed ? back(c, isHidden ? 'phase-hidden' : 'phase-shown') : c.notFound();
 });
 
 planRoutes.post(`${PHASE}/remove`, withProject, async (c) => {

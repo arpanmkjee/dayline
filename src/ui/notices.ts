@@ -6,6 +6,10 @@ const NOTICES = {
   'project-finished': 'Project finished.',
   'project-reopened': 'Project open again.',
   'project-saved': 'Project saved.',
+  'project-added-no-linear':
+    'Project added, but Dayline could not read the Linear project. Check its address and the key LINEAR_API_KEY.',
+  'project-saved-no-linear':
+    'Project saved, but Dayline could not read the Linear project. Check its address and the key LINEAR_API_KEY.',
   'update-published': 'Update published. Your customer gets an email.',
   'update-published-quiet': 'Update published. Your customer chose to get no email about updates.',
   'update-published-unseen': 'Update published. This project has no customer who can read it yet.',
@@ -24,6 +28,8 @@ const NOTICES = {
   'features-saved': 'Features saved.',
   'phase-added': 'Phase added.',
   'phase-saved': 'Phase saved.',
+  'phase-hidden': 'Hidden. Your customer does not see this phase or its features.',
+  'phase-shown': 'Your customer sees this phase again.',
   'phase-removed': 'Phase removed. Its features are still in the project.',
   'date-added': 'Date added.',
   'date-done': 'Marked as done.',

@@ -14,6 +14,8 @@ const LIST_FORM = 'feature-list';
 interface FeaturesProps extends PlanProps {
   /** False before the first day, and after the project is finished. */
   isRunning: boolean;
+  /** For the agency: what is wrong with the tool that fills the phases. */
+  sourceProblem: string | null;
 }
 
 const FeatureTools = ({ features, phases }: { features: Feature[]; phases: Phase[] }) => (
@@ -87,7 +89,7 @@ const PhaseTools = ({
             <button type="submit" class="button button-light">
               Save phase
             </button>
-            {!isFirst && (
+            {!isFirst && !phase.source && (
               <button type="submit" name="move" value="up" class="button button-light">
                 Move up
               </button>
@@ -95,7 +97,21 @@ const PhaseTools = ({
           </div>
         </form>
       </details>
-      <RemoveForm action={`${path}/remove`} title={phase.title} />
+      {phase.source || phase.isHidden ? (
+        <form method="post" action={`${path}/hidden`}>
+          <button
+            type="submit"
+            name="hidden"
+            value={phase.isHidden ? 'no' : 'yes'}
+            class="button button-light"
+          >
+            {phase.isHidden ? 'Show to customer' : 'Hide from customer'}
+            <span class="visually-hidden">: {phase.title}</span>
+          </button>
+        </form>
+      ) : (
+        <RemoveForm action={`${path}/remove`} title={phase.title} />
+      )}
     </div>
   );
 };
@@ -118,6 +134,7 @@ const FeatureEditor = (props: PlanProps & { groups: PhaseGroup[] }) => {
               <div class="row">
                 <PhaseTitle group={group} today={today} />
               </div>
+              {group.phase?.isHidden && <p class="small">Hidden from your customer</p>}
               {group.phase && (
                 <PhaseTools
                   projectPath={projectPath}
@@ -178,7 +195,7 @@ const FeatureEditor = (props: PlanProps & { groups: PhaseGroup[] }) => {
 };
 
 /** What the customer gets. Without phases, it is one list. */
-export const Features = ({ isRunning, ...props }: FeaturesProps) => {
+export const Features = ({ isRunning, sourceProblem, ...props }: FeaturesProps) => {
   const t = useWords();
   const { plan, today, isAgency } = props;
   const groups = groupByPhase(plan, isRunning);
@@ -186,6 +203,11 @@ export const Features = ({ isRunning, ...props }: FeaturesProps) => {
     <section class="card" aria-labelledby="features">
       <h2 id="features">{isAgency ? 'Features' : t.plan.features}</h2>
       {plan.features.length + plan.phases.length === 0 && <p class="empty">{t.plan.noFeatures}</p>}
+      {isAgency && sourceProblem && (
+        <p class="date-late">
+          {sourceProblem} Check its address in "Edit project", and the key LINEAR_API_KEY.
+        </p>
+      )}
       {isAgency ? (
         <FeatureEditor {...props} groups={groups} />
       ) : plan.phases.length === 0 ? (

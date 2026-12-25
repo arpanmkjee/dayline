@@ -1256,6 +1256,11 @@ ol.prose {
   cursor: default;
 }
 
+.field small {
+  font-size: 15px;
+  font-weight: 400;
+}
+
 /* The phases of a longer project */
 .phases {
   margin: 10px 0 0;
