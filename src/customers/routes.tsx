@@ -59,8 +59,13 @@ async function show(c: Context<AppEnv>, failed?: FailedForm) {
 }
 
 /** Emails the invitation, and goes back to the page with what happened. */
-async function inviteAndGoBack(c: Context<AppEnv>, person: Invitation, notice: NoticeKey) {
-  const sent = await invite(c.env, new URL(c.req.url).origin, person);
+async function inviteAndGoBack(
+  c: Context<AppEnv>,
+  person: Invitation,
+  notice: NoticeKey,
+  customerId?: string,
+) {
+  const sent = await invite(c.env, new URL(c.req.url).origin, person, customerId);
   return c.redirect(`/customers?notice=${sent ? notice : 'invitation-not-sent'}`, 303);
 }
 
@@ -97,12 +102,14 @@ customerRoutes.post(`/customers/${ID}/people`, async (c) => {
   const { email, language = null } = parsed.value;
   const known = await findLanguage(c.env.DB, email);
   const invitation = { email, language: known ?? language, company: customer.name };
-  return inviteAndGoBack(c, invitation, added === 'joined' ? 'member-added' : 'person-added');
+  const notice = added === 'joined' ? 'member-added' : 'person-added';
+  return inviteAndGoBack(c, invitation, notice, customerId);
 });
 
 customerRoutes.post(`/customers/${ID}/people/:personId/invite`, async (c) => {
-  const member = await findMember(c.env.DB, c.req.param('id'), c.req.param('personId'));
-  return member ? inviteAndGoBack(c, member, 'invited') : c.notFound();
+  const customerId = c.req.param('id');
+  const member = await findMember(c.env.DB, customerId, c.req.param('personId'));
+  return member ? inviteAndGoBack(c, member, 'invited', customerId) : c.notFound();
 });
 
 customerRoutes.post(`/customers/${ID}/people/:personId/remove`, async (c) => {

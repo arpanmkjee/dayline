@@ -92,8 +92,6 @@ export const en = {
     days: (count: number) => (count === 1 ? '1 day' : `${count} days`),
     planned: (count: number) => `Planned: ${count === 1 ? '1 day' : `${count} days`}`,
     started: (date: string) => `Started ${date}`,
-    news: 'How many updates?',
-    updates: (count: number) => (count === 1 ? '1 update' : `${count} updates`),
     dates: 'Were the dates kept?',
     kept: (kept: number, total: number) => `${kept} of ${total} kept`,
     moved: (count: number) => `${count} moved`,
@@ -121,12 +119,9 @@ export const en = {
   waiting: {
     title: 'Waiting for you',
     neededBy: (date: string) => `Needed by ${date}`,
-    allReceived: 'Already received',
   },
   plan: {
     dates: 'Key dates',
-    noDates: 'There are no dates yet.',
-    kinds: { commitment: 'Commitment', key_date: 'Key date' },
     dateStatus: { planned: 'Planned', done: 'Done', late: 'Late' },
     doneLate: 'Done, but late',
     passed: 'Not confirmed yet',
@@ -140,9 +135,7 @@ export const en = {
     otherFeatures: 'Also included',
     links: 'Demos and documents',
     demos: 'Demos',
-    noDemos: 'There are no demos yet.',
     documents: 'Documents',
-    noDocuments: 'There are no documents yet.',
     download: 'Download',
     newTab: '(opens in a new tab)',
     payment: 'Payment',
@@ -174,7 +167,6 @@ export const en = {
   },
   updates: {
     title: 'Updates',
-    none: 'There are no updates yet. The first one appears here.',
     by: (name: string) => `by ${name}`,
     comments: 'Comments',
     ask: 'Your question or comment',
@@ -204,7 +196,6 @@ export const en = {
     enter: 'Enter a few words about the problem.',
     count: (open: number, fixed: number) =>
       `${open === 0 ? 'None' : open} open${fixed > 0 ? `, ${fixed} fixed` : ''}`,
-    none: 'No problems reported.',
     all: 'Show all',
     states: {
       received: 'Received',
@@ -283,6 +274,8 @@ export const en = {
       `${person} from ${agency} invites you to the project page of ${company}.\n\nThere you see where each project stands and what comes next, and you can ask questions:`,
     invitationSignIn: (email: string) =>
       `Sign in with this email address: ${email}\nYou get a code by email each time, so you need no password.\n\nIf you did not expect this email, you can ignore it.`,
+    invitationWrite: (email: string) =>
+      `To write or to open documents, sign in with this email address: ${email}\nYou get a code by email each time, so you need no password.\n\nIf you did not expect this email, you can ignore it.`,
 
     update: (person: string, project: string) => `${person} posted an update on "${project}":`,
     updateLink: 'Read it and ask your questions here:',

@@ -5,6 +5,7 @@ import { readOrigin } from '../lib/origin';
 import { nowInSeconds } from '../lib/time';
 import { createPersonalLinks } from '../links/repository';
 import { toPlainText } from '../messages/text';
+import { IS_ASKED, paymentTitle } from '../plan/payments';
 import { describePosition, formatDate, hourIn, todayIn, weekdayOf } from '../projects/days';
 import { listVisibleProjects, type Project, readCardDetails } from '../projects/repository';
 import { customerLink } from '../share/link';
@@ -29,6 +30,8 @@ interface News {
   answers: number;
   fixed: number;
   waiting: string[];
+  /** The labels of the payments that the agency asks for. */
+  payments: string[];
 }
 
 /** The people who chose the summary and did not get one today. */
@@ -48,7 +51,7 @@ async function readNews(
   { id, showProblems }: Project,
   since: number,
 ): Promise<News> {
-  const [updates, answers, waiting, fixed] = (await db.batch([
+  const [updates, answers, waiting, fixed, payments] = (await db.batch([
     db
       .prepare(
         `SELECT title, body FROM updates WHERE project_id = ? AND published_at > ?
@@ -77,17 +80,20 @@ async function readNews(
          WHERE project_id = ? AND state = 'fixed' AND state_at > ? AND ? = 1`,
       )
       .bind(id, since, Number(showProblems)),
+    db.prepare(`SELECT label FROM payments WHERE project_id = ? AND ${IS_ASKED}`).bind(id),
   ])) as [
     D1Result<{ title: string; body: string }>,
     D1Result<{ count: number }>,
     D1Result<{ title: string }>,
     D1Result<{ count: number }>,
+    D1Result<{ label: string }>,
   ];
   return {
     updates: updates.results,
     answers: answers.results[0]?.count ?? 0,
     fixed: fixed.results[0]?.count ?? 0,
     waiting: waiting.results.map(({ title }) => title),
+    payments: payments.results.map(({ label }) => label),
   };
 }
 
@@ -104,11 +110,12 @@ async function writeSummary(env: Bindings, person: Person, origin: string, today
   );
   if (projects.length === 0) return null;
   const [details, ...news] = await Promise.all([
-    readCardDetails(env.DB, projects, today),
+    readCardDetails(env.DB, projects, today, true),
     ...projects.map((project) => readNews(env.DB, project, person.since)),
   ]);
   const parts = projects.map((project, index) => {
-    const { updates, answers, fixed, waiting } = news[index] as News;
+    const { updates, answers, fixed, payments, ...others } = news[index] as News;
+    const waiting = [...others.waiting, ...payments.map((label) => paymentTitle(label, words))];
     const next = details.get(project.id)?.nextDate;
     // The text of an update is only in an email when the agency chose that.
     const titles = updates.map(({ title, body }) =>

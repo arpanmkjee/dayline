@@ -78,6 +78,8 @@ test('a wrong code shows an error, and signing out ends the session', async ({ p
   await field.press('Enter');
   await expect(visitor.getByText('There are no projects here yet.')).toBeVisible();
 
+  // On a phone, the button is on the settings page and not at the top.
+  await visitor.goto('/settings');
   await visitor.getByRole('button', { name: 'Sign out' }).click();
   await expect(visitor).toHaveURL('/sign-in');
   await visitor.goto('/projects');

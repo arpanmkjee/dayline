@@ -2,6 +2,7 @@ import { ACTIVE_MEMBERSHIPS } from '../customers/access';
 import type { CustomerName } from '../customers/repository';
 import { randomKey } from '../lib/crypto';
 import { nowInSeconds } from '../lib/time';
+import { IS_ASKED } from '../plan/payments';
 import { EMAIL_COLUMNS, type EmailChoice, type EmailRow, readChoice } from '../settings/emails';
 
 export interface Project {
@@ -265,7 +266,7 @@ export interface CardDetails {
   /** The title of the newest published update. */
   latestUpdate: string | null;
   nextDate: { title: string; date: string } | null;
-  /** What the agency still needs from the customer, with the open approvals. */
+  /** What the agency still needs from the customer, with the open approvals and payments. */
   waiting: number;
   /** What the customer reported and the agency has not fixed. */
   openProblems: number;
@@ -279,6 +280,7 @@ export async function readCardDetails(
   db: D1Database,
   projects: Project[],
   today: string,
+  canSeePayments: boolean,
 ): Promise<Map<string, CardDetails>> {
   const { results } = await db
     .prepare(
@@ -289,7 +291,9 @@ export async function readCardDetails(
          (SELECT COUNT(*) FROM requests
           WHERE project_id = projects.id AND received_on IS NULL)
          + (SELECT COUNT(*) FROM approvals
-            WHERE project_id = projects.id AND approved_on IS NULL) AS waiting,
+            WHERE project_id = projects.id AND approved_on IS NULL)
+         + (SELECT COUNT(*) FROM payments
+            WHERE ?3 = 1 AND project_id = projects.id AND ${IS_ASKED}) AS waiting,
          (SELECT COUNT(*) FROM problems
           WHERE project_id = projects.id AND show_problems = 1
             AND state IN ('received', 'in_progress')) AS open_problems,
@@ -304,7 +308,7 @@ export async function readCardDetails(
          ORDER BY date, rowid LIMIT 1)
        WHERE projects.id IN (SELECT value FROM json_each(?2))`,
     )
-    .bind(today, JSON.stringify(projects.map(({ id }) => id)))
+    .bind(today, JSON.stringify(projects.map(({ id }) => id)), Number(canSeePayments))
     .all<{
       id: string;
       latest_update: string | null;

@@ -32,7 +32,9 @@ test('the agency publishes an update, and the customer gets an answer', async ({
   await page.getByRole('button', { name: 'Save draft' }).click();
   await expect(page.getByText('Draft, hidden from your customer')).toBeVisible();
   await visitor.goto(project.path);
-  await expect(visitor.getByText('There are no updates yet.')).toBeVisible();
+  await expect(visitor.getByRole('heading', { name: project.name })).toBeVisible();
+  await expect(visitor.getByText('Checkout works')).toHaveCount(0);
+  await expect(visitor.getByRole('heading', { name: 'Updates' })).toHaveCount(0);
 
   await page.getByRole('link', { name: 'Edit Checkout works' }).click();
   await page.getByRole('button', { name: 'Publish and email customer' }).click();

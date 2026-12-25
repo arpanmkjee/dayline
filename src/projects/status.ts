@@ -1,5 +1,6 @@
 import { en, endSentence, type Words } from '../i18n';
-import type { Milestone } from '../plan/repository';
+import { groupByPhase, nextPhase } from '../plan/phases';
+import type { Milestone, Plan } from '../plan/repository';
 import { dayOfDate, formatDate } from './days';
 import type { Project } from './repository';
 
@@ -15,7 +16,7 @@ export function resultOf({ status, movedFrom, wasLate }: Milestone): Result {
 
 interface StatusProps {
   project: Pick<Project, 'startDate' | 'dayCount' | 'finishedOn' | 'archivedOn'>;
-  milestones: Milestone[];
+  plan: Pick<Plan, 'milestones' | 'phases' | 'features'>;
   /** The titles of what the agency needs from the customer. */
   waiting: string[];
   today: string;
@@ -26,6 +27,14 @@ export const nextMilestone = (milestones: Milestone[], today: string) =>
   milestones.find(
     ({ status, date }) => status === 'late' || (status === 'planned' && date >= today),
   );
+
+/** The next thing with a date: a date of its own, or else the next phase. */
+export function nextStep(plan: StatusProps['plan'], today: string) {
+  const milestone = nextMilestone(plan.milestones, today);
+  if (milestone) return milestone;
+  const phase = nextPhase(plan, today);
+  return phase?.endsOn ? { title: phase.title, date: phase.endsOn } : undefined;
+}
 
 /** A date less than a week away is easier to understand as a day of the week. */
 function describeSoon(date: string, today: string, t: Words): string {
@@ -43,13 +52,15 @@ function describeSoon(date: string, today: string, t: Words): string {
 /**
  * The state of the project in one line, for someone who reads nothing else. It
  * says "On track" only when that is certain: a date that has passed and that
- * the agency did not confirm makes it silent about this.
+ * the agency did not confirm, or a phase that is not ready on its date, makes it
+ * silent about this.
  */
 export function describeStatus(
-  { project, milestones, waiting, today }: StatusProps,
+  { project, plan, waiting, today }: StatusProps,
   words: Words = en,
 ): string {
   const t = words.status;
+  const { milestones } = plan;
   const { startDate, dayCount, finishedOn, archivedOn } = project;
   if (finishedOn) {
     const allKept =
@@ -61,8 +72,14 @@ export function describeStatus(
   const parts: string[] = [];
   const day = dayOfDate(startDate, today);
   const [late, ...moreLate] = milestones.filter(({ status }) => status === 'late');
-  const isUnconfirmed = milestones.some(({ status, date }) => status === 'planned' && date < today);
-  const next = milestones.find(({ status, date }) => status === 'planned' && date >= today);
+  const isUnconfirmed =
+    milestones.some(({ status, date }) => status === 'planned' && date < today) ||
+    groupByPhase(plan, true).some(
+      ({ phase, state }) => phase?.endsOn && phase.endsOn < today && state !== 'done',
+    );
+  const planned = milestones.find(({ status, date }) => status === 'planned' && date >= today);
+  const next: { title: string; date: string; movedFrom?: string | null } | undefined =
+    planned ?? (late ? undefined : nextStep(plan, today));
   if (day < 1) {
     parts.push(t.starts(describeSoon(startDate, today, words)));
   } else if (late) {

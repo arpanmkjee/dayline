@@ -65,6 +65,8 @@ interface FullLineProps extends LineProps {
   milestones: Milestone[];
   updates: Update[];
   view: LineView;
+  /** Somebody picked a day, so its text shows. */
+  isPicked: boolean;
   progress: number;
 }
 
@@ -181,8 +183,8 @@ export const LineOfDays = (props: FullLineProps) => {
           })}
         </ol>
       </div>
-      <div class="wrap">
-        <p class="line-detail" aria-live="polite">
+      <div class="wrap" aria-live="polite">
+        <p class="line-detail" hidden={!props.isPicked}>
           <strong>{detail.title}</strong> <span>{detail.text}</span>
         </p>
       </div>

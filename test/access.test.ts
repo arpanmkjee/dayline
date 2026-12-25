@@ -2,6 +2,7 @@ import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { app } from '../src/app';
 import { listTeam } from '../src/team/repository';
+import { saveType } from '../src/types/repository';
 import {
   addCustomer,
   addProject,
@@ -55,6 +56,8 @@ const ROUTES: Record<string, 'everyone' | 'signed in' | 'agency' | 'owner'> = {
   'GET /projects/:id/updates/:updateId': 'signed in',
   'POST /projects/:id/updates/:updateId/comments': 'signed in',
   'GET /projects/new': 'owner',
+  'POST /projects/:id/type': 'owner',
+  'POST /project-types/:typeId/remove': 'owner',
   'POST /projects': 'owner',
   'GET /projects/:id/edit': 'owner',
   'POST /projects/:id/edit': 'owner',
@@ -87,6 +90,7 @@ const ROUTES: Record<string, 'everyone' | 'signed in' | 'agency' | 'owner'> = {
   'POST /projects/:id/files/:fileId/remove': 'agency',
   'POST /projects/:id/payments': 'owner',
   'POST /projects/:id/payments/:paymentId/status': 'owner',
+  'POST /projects/:id/payments/:paymentId/asked': 'owner',
   'POST /projects/:id/payments/:paymentId/remove': 'owner',
   // A team member cannot open it: see test/invoices.test.ts.
   'GET /projects/:id/payments/:paymentId/invoice': 'signed in',
@@ -141,6 +145,7 @@ const TABLES = [
   'personal_links',
   'problems',
   'problem_messages',
+  'project_types',
 ];
 
 /** Routes with an item of a project, such as an update, in the address. */
@@ -184,6 +189,15 @@ describe('access rules', () => {
     lina = await signInPerson('lina@fernfold.test');
     member = await signInMember('sam@northlight.test', shop);
     sam = (await listTeam(env))[0]?.id as string;
+    await saveType(env.DB, 'Care plan', {
+      dayCount: 30,
+      emailText: false,
+      remindAfter: 3,
+      showHours: false,
+      agreedHours: null,
+      hoursMonthly: false,
+      showProblems: false,
+    });
   });
 
   /** Sends a request that would work for the agency, with Lina's own ids. */
@@ -194,7 +208,9 @@ describe('access rules', () => {
     )
       .bind(fern)
       .first<{ id: string }>();
+    const type = await env.DB.prepare('SELECT id FROM project_types').first<{ id: string }>();
     const path = pattern
+      .replace(':typeId', type?.id ?? '')
       .replace(':personId', person?.id ?? '')
       .replace(':updateId', items.updateId)
       .replace(':dateId', items.dateId)
@@ -228,6 +244,7 @@ describe('access rules', () => {
       ['email', 'changed@example.com'],
       ['customer', ''],
       ['title', 'Changed'],
+      ['typeName', 'Changed'],
       ['label', 'Changed'],
       ['body', 'Changed'],
       ['action', 'publish'],

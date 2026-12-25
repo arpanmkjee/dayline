@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Milestone } from '../src/plan/repository';
+import type { Feature, Milestone, Phase } from '../src/plan/repository';
 import { colorsAt } from '../src/projects/sky';
 import { describeStatus } from '../src/projects/status';
 
@@ -20,11 +20,17 @@ const logo = { title: 'Final logo' };
 
 const status = (
   milestones: Milestone[],
-  { requests = [logo], today = '2027-01-19', ...more }: Record<string, unknown> = {},
+  {
+    requests = [logo],
+    today = '2027-01-19',
+    phases = [],
+    features = [],
+    ...more
+  }: Record<string, unknown> = {},
 ) =>
   describeStatus({
     project: { ...project, ...more },
-    milestones,
+    plan: { milestones, phases: phases as Phase[], features: features as Feature[] },
     waiting: (requests as (typeof logo)[]).map(({ title }) => title),
     today: today as string,
   });
@@ -40,6 +46,29 @@ describe('the status sentence', () => {
     expect(status([launch], { today: '2027-01-26', requests: [logo, logo] })).toBe(
       'On track. Next: Launch, today. We need 2 things from you.',
     );
+  });
+
+  it('uses the phases when there are no other dates', () => {
+    const phase = (id: string, endsOn: string) =>
+      ({ id, title: id, endsOn, source: null, isHidden: false }) as Phase;
+    const feature = (phaseId: string, done: boolean) =>
+      ({ id: phaseId, title: 'A', phaseId, status: done ? 'done' : 'planned' }) as Feature;
+    const phases = [phase('Design', '2027-01-15'), phase('Build', '2027-01-25')];
+    expect(
+      status([], {
+        phases,
+        features: [feature('Design', true), feature('Build', false)],
+        requests: [],
+      }),
+    ).toBe('On track. Next: Build, on Monday. We need nothing from you.');
+    // A phase that is not ready on its date is not "on track".
+    expect(
+      status([], {
+        phases,
+        features: [feature('Design', false), feature('Build', false)],
+        requests: [],
+      }),
+    ).toBe('Next: Build, on Monday. We need nothing from you.');
   });
 
   it('tells the truth about late and moved dates', () => {

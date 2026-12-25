@@ -5,6 +5,7 @@ import { readFields, readForm } from '../lib/form';
 import { ID, idParam } from '../lib/id';
 import { withProject } from '../projects/middleware';
 import { showProject } from '../projects/page';
+import { announcePayment } from '../requests/notices';
 import type { NoticeKey } from '../ui/notices';
 import {
   parseFeature,
@@ -29,6 +30,7 @@ import {
   removeFrom,
   savePhase,
   setMilestoneStatus,
+  setPaymentAsked,
   setPaymentStatus,
 } from './repository';
 import { setPhaseHidden } from './source';
@@ -166,6 +168,22 @@ paymentRoutes.post(`${PAYMENT}/status`, withProject, async (c) => {
     return c.notFound();
   }
   return back(c, `payment-${status}`);
+});
+
+paymentRoutes.post(`${PAYMENT}/asked`, withProject, async (c) => {
+  const { project } = c.var;
+  const id = c.req.param('paymentId');
+  const isAsked = (await readFields(c, ['asked'])).asked === 'yes';
+  const changed = await setPaymentAsked(c.env.DB, project.id, id, isAsked);
+  if (!changed) return c.notFound();
+  if (isAsked && changed.isNew) {
+    c.executionCtx.waitUntil(
+      announcePayment(c.env, new URL(c.req.url).origin, project, changed.label).catch((cause) =>
+        console.error('The email about a payment was not sent.', cause),
+      ),
+    );
+  }
+  return back(c, isAsked ? 'payment-asked' : 'payment-not-asked');
 });
 
 paymentRoutes.post(`${PAYMENT}/remove`, withProject, async (c) => {

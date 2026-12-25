@@ -6,6 +6,7 @@ import { dayOfDate, formatDate } from '../projects/days';
 import type { FailedForm } from '../projects/failed-form';
 import { Field } from '../ui/field';
 import { MAX_AMOUNT } from './form';
+import { isOffered } from './payments';
 import {
   LINK_KINDS,
   MILESTONE_KINDS,
@@ -23,6 +24,9 @@ export interface PlanProps {
   isAgency: boolean;
   failed?: FailedForm;
 }
+
+/** For the agency, in a part without data. */
+export const UNSEEN = 'Your customer does not see this part yet.';
 
 export const Options = ({ of, selected }: { of: Record<string, string>; selected?: string }) => (
   <>
@@ -135,17 +139,18 @@ const MilestoneTools = ({ path, milestone, failed }: MilestoneToolsProps) => {
 export const KeyDates = ({ projectPath, plan, today, isAgency, failed }: PlanProps) => {
   const t = useWords();
   const own = failed?.form === 'milestone' ? failed : undefined;
+  if (plan.milestones.length === 0 && !isAgency) return null;
   return (
     <section class="card card-tint" aria-labelledby="dates">
       <h2 id="dates">{t.plan.dates}</h2>
-      {plan.milestones.length === 0 && <p class="empty">{t.plan.noDates}</p>}
+      {plan.milestones.length === 0 && <p class="empty">There are no dates yet. {UNSEEN}</p>}
       <ul class="rows">
         {plan.milestones.map((milestone) => (
           <li>
             <div class="row">
               <span>
                 <bdi>{milestone.title}</bdi>
-                <small>{t.plan.kinds[milestone.kind]}</small>
+                {isAgency && <small>{MILESTONE_KINDS[milestone.kind]}</small>}
                 {milestone.movedFrom && (
                   <small>{t.plan.movedFrom(formatDate(milestone.movedFrom, t, today))}</small>
                 )}
@@ -206,10 +211,15 @@ export const Links = (props: LinksProps) => {
   const group = (kind: keyof typeof LINK_KINDS, heading: string, empty: string) => {
     const links = plan.links.filter((link) => link.kind === kind);
     const files = kind === 'document' ? plan.files : [];
+    if (links.length + files.length === 0 && !isAgency) return null;
     return (
       <>
         <h2>{heading}</h2>
-        {links.length + files.length === 0 && <p class="empty">{empty}</p>}
+        {links.length + files.length === 0 && (
+          <p class="empty">
+            {empty} {UNSEEN}
+          </p>
+        )}
         <ul class="rows">
           {links.map(({ id, title, url }) => (
             <li>
@@ -234,11 +244,14 @@ export const Links = (props: LinksProps) => {
       </>
     );
   };
-  if (isShared && !plan.links.some(({ kind }) => kind === 'demo')) return null;
+  const shown = isShared
+    ? plan.links.filter(({ kind }) => kind === 'demo')
+    : [...plan.links, ...plan.files];
+  if (shown.length === 0 && !isAgency) return null;
   return (
     <section class="card" aria-label={isShared ? t.plan.demos : t.plan.links}>
-      {group('demo', t.plan.demos, t.plan.noDemos)}
-      {!isShared && group('document', t.plan.documents, t.plan.noDocuments)}
+      {group('demo', t.plan.demos, 'There are no demos yet.')}
+      {!isShared && group('document', t.plan.documents, 'There are no documents yet.')}
       {isAgency && <UploadForm projectPath={projectPath} />}
       {isAgency && (
         <AddForm action={`${projectPath}/links`} label="Add a link" open={own !== undefined}>
@@ -304,24 +317,50 @@ export const ClosedParts = ({ projectPath, plan, hasPayment }: ClosedPartsProps)
   );
 };
 
-const PaymentRow = ({
-  path,
-  payment,
-  isNext,
-  canPay,
-}: {
-  path: string;
+interface PayButtonProps {
+  projectPath: string;
   payment: PaymentItem;
-  isNext: boolean;
-  canPay: boolean;
-}) => {
+  /** The other payments get a light button. */
+  isNext?: boolean;
+  /** False for a payment that is paid, which can still have an invoice. */
+  canPay?: boolean;
+}
+
+/** The payment page and the invoice, in the payments and in "What do you need from me?". */
+export const PayButton = ({
+  projectPath,
+  payment,
+  isNext = true,
+  canPay = true,
+}: PayButtonProps) => {
   const t = useWords();
   const label = payment.label || t.plan.paymentFor;
+  return (
+    <div class="actions">
+      {canPay && (
+        <a href={payment.url} class={isNext ? 'button' : 'button button-light'} rel="noreferrer">
+          {t.plan.pay}
+          <span class="visually-hidden"> {label}</span>
+        </a>
+      )}
+      {payment.invoice && (
+        <InvoiceButton
+          path={`${projectPath}/payments/${payment.id}`}
+          invoice={payment.invoice}
+          label={label}
+        />
+      )}
+    </div>
+  );
+};
+
+const PaymentRow = ({ projectPath, payment, isNext, canPay }: PayButtonProps) => {
+  const t = useWords();
   return (
     <>
       <div class="row">
         <span>
-          <bdi>{label}</bdi>
+          <bdi>{payment.label || t.plan.paymentFor}</bdi>
           {payment.amount && (
             <small>
               <bdi>{payment.amount}</bdi>
@@ -331,19 +370,7 @@ const PaymentRow = ({
         <span class={`pill payment-${payment.status}`}>{t.plan.paymentStatus[payment.status]}</span>
       </div>
       {(canPay || payment.invoice) && (
-        <div class="actions">
-          {canPay && (
-            <a
-              href={payment.url}
-              class={isNext ? 'button' : 'button button-light'}
-              rel="noreferrer"
-            >
-              {t.plan.pay}
-              <span class="visually-hidden"> {label}</span>
-            </a>
-          )}
-          {payment.invoice && <InvoiceButton path={path} invoice={payment.invoice} label={label} />}
-        </div>
+        <PayButton projectPath={projectPath} payment={payment} isNext={isNext} canPay={canPay} />
       )}
       {canPay && <p class="small">{t.plan.payAt(new URL(payment.url).host)}</p>}
     </>
@@ -364,15 +391,15 @@ export const Payment = ({ projectPath, plan, isAgency, failed }: PlanProps) => {
   const full = payments.find(({ kind }) => kind === 'full');
   const paidParts = parts.filter(({ status }) => status === 'paid').length;
   const isPaidInFull = full?.status === 'paid';
-  const isOffered = ({ kind, status }: PaymentItem) =>
-    status === 'due' && (kind === 'full' ? paidParts === 0 : !isPaidInFull);
+  const canPay = (payment: PaymentItem) => isOffered(payment, payments);
   const shown = [...parts, ...(full ? [full] : [])].filter(
-    (payment) => isAgency || payment.status === 'paid' || isOffered(payment),
+    (payment) => isAgency || payment.status === 'paid' || canPay(payment),
   );
-  const next = shown.find(isOffered);
+  const next = shown.find(canPay);
   return (
     <section class="card card-tint stack" aria-labelledby="payment">
       <h2 id="payment">{t.plan.payment}</h2>
+      {payments.length === 0 && <p class="empty">There are no payments yet. {UNSEEN}</p>}
       {parts.length > 1 && !isPaidInFull && <p>{t.plan.partsPaid(paidParts, parts.length)}</p>}
       {shown.length > 0 && (
         <ul class="rows">
@@ -381,21 +408,39 @@ export const Payment = ({ projectPath, plan, isAgency, failed }: PlanProps) => {
             const title = payment.label || 'this payment';
             return (
               <li class="stack-small">
-                {payment === full && isOffered(payment) && parts.length > 0 && (
+                {payment === full && canPay(payment) && parts.length > 0 && (
                   <strong>{t.plan.payAll}</strong>
                 )}
                 <PaymentRow
-                  path={path}
+                  projectPath={projectPath}
                   payment={payment}
                   isNext={payment === next}
-                  canPay={isOffered(payment)}
+                  canPay={canPay(payment)}
                 />
-                {isAgency && payment.status === 'due' && !isOffered(payment) && (
+                {isAgency && payment.status === 'due' && !canPay(payment) && (
                   <p class="small">
                     {payment === full
                       ? 'Your customer does not see this, because a part is paid.'
                       : 'Your customer does not see this, because the full amount is paid.'}
                   </p>
+                )}
+                {isAgency && canPay(payment) && (
+                  <form method="post" action={`${path}/asked`} class="stack-small">
+                    {payment.asked === 1 && (
+                      <p class="small">Your customer sees this at the top of the page.</p>
+                    )}
+                    <div>
+                      <button
+                        type="submit"
+                        name="asked"
+                        value={payment.asked === 1 ? 'no' : 'yes'}
+                        class="button button-light"
+                      >
+                        {payment.asked === 1 ? 'Stop asking' : 'Ask for this payment'}
+                        <span class="visually-hidden">: {title}</span>
+                      </button>
+                    </div>
+                  </form>
                 )}
                 {isAgency && (
                   <>

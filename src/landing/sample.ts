@@ -89,6 +89,7 @@ export function sampleProject(today: string): Sample {
           url: 'https://example.com/',
           status: 'paid',
           invoice: { number: '2027-014', url: 'https://example.com/' },
+          asked: 0,
         },
         {
           id: 'second',
@@ -98,6 +99,7 @@ export function sampleProject(today: string): Sample {
           url: 'https://example.com/',
           status: 'due',
           invoice: { number: '2027-021', url: 'https://example.com/' },
+          asked: 0,
         },
       ],
       files: [],

@@ -96,6 +96,8 @@ export interface Payment {
   url: string;
   /** The agency sets it by hand. */
   status: PaymentStatus;
+  /** The agency asks for it now, so the customer sees it at the top of the page. 1 is true. */
+  asked: number;
   /** Null when the agency added none. */
   invoice: Invoice | null;
 }
@@ -111,7 +113,7 @@ const toPayment = ({ hasInvoice, invoiceNumber, invoiceUrl, ...payment }: Paymen
   invoice: hasInvoice ? { number: invoiceNumber, url: invoiceUrl } : null,
 });
 
-export type PaymentInput = Omit<Payment, 'id' | 'status' | 'invoice'>;
+export type PaymentInput = Omit<Payment, 'id' | 'status' | 'asked' | 'invoice'>;
 
 /** Everything that was agreed for a project: its phases, its scope, its dates, its links, its payments and its files. */
 export interface Plan {
@@ -151,7 +153,7 @@ export async function readPlan(db: D1Database, projectId: string): Promise<Plan>
       .bind(projectId),
     db
       .prepare(
-        `SELECT p.id, p.kind, p.label, p.amount, p.url, p.status,
+        `SELECT p.id, p.kind, p.label, p.amount, p.url, p.status, p.asked,
            i.payment_id IS NOT NULL AS hasInvoice, i.number AS invoiceNumber, i.url AS invoiceUrl
          FROM payments p LEFT JOIN invoices i ON i.payment_id = p.id
          WHERE p.project_id = ? ORDER BY p.created_at, p.rowid`,
@@ -354,6 +356,25 @@ export async function addPayment(
     )
     .first();
   return added !== null;
+}
+
+/** Null when the project has no such payment. `isNew` is false when nothing changed. */
+export async function setPaymentAsked(
+  db: D1Database,
+  projectId: string,
+  id: string,
+  asked: boolean,
+): Promise<{ label: string; isNew: boolean } | null> {
+  const payment = await db
+    .prepare('SELECT label FROM payments WHERE id = ? AND project_id = ?')
+    .bind(id, projectId)
+    .first<{ label: string }>();
+  if (!payment) return null;
+  const changed = await db
+    .prepare('UPDATE payments SET asked = ?1 WHERE id = ?2 AND asked <> ?1 RETURNING id')
+    .bind(Number(asked), id)
+    .first();
+  return { label: payment.label, isNew: changed !== null };
 }
 
 /** Returns false when the project has no such payment. */

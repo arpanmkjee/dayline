@@ -60,6 +60,12 @@ describe('the invoice of a payment', () => {
     expect(response.headers.get('Cache-Control')).toBe('private, no-store');
   });
 
+  it('is also at the top of the page while the agency asks for the payment', async () => {
+    await upload();
+    await owner.post(`${payment}/asked`, { asked: 'yes' });
+    expect((await html(lina)).split(`href="${invoice}"`)).toHaveLength(3);
+  });
+
   it('can be a link', async () => {
     await owner.post(invoice, { number: '', url: 'https://books.example/14' });
     expect(await html(lina)).toContain('href="https://books.example/14"');

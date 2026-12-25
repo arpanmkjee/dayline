@@ -191,63 +191,64 @@ export const Problems = (props: ProblemsProps) => {
       ))}
     </ul>
   );
+  if (isShared) {
+    return (
+      <p class="report">
+        <a href={`${projectPath}/problems`}>{t.problems.signIn}</a>
+      </p>
+    );
+  }
+  // The customer starts this part, so one link stays when there is nothing to show.
+  const isLink = problems.length === 0 && viewer.role === 'customer';
+  const report = canWrite && (
+    <details class="ask" open={own !== undefined}>
+      <summary class={isLink ? undefined : 'button button-light'}>{t.problems.report}</summary>
+      <form
+        method="post"
+        action={`${projectPath}/problems`}
+        class="comment-form"
+        id="report-problem"
+      >
+        <Editor
+          projectPath={projectPath}
+          images={own?.images}
+          label={t.problems.what}
+          name="problem"
+          rows={3}
+          maxlength={MAX_COMMENT}
+          value={own?.values.problem}
+          error={own?.errors.problem}
+        />
+        <button type="submit" class="button">
+          {t.updates.send}
+        </button>
+      </form>
+    </details>
+  );
+  if (isLink) return <div class="report">{report}</div>;
   return (
     <section class="card stack-small problems" aria-labelledby="problems">
       <h2 id="problems">{t.problems.title}</h2>
-      {isShared ? (
-        <div>
-          <a href={`${projectPath}/problems`} class="button button-light">
-            {t.problems.signIn}
-          </a>
-        </div>
+      {problems.length === 0 ? (
+        <p>No problems reported.</p>
       ) : (
-        <>
-          {problems.length === 0 ? (
-            <p>{t.problems.none}</p>
-          ) : (
-            <details open={hasFailed(problems)}>
-              <summary>
-                <strong>{t.problems.count(open.length, fixed.length)}</strong>
-              </summary>
-              {open.length > 0 && rows(open)}
-              {closed.length > 0 &&
-                (open.length > 0 ? (
-                  <details open={hasFailed(closed)}>
-                    <summary>{t.problems.all}</summary>
-                    {rows(closed)}
-                  </details>
-                ) : (
-                  rows(closed)
-                ))}
-            </details>
-          )}
-          {canWrite && (
-            <details class="ask" open={own !== undefined}>
-              <summary class="button button-light">{t.problems.report}</summary>
-              <form
-                method="post"
-                action={`${projectPath}/problems`}
-                class="comment-form"
-                id="report-problem"
-              >
-                <Editor
-                  projectPath={projectPath}
-                  images={own?.images}
-                  label={t.problems.what}
-                  name="problem"
-                  rows={3}
-                  maxlength={MAX_COMMENT}
-                  value={own?.values.problem}
-                  error={own?.errors.problem}
-                />
-                <button type="submit" class="button">
-                  {t.updates.send}
-                </button>
-              </form>
-            </details>
-          )}
-        </>
+        <details open={hasFailed(problems)}>
+          <summary>
+            <strong>{t.problems.count(open.length, fixed.length)}</strong>
+          </summary>
+          {open.length > 0 && rows(open)}
+          {closed.length > 0 &&
+            (open.length > 0 ? (
+              <details open={hasFailed(closed)}>
+                <summary>{t.problems.all}</summary>
+                {rows(closed)}
+              </details>
+            ) : (
+              rows(closed)
+            ))}
+        </details>
       )}
+      {report}
     </section>
   );
 };

@@ -4,6 +4,7 @@ import { en, useWords, type Words } from '../i18n';
 import type { Image } from '../images/repository';
 import type { Errors } from '../lib/form';
 import { Editor, MessageContent, MessageScripts } from '../messages/views';
+import { UNSEEN } from '../plan/views';
 import { dayOfDate, formatDate } from '../projects/days';
 import type { FailedForm } from '../projects/failed-form';
 import type { Project, Reader } from '../projects/repository';
@@ -133,6 +134,19 @@ interface ListProps {
   today: string;
 }
 
+/**
+ * A customer sees no empty list: the top of the page says that the first update
+ * comes soon. Agreed hours are worth showing before the first one is used.
+ */
+export const hasNews = ({
+  project,
+  updates,
+  viewer,
+}: Pick<ListProps, 'project' | 'updates' | 'viewer'>) =>
+  viewer.role === 'agency' ||
+  updates.length > 0 ||
+  (project.showHours && project.agreedHours !== null);
+
 export const UpdateList = ({
   project,
   updates,
@@ -143,6 +157,7 @@ export const UpdateList = ({
   today,
 }: ListProps) => {
   const t = useWords();
+  if (!hasNews({ project, updates, viewer })) return null;
   return (
     <section class="stack" aria-labelledby="updates">
       <div class="heading-row">
@@ -160,7 +175,9 @@ export const UpdateList = ({
         isShared={sharedPath !== undefined}
         today={today}
       />
-      {updates.length === 0 && <p class="card">{t.updates.none}</p>}
+      {updates.length === 0 && viewer.role === 'agency' && (
+        <p class="card">There are no updates yet. {UNSEEN}</p>
+      )}
       {updates.map((update) => (
         <UpdateCard
           project={project}
@@ -173,8 +190,6 @@ export const UpdateList = ({
           isOpen={!update.publishedOn || update === updates.find(({ publishedOn }) => publishedOn)}
         />
       ))}
-      <script type="module" src="/open.js" />
-      <MessageScripts canWrite={!isSample && !sharedPath && !project.archivedOn} />
     </section>
   );
 };
