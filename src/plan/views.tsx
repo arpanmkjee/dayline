@@ -199,19 +199,67 @@ export const KeyDates = ({ projectPath, plan, today, isAgency, failed }: PlanPro
   );
 };
 
-interface LinksProps extends PlanProps {
-  /** For a visitor with the public link, who sees only the demos here. */
-  isShared?: boolean;
-}
+const OutsideLink = ({ title, url }: { title: string; url: string }) => (
+  <a href={url} class="row outside-link" rel="noreferrer">
+    <bdi>{title}</bdi>
+    <span aria-hidden="true">↗</span>
+  </a>
+);
 
-export const Links = (props: LinksProps) => {
+const linksOf = ({ links }: Plan, kind: keyof typeof LINK_KINDS) =>
+  links.filter((link) => link.kind === kind);
+
+/** For the customer, next to the updates: they try the work after they read about it. */
+export const Demos = ({ plan }: Pick<PlanProps, 'plan'>) => {
+  const t = useWords().plan;
+  const demos = linksOf(plan, 'demo');
+  if (demos.length === 0) return null;
+  return (
+    <section class="card" aria-label={t.demos}>
+      <h2>{t.demos}</h2>
+      <ul class="rows">
+        {demos.map((link) => (
+          <li>
+            <OutsideLink {...link} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+};
+
+/** For the customer. A visitor with the public link has `ClosedParts` instead. */
+export const Documents = ({ projectPath, plan }: Pick<PlanProps, 'projectPath' | 'plan'>) => {
+  const t = useWords().plan;
+  const links = linksOf(plan, 'document');
+  if (links.length + plan.files.length === 0) return null;
+  return (
+    <section class="card" aria-label={t.documents}>
+      <h2>{t.documents}</h2>
+      <ul class="rows">
+        {links.map((link) => (
+          <li>
+            <OutsideLink {...link} />
+          </li>
+        ))}
+        {plan.files.map((file) => (
+          <li>
+            <FileRow projectPath={projectPath} file={file} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+};
+
+/** For the agency, which adds both kinds in one place. */
+export const Links = (props: PlanProps) => {
   const t = useWords();
-  const { projectPath, plan, isAgency, failed, isShared = false } = props;
+  const { projectPath, plan, failed } = props;
   const own = failed?.form === 'link' ? failed : undefined;
   const group = (kind: keyof typeof LINK_KINDS, heading: string, empty: string) => {
-    const links = plan.links.filter((link) => link.kind === kind);
+    const links = linksOf(plan, kind);
     const files = kind === 'document' ? plan.files : [];
-    if (links.length + files.length === 0 && !isAgency) return null;
     return (
       <>
         <h2>{heading}</h2>
@@ -223,59 +271,46 @@ export const Links = (props: LinksProps) => {
         <ul class="rows">
           {links.map(({ id, title, url }) => (
             <li>
-              <a href={url} class="row outside-link" rel="noreferrer">
-                <bdi>{title}</bdi>
-                <span aria-hidden="true">↗</span>
-              </a>
-              {isAgency && (
-                <RemoveForm action={`${projectPath}/links/${id}/remove`} title={title} />
-              )}
+              <OutsideLink title={title} url={url} />
+              <RemoveForm action={`${projectPath}/links/${id}/remove`} title={title} />
             </li>
           ))}
           {files.map((file) => (
             <li>
               <FileRow projectPath={projectPath} file={file} />
-              {isAgency && (
-                <RemoveForm action={`${projectPath}/files/${file.id}/remove`} title={file.name} />
-              )}
+              <RemoveForm action={`${projectPath}/files/${file.id}/remove`} title={file.name} />
             </li>
           ))}
         </ul>
       </>
     );
   };
-  const shown = isShared
-    ? plan.links.filter(({ kind }) => kind === 'demo')
-    : [...plan.links, ...plan.files];
-  if (shown.length === 0 && !isAgency) return null;
   return (
-    <section class="card" aria-label={isShared ? t.plan.demos : t.plan.links}>
+    <section class="card" aria-label={t.plan.links}>
       {group('demo', t.plan.demos, 'There are no demos yet.')}
-      {!isShared && group('document', t.plan.documents, 'There are no documents yet.')}
-      {isAgency && <UploadForm projectPath={projectPath} />}
-      {isAgency && (
-        <AddForm action={`${projectPath}/links`} label="Add a link" open={own !== undefined}>
-          <Field label="Kind" name="kind" error={own?.errors.kind}>
-            <Options of={LINK_KINDS} selected={own?.values.kind} />
-          </Field>
-          <Field
-            label="Name of the link"
-            name="title"
-            value={own?.values.title}
-            error={own?.errors.title}
-            maxlength={90}
-            required
-          />
-          <Field
-            label="Link, starting with https://"
-            name="url"
-            type="url"
-            value={own?.values.url}
-            error={own?.errors.url}
-            required
-          />
-        </AddForm>
-      )}
+      {group('document', t.plan.documents, 'There are no documents yet.')}
+      <UploadForm projectPath={projectPath} />
+      <AddForm action={`${projectPath}/links`} label="Add a link" open={own !== undefined}>
+        <Field label="Kind" name="kind" error={own?.errors.kind}>
+          <Options of={LINK_KINDS} selected={own?.values.kind} />
+        </Field>
+        <Field
+          label="Name of the link"
+          name="title"
+          value={own?.values.title}
+          error={own?.errors.title}
+          maxlength={90}
+          required
+        />
+        <Field
+          label="Link, starting with https://"
+          name="url"
+          type="url"
+          value={own?.values.url}
+          error={own?.errors.url}
+          required
+        />
+      </AddForm>
     </section>
   );
 };
@@ -395,7 +430,8 @@ export const Payment = ({ projectPath, plan, isAgency, failed }: PlanProps) => {
   const shown = [...parts, ...(full ? [full] : [])].filter(
     (payment) => isAgency || payment.status === 'paid' || canPay(payment),
   );
-  const next = shown.find(canPay);
+  // A dark button only for what the agency asks for. The customer can still pay the others early.
+  const next = shown.find((payment) => payment.asked === 1 && canPay(payment));
   return (
     <section class="card card-tint stack" aria-labelledby="payment">
       <h2 id="payment">{t.plan.payment}</h2>

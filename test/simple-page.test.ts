@@ -1,7 +1,9 @@
 import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readPlan } from '../src/plan/repository';
+import { addRequest } from '../src/requests/repository';
 import { sendSummaries } from '../src/summary/weekly';
+import { createUpdate } from '../src/updates/repository';
 import {
   addCustomer,
   addProject,
@@ -76,6 +78,73 @@ describe('the simple page', () => {
     });
   });
 
+  describe('the order', () => {
+    /** The parts in the order of the page. */
+    const orderOf = (page: string, parts: string[]) => {
+      for (const part of parts) expect(page).toContain(part);
+      return parts.toSorted((a, b) => page.indexOf(a) - page.indexOf(b));
+    };
+
+    it('starts with what the customer must do, and only then', async () => {
+      const answers = ['id="answer-need"', 'id="answer-new"', 'id="answer-next"'];
+      const [need = '', ...others] = answers;
+      expect(orderOf(await html(lina), answers)).toEqual([...others, need]);
+      await addRequest(env.DB, project, { title: 'Final logo', neededBy: null });
+      expect(orderOf(await html(lina), answers)).toEqual(answers);
+      await owner.post(`${path}/finished`, { status: 'finished' });
+      const finished = [need, 'id="finish-days"'];
+      expect(orderOf(await html(lina), finished)).toEqual(finished);
+    });
+
+    it('puts the demos and the problems after the updates, and the records last', async () => {
+      const { approvalId } = await fillProject(project);
+      await lina.post(`${path}/approvals/${approvalId}/approve`);
+      const parts = [
+        'id="updates"',
+        '<h2>Demos</h2>',
+        'id="problems"',
+        'id="dates"',
+        'id="payment"',
+        '<h2>Documents</h2>',
+        'id="approved"',
+        'id="about"',
+      ];
+      expect(orderOf(await html(lina), parts)).toEqual(parts);
+    });
+
+    it('shows a visitor the demos, and only the names of the documents', async () => {
+      await fillProject(project);
+      const page = await html(new Browser(), await publicLink());
+      expect(page).toContain('<h2>Demos</h2>');
+      expect(page).not.toContain('<h2>Documents</h2>');
+      expect(page).toContain('Scope.pdf');
+      expect(page).not.toContain('/files/');
+    });
+  });
+
+  it('shows five updates, and the older ones after a click', async () => {
+    const write = (title: string) =>
+      createUpdate(env.DB, project, { title, body: 'Text.' }, '2027-01-15', 'Maya Rao');
+    const first = await write('Update 1');
+    for (const number of [2, 3, 4, 5]) await write(`Update ${number}`);
+    expect(await html(lina)).not.toContain('Show older updates');
+    await write('Update 6');
+    const [shown = '', older = ''] = (await html(lina)).split('Show older updates (1)');
+    expect(shown.match(/<h3 /g)).toHaveLength(5);
+    expect(older).toContain('Update 1</h3>');
+    // A comment that was not saved stays in view.
+    const failed = await lina.post(`${path}/updates/${first}/comments`, { comment: '' });
+    expect(await failed.text()).toContain('<details class="older" open="">');
+  });
+
+  it('has an answer button for a request below an approval', async () => {
+    await fillProject(project);
+    const page = await html(lina);
+    const needs = page.slice(page.indexOf('id="answer-need"'), page.indexOf('id="answer-new"'));
+    expect(needs).toContain('Second demo');
+    expect(needs).toMatch(/Final logo.*<a href="#ask-[^"]+">Answer<\/a>/s);
+  });
+
   it('shows the text of a day only after somebody picked it', async () => {
     expect(await html(lina)).toContain('<p class="line-detail" hidden="">');
     expect(await html(lina, `${path}?day=3`)).toContain('<p class="line-detail"><strong>Day 3');
@@ -120,6 +189,16 @@ describe('the simple page', () => {
       // A second click sends nothing.
       await owner.post(`${address}/asked`, { asked: 'yes' });
       expect(mail.emails).toHaveLength(1);
+    });
+
+    it('has a dark button only after the agency asks', async () => {
+      const button = async () =>
+        (await html(lina))
+          .split('id="payment"')[1]
+          ?.match(/<a href="https:\/\/pay\.example\/" class="([^"]+)"/)?.[1];
+      expect(await button()).toBe('button button-light');
+      await owner.post(`${address}/asked`, { asked: 'yes' });
+      expect(await button()).toBe('button');
     });
 
     it('goes away when it is paid, or when the agency stops asking', async () => {

@@ -12,7 +12,7 @@ import { groupByPhase, withoutHidden } from '../plan/phases';
 import type { Plan } from '../plan/repository';
 import { Roadmap } from '../plan/roadmap';
 import { describeSource } from '../plan/source';
-import { ClosedParts, KeyDates, Links, Payment } from '../plan/views';
+import { ClosedParts, Demos, Documents, KeyDates, Links, Payment } from '../plan/views';
 import type { Problem } from '../problems/repository';
 import { Problems } from '../problems/views';
 import type { Request } from '../requests/repository';
@@ -391,6 +391,7 @@ export const ProjectDetail = (props: DetailProps) => {
               sharedPath={shared?.path}
               today={today}
             />
+            {!canChange && <Demos plan={plan} />}
             <Problems
               project={project}
               problems={props.problems ?? []}
@@ -413,10 +414,10 @@ export const ProjectDetail = (props: DetailProps) => {
               />
             )}
             <KeyDates {...planProps} />
-            <Links {...planProps} isShared={shared !== undefined} />
-            {!isAgency && <ApprovedList approvals={approvals} />}
             {(isOwner || !isAgency) && <Payment {...planProps} />}
             {shared && <ClosedParts {...planProps} hasPayment={shared.hasPayment} />}
+            {canChange ? <Links {...planProps} /> : !shared && <Documents {...planProps} />}
+            {!isAgency && <ApprovedList approvals={approvals} />}
             <section class="card stack-small" aria-labelledby="about">
               <h2 id="about">{t.projects.about}</h2>
               <p dir="auto">{project.summary}</p>

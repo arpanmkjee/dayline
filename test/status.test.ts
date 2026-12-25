@@ -60,7 +60,7 @@ describe('the status sentence', () => {
         features: [feature('Design', true), feature('Build', false)],
         requests: [],
       }),
-    ).toBe('On track. Next: Build, on Monday. We need nothing from you.');
+    ).toBe('On track. Next: Build ready, on Monday. We need nothing from you.');
     // A phase that is not ready on its date is not "on track".
     expect(
       status([], {
@@ -68,7 +68,7 @@ describe('the status sentence', () => {
         features: [feature('Design', false), feature('Build', false)],
         requests: [],
       }),
-    ).toBe('Next: Build, on Monday. We need nothing from you.');
+    ).toBe('Next: Build ready, on Monday. We need nothing from you.');
   });
 
   it('tells the truth about late and moved dates', () => {
