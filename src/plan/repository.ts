@@ -1,4 +1,5 @@
 import type { StoredFile } from '../files/repository';
+import type { Invoice } from '../invoices/repository';
 import { nowInSeconds } from '../lib/time';
 
 export const FEATURE_STATUSES = {
@@ -97,9 +98,22 @@ export interface Payment {
   status: PaymentStatus;
   /** The agency asks for it now, so the customer sees it at the top of the page. 1 is true. */
   asked: number;
+  /** Null when the agency added none. */
+  invoice: Invoice | null;
 }
 
-export type PaymentInput = Omit<Payment, 'id' | 'status' | 'asked'>;
+interface PaymentRow extends Omit<Payment, 'invoice'> {
+  hasInvoice: number;
+  invoiceNumber: string;
+  invoiceUrl: string | null;
+}
+
+const toPayment = ({ hasInvoice, invoiceNumber, invoiceUrl, ...payment }: PaymentRow): Payment => ({
+  ...payment,
+  invoice: hasInvoice ? { number: invoiceNumber, url: invoiceUrl } : null,
+});
+
+export type PaymentInput = Omit<Payment, 'id' | 'status' | 'asked' | 'invoice'>;
 
 /** Everything that was agreed for a project: its phases, its scope, its dates, its links, its payments and its files. */
 export interface Plan {
@@ -139,8 +153,10 @@ export async function readPlan(db: D1Database, projectId: string): Promise<Plan>
       .bind(projectId),
     db
       .prepare(
-        `SELECT id, kind, label, amount, url, status, asked
-         FROM payments WHERE project_id = ? ORDER BY created_at, rowid`,
+        `SELECT p.id, p.kind, p.label, p.amount, p.url, p.status, p.asked,
+           i.payment_id IS NOT NULL AS hasInvoice, i.number AS invoiceNumber, i.url AS invoiceUrl
+         FROM payments p LEFT JOIN invoices i ON i.payment_id = p.id
+         WHERE p.project_id = ? ORDER BY p.created_at, p.rowid`,
       )
       .bind(projectId),
     db
@@ -151,7 +167,7 @@ export async function readPlan(db: D1Database, projectId: string): Promise<Plan>
     D1Result<Feature>,
     D1Result<Milestone>,
     D1Result<Link>,
-    D1Result<Payment>,
+    D1Result<PaymentRow>,
     D1Result<StoredFile>,
   ];
   return {
@@ -159,7 +175,7 @@ export async function readPlan(db: D1Database, projectId: string): Promise<Plan>
     features: features.results,
     milestones: milestones.results,
     links: links.results,
-    payments: payments.results,
+    payments: payments.results.map(toPayment),
     files: files.results,
   };
 }

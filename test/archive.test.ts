@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { emptyTrash } from '../src/files/trash';
+import { findInvoiceFile } from '../src/invoices/repository';
 import { readPlan } from '../src/plan/repository';
 import { sendReminders } from '../src/projects/reminders';
 import {
@@ -124,12 +125,13 @@ describe('the archive', () => {
 
     it('removes a project with its files, also from the archive', async () => {
       const other = await addProject('Booking', fern);
-      const { fileId, imageId } = await fillProject(other);
+      const { fileId, imageId, paymentId } = await fillProject(other);
       await archive();
       const response = await owner.post(`${path}/delete`, { confirm: 'Online shop' });
       expect(response.headers.get('Location')).toBe('/projects?notice=project-deleted');
       expect([await count('projects'), await count('updates')]).toEqual([1, 1]);
-      expect(await storedFiles()).toEqual([fileId, imageId].sort());
+      const invoice = await findInvoiceFile(env.DB, other, paymentId);
+      expect(await storedFiles()).toEqual([fileId, imageId, invoice?.fileId].sort());
       expect((await readPlan(env.DB, other)).files).toHaveLength(1);
     });
 
@@ -156,7 +158,7 @@ describe('the archive', () => {
       const broken = { ...env, FILES: { delete: () => Promise.reject(new Error('offline')) } };
       await env.DB.prepare('DELETE FROM projects').run();
       await expect(emptyTrash(broken as unknown as typeof env)).rejects.toThrow();
-      expect(await storedFiles()).toHaveLength(2);
+      expect(await storedFiles()).toHaveLength(3);
       await emptyTrash(env);
       expect(await storedFiles()).toEqual([]);
       expect(await count('file_trash')).toBe(0);

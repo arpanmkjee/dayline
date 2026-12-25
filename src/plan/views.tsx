@@ -1,6 +1,7 @@
 import type { Child } from 'hono/jsx';
 import { FileRow, UploadForm } from '../files/views';
 import { en, useWords, type Words } from '../i18n';
+import { InvoiceButton, InvoiceForm } from '../invoices/views';
 import { dayOfDate, formatDate } from '../projects/days';
 import type { FailedForm } from '../projects/failed-form';
 import { Field } from '../ui/field';
@@ -56,9 +57,16 @@ export const AddForm = ({ action, label, open, children }: AddFormProps) => (
   </details>
 );
 
-export const RemoveForm = ({ action, title }: { action: string; title: string }) => (
+interface RemoveProps {
+  action: string;
+  title: string;
+  /** The words to click, when "Remove" alone could mean two things. */
+  label?: string;
+}
+
+export const RemoveForm = ({ action, title, label = 'Remove' }: RemoveProps) => (
   <details>
-    <summary aria-label={`Remove ${title}`}>Remove</summary>
+    <summary aria-label={`Remove ${title}`}>{label}</summary>
     <form method="post" action={action}>
       <button type="submit" class="button button-danger">
         Yes, remove {title}
@@ -314,27 +322,39 @@ interface PayButtonProps {
   payment: PaymentItem;
   /** The other payments get a light button. */
   isNext?: boolean;
+  /** False for a payment that is paid, which can still have an invoice. */
+  canPay?: boolean;
 }
 
-/** The way to the payment page, in the payments and in "What do you need from me?". */
-export const PayButton = ({ payment, isNext = true }: PayButtonProps) => {
+/** The payment page and the invoice, in the payments and in "What do you need from me?". */
+export const PayButton = ({
+  projectPath,
+  payment,
+  isNext = true,
+  canPay = true,
+}: PayButtonProps) => {
   const t = useWords();
+  const label = payment.label || t.plan.paymentFor;
   return (
     <div class="actions">
-      <a href={payment.url} class={isNext ? 'button' : 'button button-light'} rel="noreferrer">
-        {t.plan.pay}
-        <span class="visually-hidden"> {payment.label || t.plan.paymentFor}</span>
-      </a>
+      {canPay && (
+        <a href={payment.url} class={isNext ? 'button' : 'button button-light'} rel="noreferrer">
+          {t.plan.pay}
+          <span class="visually-hidden"> {label}</span>
+        </a>
+      )}
+      {payment.invoice && (
+        <InvoiceButton
+          path={`${projectPath}/payments/${payment.id}`}
+          invoice={payment.invoice}
+          label={label}
+        />
+      )}
     </div>
   );
 };
 
-const PaymentRow = ({
-  projectPath,
-  payment,
-  isNext,
-  canPay,
-}: PayButtonProps & { canPay: boolean }) => {
+const PaymentRow = ({ projectPath, payment, isNext, canPay }: PayButtonProps) => {
   const t = useWords();
   return (
     <>
@@ -349,12 +369,10 @@ const PaymentRow = ({
         </span>
         <span class={`pill payment-${payment.status}`}>{t.plan.paymentStatus[payment.status]}</span>
       </div>
-      {canPay && (
-        <>
-          <PayButton projectPath={projectPath} payment={payment} isNext={isNext} />
-          <p class="small">{t.plan.payAt(new URL(payment.url).host)}</p>
-        </>
+      {(canPay || payment.invoice) && (
+        <PayButton projectPath={projectPath} payment={payment} isNext={isNext} canPay={canPay} />
       )}
+      {canPay && <p class="small">{t.plan.payAt(new URL(payment.url).host)}</p>}
     </>
   );
 };
@@ -437,6 +455,19 @@ export const Payment = ({ projectPath, plan, isAgency, failed }: PlanProps) => {
                         <span class="visually-hidden"> {title}</span>
                       </button>
                     </form>
+                    <InvoiceForm
+                      path={path}
+                      invoice={payment.invoice}
+                      title={title}
+                      failed={failed?.form === `invoice-${payment.id}` ? failed : undefined}
+                    />
+                    {payment.invoice && (
+                      <RemoveForm
+                        action={`${path}/invoice/remove`}
+                        title={`the invoice for ${title}`}
+                        label="Remove the invoice"
+                      />
+                    )}
                     <RemoveForm action={`${path}/remove`} title={title} />
                   </>
                 )}

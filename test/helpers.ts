@@ -6,6 +6,7 @@ import { createSession } from '../src/auth/sessions';
 import { createCustomer } from '../src/customers/repository';
 import type { Bindings } from '../src/env';
 import { addFile } from '../src/files/repository';
+import { saveInvoiceFile } from '../src/invoices/repository';
 import {
   addFeature,
   addLink,
@@ -223,6 +224,9 @@ export async function fillProject(projectId: string) {
     env.DB,
     projectId,
   );
+  const paymentId = payments[0]?.id as string;
+  const invoice = { number: '2027-014', fileName: 'Invoice.pdf' };
+  await saveInvoiceFile(env, projectId, paymentId, invoice, streamOf('%PDF'));
   const updateId = await createUpdate(
     env.DB,
     projectId,
@@ -238,7 +242,7 @@ export async function fillProject(projectId: string) {
     dateId: milestones[0]?.id as string,
     linkId: links[0]?.id as string,
     fileId: files[0]?.id as string,
-    paymentId: payments[0]?.id as string,
+    paymentId,
     approvalId: await addApproval(env.DB, projectId, { title: 'Second demo', details: '' }),
     problemId: (await reportProblem(projectId)).id,
     requestId: (await listRequests(env.DB, projectId))[0]?.id as string,
