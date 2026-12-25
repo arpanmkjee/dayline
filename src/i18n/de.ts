@@ -153,6 +153,7 @@ export const de: Words = {
   hours: {
     used: (used, total) => `${used} von ${total} Stunden verbraucht`,
     soFar: (used) => (used === '1' ? 'Bisher 1 Stunde' : `Bisher ${used} Stunden`),
+    count: (used) => (used === '1' ? '1 Stunde' : `${used} Stunden`),
     short: (hours) => `${hours} Std.`,
     signIn: 'Anmelden, um die Stunden zu sehen',
   },

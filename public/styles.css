@@ -387,7 +387,7 @@ fieldset.choices {
 .form-grid > .field:has(textarea) {
   grid-column: 1 / -1;
 }
-/* An agreed total means nothing while the hours are off. */
+/* These fields mean nothing while the hours are off. */
 .form-grid:not(:has([name="showHours"]:checked)) > .agreed-hours {
   display: none;
 }
@@ -1018,6 +1018,10 @@ ol.prose {
 .hours,
 .hours > summary {
   font-weight: 600;
+}
+/* The hours of an earlier month. */
+.hours .hours {
+  margin-top: 6px;
 }
 .hours > .rows {
   font-weight: 400;

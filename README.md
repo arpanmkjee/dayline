@@ -88,7 +88,7 @@ The complete first version has these features:
 | **Email notices** | New people get an invitation. Your client hears about each update and answer, and you hear about each comment |
 | **Emails that your client chooses** | Updates, answers, what you need from them, or one summary each Monday. They change it from the link in any of these emails, with no sign-in |
 | **Languages** | Each client reads the pages and emails in English, German or Arabic, with the page from right to left for Arabic. What you write stays in your language |
-| **Hours** | For work that your client pays by the hour. Turn it on for a project, and add the hours when you write an update. Your client sees one line, such as "12 of 20 hours used", and a click shows the hours of each update |
+| **Hours** | For work that your client pays by the hour. Turn it on for a project, and add the hours when you write an update. Your client sees one line, such as "12 of 20 hours used", and a click shows the hours of each update. The hours can count for the full project, or start again each month |
 | **Reminders** | You get an email when a project had no update for some days. You choose how many |
 | **Team** | One team list for the agency. Each team member sees only the projects that you choose |
 | **Scope** | One agreed feature list, with each item planned, in progress or done |

@@ -146,6 +146,7 @@ export const addProject = (name: string, customerId: string | null = null) =>
       repository: null,
       showHours: false,
       agreedHours: null,
+      hoursMonthly: false,
     },
     customerId,
   );

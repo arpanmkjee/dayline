@@ -155,6 +155,7 @@ export const en = {
   hours: {
     used: (used: string, total: string) => `${used} of ${total} hours used`,
     soFar: (used: string) => (used === '1' ? '1 hour so far' : `${used} hours so far`),
+    count: (used: string) => (used === '1' ? '1 hour' : `${used} hours`),
     short: (hours: string) => `${hours} h`,
     signIn: 'Sign in to see the hours',
   },

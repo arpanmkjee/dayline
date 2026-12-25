@@ -15,6 +15,7 @@ export const PROJECT_FIELDS = [
   'repository',
   'showHours',
   'agreedHours',
+  'hoursPeriod',
 ] as const;
 export const MAX_DAYS = 60;
 
@@ -27,6 +28,9 @@ export const REMINDERS = {
   5: 'After 5 days',
   7: 'After 7 days',
 } as const;
+
+/** What the hours are counted for. */
+export const HOURS_PERIODS = { project: 'The full project', month: 'Each month' } as const;
 
 export type ProjectField = (typeof PROJECT_FIELDS)[number];
 export type ProjectValues = Record<ProjectField, string>;
@@ -56,6 +60,7 @@ export function parseProject(
         repository: parseRepository(values.repository),
         showHours: values.showHours === 'on',
         agreedHours: parseHours(values.agreedHours),
+        hoursMonthly: values.hoursPeriod === 'month',
       },
       customerId: values.customer || null,
     },

@@ -121,6 +121,7 @@ interface ListProps {
   failed?: FailedForm;
   isSample?: boolean;
   sharedPath?: string;
+  today: string;
 }
 
 export const UpdateList = ({
@@ -130,6 +131,7 @@ export const UpdateList = ({
   failed,
   isSample = false,
   sharedPath,
+  today,
 }: ListProps) => {
   const t = useWords();
   return (
@@ -143,7 +145,12 @@ export const UpdateList = ({
         )}
       </div>
       {isSample && <p>In your own projects, clients can ask a question under each update.</p>}
-      <HoursUsed project={project} updates={updates} isShared={sharedPath !== undefined} />
+      <HoursUsed
+        project={project}
+        updates={updates}
+        isShared={sharedPath !== undefined}
+        today={today}
+      />
       {updates.length === 0 && <p class="card">{t.updates.none}</p>}
       {updates.map((update) => (
         <UpdateCard

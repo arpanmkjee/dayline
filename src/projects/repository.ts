@@ -24,6 +24,8 @@ export interface Project {
   showHours: boolean;
   /** The hours that both sides agreed on, or null when there is no fixed number. */
   agreedHours: number | null;
+  /** The hours, and the agreed number, start again each month. */
+  hoursMonthly: boolean;
   /** The secret part of the public link, or null when the link is off. */
   shareToken: string | null;
   /** The one company that can see the project, if any. */
@@ -41,6 +43,7 @@ export type ProjectInput = Pick<
   | 'repository'
   | 'showHours'
   | 'agreedHours'
+  | 'hoursMonthly'
 >;
 
 interface ProjectRow {
@@ -56,13 +59,14 @@ interface ProjectRow {
   repository: string | null;
   show_hours: number;
   agreed_hours: number | null;
+  hours_monthly: number;
   share_token: string | null;
   customer_id: string | null;
   customer_name: string | null;
 }
 
 const COLUMNS = `projects.id, projects.name, summary, start_date, day_count, finished_on,
-  projects.archived_on, email_text, remind_after, repository, show_hours, agreed_hours, share_token,
+  projects.archived_on, email_text, remind_after, repository, show_hours, agreed_hours, hours_monthly, share_token,
   customer_id, customers.name AS customer_name`;
 
 const toProject = (row: ProjectRow): Project => ({
@@ -78,6 +82,7 @@ const toProject = (row: ProjectRow): Project => ({
   repository: row.repository,
   showHours: row.show_hours === 1,
   agreedHours: row.agreed_hours,
+  hoursMonthly: row.hours_monthly === 1,
   shareToken: row.share_token,
   customer:
     row.customer_id !== null && row.customer_name !== null
@@ -147,8 +152,8 @@ export async function createProject(
     .prepare(
       `INSERT INTO projects 
          (id, name, summary, start_date, day_count, email_text, remind_after, customer_id,
-          created_at, share_token, repository, show_hours, agreed_hours)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          created_at, share_token, repository, show_hours, agreed_hours, hours_monthly)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       id,
@@ -164,6 +169,7 @@ export async function createProject(
       input.repository,
       Number(input.showHours),
       input.agreedHours,
+      Number(input.hoursMonthly),
     )
     .run();
   return id;
@@ -184,7 +190,7 @@ export async function updateProject(
     .prepare(
       `UPDATE projects
        SET name = ?1, summary = ?2, start_date = ?3, day_count = ?4, customer_id = ?5, email_text = ?7,
-           remind_after = ?8, repository = ?10, show_hours = ?11, agreed_hours = ?12,
+           remind_after = ?8, repository = ?10, show_hours = ?11, agreed_hours = ?12, hours_monthly = ?13,
            share_token = CASE
              WHEN share_token IS NOT NULL AND customer_id IS NOT NULL AND customer_id IS NOT ?5 THEN ?9
              ELSE share_token END
@@ -207,6 +213,7 @@ export async function updateProject(
       input.repository,
       Number(input.showHours),
       input.agreedHours,
+      Number(input.hoursMonthly),
     )
     .first();
   return updated !== null;

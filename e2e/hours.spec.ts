@@ -9,7 +9,7 @@ test('the agency adds hours to an update, and the customer sees one line', async
   const { path } = await addProject(page, { start: daysFromToday(-3), company });
 
   await page.goto(`${path}/edit`);
-  const total = page.getByLabel('Agreed hours in total');
+  const total = page.getByLabel('Agreed hours (optional)');
   await expect(total).toBeHidden();
   await page.getByLabel('Show the hours to your customer').check();
   await total.fill('20');

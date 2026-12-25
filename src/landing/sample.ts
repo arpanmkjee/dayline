@@ -47,6 +47,7 @@ export function sampleProject(today: string): Sample {
       repository: null,
       showHours: false,
       agreedHours: null,
+      hoursMonthly: false,
       shareToken: null,
       customer: { id: 'sample', name: lina.authorCompany },
     },

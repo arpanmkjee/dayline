@@ -150,6 +150,7 @@ export const ar: Words = {
   hours: {
     used: (used, total) => `الساعات المستخدمة: ${used} من ${total}`,
     soFar: (used) => `الساعات حتى الآن: ${used}`,
+    count: (used) => `عدد الساعات ${used}`,
     short: (hours) => `${hours} س`,
     signIn: 'سجّل الدخول لرؤية الساعات',
   },
