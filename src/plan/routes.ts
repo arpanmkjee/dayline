@@ -14,31 +14,36 @@ import {
   parseMove,
   parsePayment,
   parsePaymentStatus,
+  parsePhase,
 } from './form';
 import {
   addFeature,
   addLink,
   addMilestone,
   addPayment,
+  addPhase,
   changeFeatures,
   moveMilestone,
+  movePhaseUp,
   removeFrom,
+  savePhase,
   setMilestoneStatus,
   setPaymentStatus,
 } from './repository';
 
 const PROJECT = `/projects/${ID}` as const;
 const PAYMENT = `${PROJECT}/payments/${idParam('paymentId')}` as const;
+const PHASE = `${PROJECT}/phases/${idParam('phaseId')}` as const;
 const DATE = `${PROJECT}/dates/${idParam('dateId')}` as const;
 
-/** Changes to the scope, the dates and the links, for the agency only. */
+/** Changes to the phases, the scope, the dates and the links, for the agency only. */
 export const planRoutes = new Hono<AppEnv>();
 
 const back = (c: Context<AppEnv>, notice: NoticeKey) =>
   c.redirect(`/projects/${c.var.project.id}?notice=${notice}`, 303);
 
 planRoutes.post(`${PROJECT}/features`, withProject, async (c) => {
-  const values = await readFields(c, ['title']);
+  const values = await readFields(c, ['title', 'phase']);
   const parsed = parseFeature(values);
   if (!parsed.ok) {
     return showProject(c, { form: 'feature', values, errors: parsed.errors });
@@ -51,6 +56,30 @@ planRoutes.post(`${PROJECT}/features/status`, withProject, async (c) => {
   const changes = parseFeatureChanges(await readForm(c));
   await changeFeatures(c.env.DB, c.var.project.id, changes);
   return back(c, 'features-saved');
+});
+
+planRoutes.post(`${PROJECT}/phases`, withProject, async (c) => {
+  const values = await readFields(c, ['title', 'date']);
+  const parsed = parsePhase(values);
+  if (!parsed.ok) return showProject(c, { form: 'phase', values, errors: parsed.errors });
+  await addPhase(c.env.DB, c.var.project.id, parsed.value);
+  return back(c, 'phase-added');
+});
+
+planRoutes.post(PHASE, withProject, async (c) => {
+  const id = c.req.param('phaseId');
+  const { move, ...values } = await readFields(c, ['title', 'date', 'move']);
+  const parsed = parsePhase(values);
+  if (!parsed.ok) return showProject(c, { form: `phase-${id}`, values, errors: parsed.errors });
+  if (!(await savePhase(c.env.DB, c.var.project.id, id, parsed.value))) return c.notFound();
+  if (move === 'up') await movePhaseUp(c.env.DB, c.var.project.id, id);
+  return back(c, 'phase-saved');
+});
+
+planRoutes.post(`${PHASE}/remove`, withProject, async (c) => {
+  const id = c.req.param('phaseId');
+  const removed = await removeFrom(c.env.DB, 'phases', c.var.project.id, id);
+  return removed ? back(c, 'phase-removed') : c.notFound();
 });
 
 planRoutes.post(`${PROJECT}/dates`, withProject, async (c) => {

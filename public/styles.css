@@ -1256,6 +1256,64 @@ ol.prose {
   cursor: default;
 }
 
+/* The phases of a longer project */
+.phases {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.phase {
+  padding: 9px 0;
+  border-top: 1px solid #e3cdb9;
+}
+.phase small {
+  display: block;
+  font-size: 15px;
+  font-weight: 500;
+}
+.phase > .row {
+  min-height: 44px;
+}
+.phase > details > summary {
+  width: auto;
+  list-style: none;
+  text-decoration: none;
+}
+.phase > details > summary::-webkit-details-marker {
+  display: none;
+}
+.phase > details > summary strong {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.phase .rows {
+  margin: 6px 0 0;
+  padding-inline-start: 14px;
+  border-inline-start: 3px solid #e3cdb9;
+}
+.phase .rows li:first-child {
+  border-top: 0;
+}
+.phase-current .rows {
+  border-color: var(--sun);
+}
+.phase .phase-now {
+  font-weight: 700;
+}
+.phase select {
+  width: 140px;
+}
+.phase-count {
+  flex: none;
+  max-width: 50%;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: end;
+}
+.save-features {
+  margin-top: 16px;
+}
+
 /* Customers */
 .customer-grid {
   display: grid;
