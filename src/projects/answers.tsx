@@ -49,7 +49,7 @@ const News = ({ updates, today }: Pick<AnswersProps, 'updates' | 'today'>) => {
 
 const Next = ({ plan, today }: Pick<AnswersProps, 'plan' | 'today'>) => {
   const t = useWords();
-  const next = nextStep(plan, today);
+  const next = nextStep(plan, today, t);
   const when = next && describeMilestone({ status: 'planned', ...next }, today, t);
   return (
     <section class="answer" aria-labelledby="answer-next">
@@ -115,6 +115,18 @@ const ClosedPayment = ({ path }: { path: string }) => {
   );
 };
 
+/** An approval, a payment or a request that is still open. */
+export const isNeeded = ({
+  approvals,
+  plan,
+  requests,
+  payPath,
+}: Pick<AnswersProps, 'approvals' | 'plan' | 'requests' | 'payPath'>) =>
+  payPath !== undefined ||
+  askedPayments(plan.payments).length > 0 ||
+  approvals.some(({ approved }) => !approved) ||
+  requests.some(({ receivedOn }) => !receivedOn);
+
 export const Needs = (props: Omit<AnswersProps, 'updates'>) => {
   const { project, plan, today, answerPath, approver, payPath } = props;
   const t = useWords();
@@ -122,18 +134,18 @@ export const Needs = (props: Omit<AnswersProps, 'updates'>) => {
   const requests = props.requests.filter(({ receivedOn }) => !receivedOn);
   const payments = askedPayments(plan.payments);
   const hasButton = approvals.length + payments.length > 0 || payPath !== undefined;
-  const isNeeded = hasButton || requests.length > 0;
+  const isOpen = isNeeded(props);
   // The most important thing is large. An approval or a payment takes one click, so it comes first.
   const first = hasButton ? undefined : requests[0];
   const others = requests.filter((request) => request !== first);
   return (
     <section
-      class={isNeeded ? 'answer answer-needed' : 'answer'}
+      class={isOpen ? 'answer answer-needed' : 'answer'}
       id="approvals"
       aria-labelledby="answer-need"
     >
       <h2 id="answer-need">{t.answers.need}</h2>
-      {!isNeeded && <p class="answer-text">{t.answers.nothing}</p>}
+      {!isOpen && <p class="answer-text">{t.answers.nothing}</p>}
       {approvals.map((approval) => (
         <OpenApproval projectId={project.id} approval={approval} approver={approver}>
           {answerPath && approver !== undefined && <a href={answerPath}>{t.updates.question}</a>}
@@ -165,7 +177,7 @@ export const Needs = (props: Omit<AnswersProps, 'updates'>) => {
               <bdi>{request.title}</bdi>
               <br />
               <Needed request={request} today={today} />{' '}
-              {answerPath && approvals.length === 0 && <a href={answerPath}>{t.answers.answer}</a>}
+              {answerPath && <a href={answerPath}>{t.answers.answer}</a>}
             </li>
           ))}
         </ul>
@@ -174,11 +186,20 @@ export const Needs = (props: Omit<AnswersProps, 'updates'>) => {
   );
 };
 
-/** The three questions of a customer, answered before they scroll. A finished project has `Finish`. */
-export const Answers = (props: AnswersProps) => (
-  <div class="answers">
-    <News {...props} />
-    <Next {...props} />
-    {!props.project.archivedOn && <Needs {...props} />}
-  </div>
-);
+/**
+ * The three questions of a customer, answered before they scroll. What they must
+ * do comes first, so that its button is on the first screen of a phone. A
+ * finished project has `Finish`.
+ */
+export const Answers = (props: AnswersProps) => {
+  const isOpen = !props.project.archivedOn;
+  const needsFirst = isOpen && isNeeded(props);
+  return (
+    <div class="answers">
+      {needsFirst && <Needs {...props} />}
+      <News {...props} />
+      <Next {...props} />
+      {isOpen && !needsFirst && <Needs {...props} />}
+    </div>
+  );
+};

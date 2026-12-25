@@ -29,11 +29,13 @@ export const nextMilestone = (milestones: Milestone[], today: string) =>
   );
 
 /** The next thing with a date: a date of its own, or else the next phase. */
-export function nextStep(plan: StatusProps['plan'], today: string) {
+export function nextStep(plan: StatusProps['plan'], today: string, t: Words = en) {
   const milestone = nextMilestone(plan.milestones, today);
   if (milestone) return milestone;
   const phase = nextPhase(plan, today);
-  return phase?.endsOn ? { title: phase.title, date: phase.endsOn } : undefined;
+  return phase?.endsOn
+    ? { title: t.status.phaseReady(phase.title), date: phase.endsOn }
+    : undefined;
 }
 
 /** A date less than a week away is easier to understand as a day of the week. */
@@ -79,7 +81,7 @@ export function describeStatus(
     );
   const planned = milestones.find(({ status, date }) => status === 'planned' && date >= today);
   const next: { title: string; date: string; movedFrom?: string | null } | undefined =
-    planned ?? (late ? undefined : nextStep(plan, today));
+    planned ?? (late ? undefined : nextStep(plan, today, words));
   if (day < 1) {
     parts.push(t.starts(describeSoon(startDate, today, words)));
   } else if (late) {
