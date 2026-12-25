@@ -15,7 +15,7 @@
 **Dayline is an open source client portal for freelancers and small agencies.** Each client project gets one calm page that shows which day it is on, what changed last and what comes next. You write a short update once, and your client no longer has to ask for it.
 
 > [!IMPORTANT]
-> **Dayline is being built.** Everything on this page works, and you can [run it on your computer](#run-it-on-your-computer). There is no release yet, and the [roadmap](#roadmap) shows what is left. The picture of the project page shows the real page. The two smaller pictures are from the clickable design, so newer parts are not in them.
+> **There is no release yet.** The features on this page are built, and you can [run Dayline on your computer](#run-it-on-your-computer) with demo data. The connection to Linear is not tested with a real workspace yet. The [roadmap](#roadmap) shows what is left. All pictures show the real app with made-up data.
 
 ## Why Dayline
 
@@ -47,7 +47,7 @@ Dayline is not made for several agencies in one installation, or for public site
 ## What a client sees
 
 <p align="center">
-  <img src="docs/images/project-page.png" width="100%" alt="The page of a project called Online shop relaunch, on day 14 of 21. A line of 21 days is the horizon of a sunrise, and the sun stands above today. Below it are three cards that say what is new, what is next and what the client must do.">
+  <img src="docs/images/project-page.png" width="100%" alt="The page of a project called Online shop relaunch, on day 14 of 21. A line of 21 days is the horizon of a sunrise, and the sun stands above today. Below it are three cards. The first one says that the client must send the final logo, and the others say what is new and what is next.">
 </p>
 
 The **line of days** is the horizon, and the sun stands above today. The first day is night, and the last day is full daylight. One sentence gives the status, such as "On track. Next: Launch, on Tuesday. We need nothing from you." Dayline writes it from the dates and requests of the project, and it never says "On track" when a date is late or not confirmed.
@@ -56,61 +56,97 @@ Past days are filled, future days are open, and today is lit. Commitments and ke
 
 A project can also be long, or have no end date, such as monthly support. The line then shows this month, with links to the months before and after it. You leave the number of days empty, and there is nothing else to set up.
 
-Three cards answer what clients ask most: What is new? What is next? What do you need from me?
+Three cards answer what clients ask most: What do you need from me? What is new? What is next? When you need something, that card comes first.
 
 The newest update is open, and older ones open with a click. A long project shows the newest five, with one link to the older ones. Clients can ask a question under each one, and the answer stays there instead of getting lost in email.
+
+A part shows only when it has something in it, so a small project has a short page. A longer project can have phases, and your client sees them as a roadmap:
+
+<p align="center">
+  <img src="docs/images/roadmap.png" width="100%" alt="The roadmap of a project called Patient portal, in phase 2 of 4. The phase Design is finished. The phase Build is open, with 2 of 5 parts ready. The phases Test with patients and Launch come next, each with a date.">
+</p>
 
 ## What you see
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/projects.png" alt="Design of the projects list. Four project cards each show a small line of days, the latest update and the next date."></td>
-    <td width="50%"><img src="docs/images/write-update.png" alt="Design of the form for writing an update, with a title, a short text and a preview of what the customer sees."></td>
+    <td width="50%"><img src="docs/images/projects.png" alt="The projects list. Each project card shows a small line of days, the latest update, the next date and what waits for the customer."></td>
+    <td width="50%"><img src="docs/images/write-update.png" alt="The form for writing an update. A short note can become a draft, and a preview shows what the customer sees."></td>
   </tr>
   <tr>
-    <td><strong>Every project at a glance.</strong> Each card shows the current day, the latest update and the next date.</td>
-    <td><strong>Write it once.</strong> Publish a short update and your client gets an email with a link to it.</td>
+    <td><strong>Every project at a glance.</strong> Each card shows the current day, the latest update, the next date and what waits for your client.</td>
+    <td><strong>Write it once.</strong> Type a few words, check the draft and publish. Your client gets an email with a link to it.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/finish-page.png" alt="The page of a finished project called Gift card page. It took 20 days of 21 planned days, and 3 of 4 dates were kept."></td>
+    <td width="50%"><img src="docs/images/home-page.png" alt="The public home page of a made-up web developer in Lisbon, with a title, a button to write to them and the first project."></td>
+  </tr>
+  <tr>
+    <td><strong>A clear end.</strong> The finish page shows how long the project took and which dates were kept. Then it asks your client for a testimonial.</td>
+    <td><strong>A page about you.</strong> Show finished projects, testimonials, services and standard offers to new clients.</td>
   </tr>
 </table>
 
 ## Features
 
-The complete first version has these features:
+### Your client follows the project
 
 | Feature | What it does |
 | --- | --- |
 | **Line of days** | The whole project at a glance, with today lit and key dates marked. A project of more than 60 days, or with no end date, shows one month at a time. You say if a date was done, is late or moved. Nothing turns to "done" on its own |
-| **Updates** | Short posts, newest first, with drafts and a preview |
-| **Written for you** | Type a short note, or name the GitHub repository or the Linear project. Dayline writes a draft, and you check it before you publish. It reads the titles of new commits and finished issues, and never the code |
-| **Text, images and videos** | Bold text, lists, links and images in updates and comments. YouTube and Loom links play on the page |
-| **Comments** | Questions and answers stay under the update they belong to |
-| **Answer from the email** | Your client answers the email, and the text appears as a comment. No sign-in |
-| **Approvals** | Your client signs in and approves a demo or a change with one click. A fixed record keeps the name, the email address, the company, the time and the exact text, and both sides get a copy by email |
-| **What do you need from me?** | A short list of what you need from your client, such as a logo, a text, an approval or a payment that you ask for |
-| **Project types** | Start a project as fixed price, hourly, monthly support or a long project, and the right settings are filled in. Save the settings of a project as a type of your own |
-| **No empty parts** | Your client sees a part only when it has something in it. You still see the empty ones, so that you can fill them |
-| **Email notices** | New people get an invitation. Your client hears about each update and answer, and you hear about each comment |
-| **Emails that your client chooses** | Updates, answers, what you need from them, or one summary each Monday. They change it from the link in any of these emails, with no sign-in |
-| **Languages** | Each client reads the pages and emails in English, German or Arabic, with the page from right to left for Arabic. What you write stays in your language |
-| **Hours** | For work that your client pays by the hour. Turn it on for a project, and add the hours when you write an update. Your client sees one line, such as "12 of 20 hours used", and a click shows the hours of each update. The hours can count for the full project, or start again each month |
-| **Problems** | Turn it on for a project, and your client can report a problem in a few words, with a picture. They see one line, such as "2 open, 5 fixed", and each problem is received, in progress or fixed. They get an email when you fix it, and one click opens it again. A report that is extra work gets "Not in the scope" with your answer |
-| **Finish page** | When you mark a project as finished, the page of your client says how long it took, and which dates were kept, moved or late |
-| **Testimonials** | The finish page asks each person at your client one time how it was to work with you. They decide if you can publish it with their name and company, only with their first name, or not at all, and they can take it back. You copy the text or save it as a picture. You can propose a shorter text, but only your client can approve it |
-| **Your home page** | A public page about you, if you want one: your projects, what clients say, your services, your experience and how to write to you. It shows your time now and the hours when you and the visitor both work. In English, German and Arabic, and your own texts stay as you wrote them. A part without content does not show |
-| **Standard offers** | Fixed packages on your home page, with what is included, the days and a price if you want to show it. A visitor asks about one by email, and cannot order or pay there. A new project can start from an offer, with its days, features and project type filled in |
-| **Picture to share** | One click saves a picture of the line of days, such as "Day 14 of 21". The names of the project and your client are not on it, unless you select them |
-| **Reminders** | You get an email when a project had no update for some days. You choose how many |
-| **Team** | One team list for the agency. Each team member sees only the projects that you choose |
+| **Updates** | Short posts, newest first, with bold text, lists, links and images. YouTube and Loom links play on the page |
 | **Scope** | One agreed feature list, with each item planned, in progress or done |
-| **Phases** | For a longer project. Put the features in phases such as Design and Build, with a planned date if you want one. Your client sees them as a roadmap: finished, current and next phases, each with its features. Dayline finds the current phase from the features, so there is nothing more to update |
-| **Phases from Linear** | Optional, and not tested with a real Linear workspace yet. Name the Linear project, and its milestones become the phases, with a count such as "8 of 12 parts ready" that is read each hour. Your client never sees issue titles, people, comments or priorities |
-| **Problems in Linear** | Optional, and not tested with a real Linear workspace yet. In a project with a Linear project, each reported problem becomes an issue, and its state comes back every hour. When you complete the issue, your client sees "Fixed" and gets the email |
+| **Roadmap** | For a longer project. Put the features in phases such as Design and Build, with a planned date if you want one. Dayline finds the current phase from the features, so there is nothing more to update |
 | **Documents and demos** | Upload files up to 20 MB, or link to what you already keep elsewhere. PDFs open in the browser |
-| **Payment** | Paste links from any payment provider: one for the full amount, one for each part, or both, so that your client can choose. Ask for one when it is time to pay, and it moves to the top of the page. You mark each one as paid |
-| **Invoice** | Add your invoice to a payment, as a PDF up to 5 MB or as a link. Your client opens it next to the payment button, and it stays there after the payment. Dayline does not make invoices |
-| **Archive** | Close a project or a customer without losing it, restore it later, or delete it for good |
+| **Hours** | For work that your client pays by the hour. Turn it on for a project, and add the hours when you write an update. Your client sees one line, such as "12 of 20 hours used", and a click shows the hours of each update. The hours can count for the full project, or start again each month |
+| **No empty parts** | Your client sees a part only when it has something in it. You still see the empty ones, so that you can fill them |
+| **Languages** | Each client reads the pages and emails in English, German or Arabic, with the page from right to left for Arabic. What you write stays in your language |
+
+### Your client answers
+
+| Feature | What it does |
+| --- | --- |
 | **Public link** | Your client opens the project from a link, with no sign-in. It is on for each new project, and you can turn it off |
 | **Sign-in by email** | A one-time code to comment, open documents or pay, with no password to forget |
+| **What do you need from me?** | A short list of what you need from your client, such as a logo, a text, an approval or a payment that you ask for |
+| **Comments** | Questions and answers stay under the update they belong to. Your client can also answer the email, and the text appears as a comment |
+| **Approvals** | Your client signs in and approves a demo or a change with one click. A fixed record keeps the name, the email address, the company, the time and the exact text, and both sides get a copy by email |
+| **Problems** | Turn it on for a project, and your client can report a problem in a few words, with a picture. Each problem is received, in progress, fixed or not in the scope. They get an email when you fix it, and one click opens it again |
+| **Payment** | Paste links from any payment provider: one for the full amount, one for each part, or both, so that your client can choose. Ask for one when it is time to pay, and it moves to the top of the page. You mark each one as paid |
+| **Invoice** | Add your invoice to a payment, as a PDF up to 5 MB or as a link. Your client opens it next to the payment button, and it stays there after the payment. Dayline does not make invoices |
+| **Emails that your client chooses** | Updates, answers, what you need from them, or one summary each Monday. They change it from the link in any of these emails, with no sign-in |
+
+### You spend less time on it
+
+| Feature | What it does |
+| --- | --- |
+| **Project types** | Start a project as fixed price, hourly, monthly support or a long project, and the right settings are filled in. Save the settings of a project as a type of your own |
+| **Written for you** | Type a short note, or name the GitHub repository or the Linear project. Dayline writes a draft, and you check it before you publish. It reads the titles of new commits and finished issues, and never the code |
+| **Email notices** | New people get an invitation. Your client hears about each update and answer, and you hear about each comment and reported problem |
+| **Reminders** | You get an email when a project had no update for some days. You choose how many |
+| **Team** | One team list for the agency. Each team member sees only the projects that you choose |
+| **Archive** | Close a project or a customer without losing it, restore it later, or delete it for good |
+
+### A finished project brings the next one
+
+| Feature | What it does |
+| --- | --- |
+| **Finish page** | When you mark a project as finished, the page of your client says how long it took, and which dates were kept, moved or late |
+| **Testimonials** | The finish page asks each person at your client one time how it was to work with you. They decide if you can publish it with their name and company, only with their first name, or not at all, and they can take it back. You copy the text or save it as a picture. You can propose a shorter text, but only your client can approve it |
+| **Picture to share** | One click saves a picture of the line of days, such as "Day 14 of 21". The names of the project and your client are not on it, unless you select them |
+| **Your home page** | A public page about you, if you want one: your projects, what clients say, your services, your experience and how to write to you. It shows your time now and the hours when you and the visitor both work. In English, German and Arabic, and your own texts stay as you wrote them |
+| **Standard offers** | Fixed packages on your home page, with what is included, the days and a price if you want to show it. A visitor asks about one by email, and cannot order or pay there. A new project can start from an offer, with its days, features and project type filled in |
+
+### If you plan in Linear
+
+This connection is optional, and not tested with a real Linear workspace yet.
+
+| Feature | What it does |
+| --- | --- |
+| **Phases from Linear** | Name the Linear project, and its milestones become the phases, with a count such as "8 of 12 parts ready" that is read each hour. Your client never sees issue titles, people, comments or priorities |
+| **Problems in Linear** | Each reported problem becomes an issue, and its state comes back every hour. When you complete the issue, your client sees "Fixed" and gets the email |
+
+### What is left out
 
 Dayline leaves out chat, task boards, timers, timesheets, hourly rates, making invoices and card processing. A feature belongs on the project page only if it helps a client see where the project stands.
 
@@ -227,6 +263,8 @@ Did you find a security problem? Please [report it in private](SECURITY.md).
 - [x] Let clients report problems and see when they are fixed
 - [x] Add a finish page and a picture of the line of days to share
 - [x] Ask for a testimonial when a project is finished
+- [x] Start a project from a type, and hide empty parts from the client
+- [x] Show phases as a roadmap, with an optional connection to Linear
 - [x] Add a home page for the freelancer, with projects, testimonials, services and standard offers
 - [ ] Install it on a real Cloudflare account and make the first release
 
