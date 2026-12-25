@@ -8,7 +8,7 @@ Fixes go into the `main` branch, and only the newest version gets them.
 
 ## What Dayline protects
 
-- A customer can read only the projects of their own companies, and can only add comments, with images.
+- A customer can read only the projects of their own companies, and can only add comments and problem reports, with images.
 - Only the address in `OWNER_EMAIL` has access to everything: all projects, the customers, the payments and the team.
 - A team member can read and change only the projects that the owner assigns to them. They cannot open the customer list, or see payments.
 - The people of an archived customer cannot sign in.

@@ -13,11 +13,14 @@ export interface FailedForm {
     | 'payment'
     | 'request'
     | 'approval'
+    | 'problem'
+    | `problem-${string}`
+    | `scope-${string}`
     | `phase-${string}`
     | `move-${string}`
     | `comment-${string}`;
   values: Partial<Record<string, string>>;
-  /** The pictures of a comment that was not sent. */
+  /** The pictures of a message that was not sent. */
   images?: Image[];
   errors: Partial<Record<string, string>>;
 }

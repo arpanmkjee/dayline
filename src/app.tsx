@@ -16,6 +16,7 @@ import { isLocal, secretProblems, settingProblems } from './lib/settings';
 import { messageRoutes } from './messages/routes';
 import { PLAYER_HOSTS } from './messages/video';
 import { paymentRoutes, planRoutes } from './plan/routes';
+import { problemAdminRoutes, problemRoutes } from './problems/routes';
 import { projectAdminRoutes, projectRoutes } from './projects/routes';
 import { requestRoutes } from './requests/routes';
 import { emailSettingsRoutes, settingsRoutes } from './settings/routes';
@@ -105,6 +106,7 @@ app.route('/', fileRoutes);
 app.route('/', imageRoutes);
 app.route('/', messageRoutes);
 app.route('/', approvalRoutes);
+app.route('/', problemRoutes);
 app.route('/', settingsRoutes);
 
 // 3. The owner and the team.
@@ -113,6 +115,7 @@ app.route('/', updateRoutes);
 app.route('/', planRoutes);
 app.route('/', requestRoutes);
 app.route('/', approvalAdminRoutes);
+app.route('/', problemAdminRoutes);
 app.route('/', fileAdminRoutes);
 
 // 4. The owner.

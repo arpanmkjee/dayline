@@ -31,6 +31,8 @@ export interface Project {
   agreedHours: number | null;
   /** The hours, and the agreed number, start again each month. */
   hoursMonthly: boolean;
+  /** The customer can report problems, and sees what happens to them. */
+  showProblems: boolean;
   /** The secret part of the public link, or null when the link is off. */
   shareToken: string | null;
   /** The one company that can see the project, if any. */
@@ -50,6 +52,7 @@ export type ProjectInput = Pick<
   | 'showHours'
   | 'agreedHours'
   | 'hoursMonthly'
+  | 'showProblems'
 >;
 
 interface ProjectRow {
@@ -68,6 +71,7 @@ interface ProjectRow {
   show_hours: number;
   agreed_hours: number | null;
   hours_monthly: number;
+  show_problems: number;
   share_token: string | null;
   customer_id: string | null;
   customer_name: string | null;
@@ -75,7 +79,7 @@ interface ProjectRow {
 
 const COLUMNS = `projects.id, projects.name, summary, start_date, day_count, finished_on,
   projects.archived_on, email_text, remind_after, repository, linear_project, source_read_at,
-  show_hours, agreed_hours, hours_monthly, share_token,
+  show_hours, agreed_hours, hours_monthly, show_problems, share_token,
   customer_id, customers.name AS customer_name`;
 
 const toProject = (row: ProjectRow): Project => ({
@@ -94,6 +98,7 @@ const toProject = (row: ProjectRow): Project => ({
   showHours: row.show_hours === 1,
   agreedHours: row.agreed_hours,
   hoursMonthly: row.hours_monthly === 1,
+  showProblems: row.show_problems === 1,
   shareToken: row.share_token,
   customer:
     row.customer_id !== null && row.customer_name !== null
@@ -164,8 +169,8 @@ export async function createProject(
       `INSERT INTO projects 
          (id, name, summary, start_date, day_count, email_text, remind_after, customer_id,
           created_at, share_token, repository, show_hours, agreed_hours, hours_monthly,
-          linear_project)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          show_problems, linear_project)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       id,
@@ -182,6 +187,7 @@ export async function createProject(
       Number(input.showHours),
       input.agreedHours,
       Number(input.hoursMonthly),
+      Number(input.showProblems),
       input.linearProject,
     )
     .run();
@@ -189,7 +195,7 @@ export async function createProject(
 }
 
 /**
- * Returns false, and changes nothing, when the project has comments from
+ * Returns false, and changes nothing, when the project has comments or problems from
  * another company. The new company must not read those. The earlier company
  * knows the public link, so the project gets a new one.
  */
@@ -204,14 +210,18 @@ export async function updateProject(
       `UPDATE projects
        SET name = ?1, summary = ?2, start_date = ?3, day_count = ?4, customer_id = ?5, email_text = ?7,
            remind_after = ?8, repository = ?10, show_hours = ?11, agreed_hours = ?12, hours_monthly = ?13,
-           linear_project = ?14,
+           show_problems = ?14, linear_project = ?15,
            share_token = CASE
              WHEN share_token IS NOT NULL AND customer_id IS NOT NULL AND customer_id IS NOT ?5 THEN ?9
              ELSE share_token END
        WHERE id = ?6 AND (?5 IS NULL OR NOT EXISTS (
          SELECT 1 FROM comments JOIN updates ON updates.id = comments.update_id
          WHERE updates.project_id = ?6 AND comments.author_role = 'customer'
-           AND comments.customer_id IS NOT ?5))
+           AND comments.customer_id IS NOT ?5
+         UNION ALL
+         SELECT 1 FROM problem_messages JOIN problems ON problems.id = problem_messages.problem_id
+         WHERE problems.project_id = ?6 AND problem_messages.author_role = 'customer'
+           AND problem_messages.customer_id IS NOT ?5))
        RETURNING id`,
     )
     .bind(
@@ -228,6 +238,7 @@ export async function updateProject(
       Number(input.showHours),
       input.agreedHours,
       Number(input.hoursMonthly),
+      Number(input.showProblems),
       input.linearProject,
     )
     .first();
@@ -256,6 +267,8 @@ export interface CardDetails {
   nextDate: { title: string; date: string } | null;
   /** What the agency still needs from the customer, with the open approvals. */
   waiting: number;
+  /** What the customer reported and the agency has not fixed. */
+  openProblems: number;
   lateDates: number;
   /** Dates in the past that the agency has not marked as done, late or moved. */
   unconfirmedDates: number;
@@ -277,6 +290,9 @@ export async function readCardDetails(
           WHERE project_id = projects.id AND received_on IS NULL)
          + (SELECT COUNT(*) FROM approvals
             WHERE project_id = projects.id AND approved_on IS NULL) AS waiting,
+         (SELECT COUNT(*) FROM problems
+          WHERE project_id = projects.id AND show_problems = 1
+            AND state IN ('received', 'in_progress')) AS open_problems,
          (SELECT COUNT(*) FROM milestones
           WHERE project_id = projects.id AND status = 'late') AS late_dates,
          (SELECT COUNT(*) FROM milestones
@@ -293,6 +309,7 @@ export async function readCardDetails(
       id: string;
       latest_update: string | null;
       waiting: number;
+      open_problems: number;
       late_dates: number;
       unconfirmed_dates: number;
       next_title: string | null;
@@ -304,6 +321,7 @@ export async function readCardDetails(
       {
         latestUpdate: row.latest_update,
         waiting: row.waiting,
+        openProblems: row.open_problems,
         lateDates: row.late_dates,
         unconfirmedDates: row.unconfirmed_dates,
         nextDate:

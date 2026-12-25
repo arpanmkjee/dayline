@@ -44,6 +44,12 @@ const ROUTES: Record<string, 'everyone' | 'signed in' | 'agency' | 'owner'> = {
   'GET /approvals': 'owner',
   'POST /projects/:id/updates/draft': 'agency',
   'POST /projects/:id/link': 'owner',
+  'GET /projects/:id/problems': 'signed in',
+  'POST /projects/:id/problems': 'signed in',
+  'GET /projects/:id/problems/:problemId': 'signed in',
+  'POST /projects/:id/problems/:problemId/comments': 'signed in',
+  'POST /projects/:id/problems/:problemId/reopen': 'signed in',
+  'POST /projects/:id/problems/:problemId/state': 'agency',
   'GET /projects': 'signed in',
   'GET /projects/:id': 'signed in',
   'GET /projects/:id/updates/:updateId': 'signed in',
@@ -127,16 +133,21 @@ const TABLES = [
   'approvals',
   'approval_records',
   'personal_links',
+  'problems',
+  'problem_messages',
 ];
 
 /** Routes with an item of a project, such as an update, in the address. */
 const ITEM_ROUTES = Object.keys(ROUTES).filter(
   (route) =>
     !route.includes('/p/:token') &&
-    /:(updateId|dateId|linkId|fileId|requestId|imageId|approvalId|paymentId|phaseId)/.test(route) &&
+    /:(updateId|dateId|linkId|fileId|requestId|imageId|approvalId|problemId|paymentId|phaseId)/.test(
+      route,
+    ) &&
     // This one only leads to the project page, and shows nothing of the update.
     route !== 'GET /projects/:id/updates/:updateId' &&
-    route !== 'GET /projects/:id/approvals/:approvalId',
+    route !== 'GET /projects/:id/approvals/:approvalId' &&
+    route !== 'GET /projects/:id/problems/:problemId',
 );
 
 const routesFor = (access: string) =>
@@ -188,6 +199,7 @@ describe('access rules', () => {
       .replace(':imageId', items.imageId)
       .replace(':paymentId', items.paymentId)
       .replace(':approvalId', items.approvalId)
+      .replace(':problemId', items.problemId)
       .replace(
         ':id',
         pattern.startsWith('/customers') ? fern : pattern.startsWith('/team') ? sam : project,
@@ -213,6 +225,8 @@ describe('access rules', () => {
       ['body', 'Changed'],
       ['action', 'publish'],
       ['comment', 'Changed'],
+      ['problem', 'Changed'],
+      ['state', 'fixed'],
       ['note', 'Changed'],
       ['kind', KINDS[pattern.split('/').at(-1) ?? ''] ?? 'demo'],
       ['date', '2027-01-20'],

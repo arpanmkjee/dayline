@@ -10,6 +10,8 @@ import type { Plan } from '../plan/repository';
 import { Roadmap } from '../plan/roadmap';
 import { describeSource } from '../plan/source';
 import { ClosedParts, KeyDates, Links, Payment } from '../plan/views';
+import type { Problem } from '../problems/repository';
+import { Problems } from '../problems/views';
 import type { Request } from '../requests/repository';
 import { WaitingList } from '../requests/views';
 import { SharePicture } from '../share/picture';
@@ -80,6 +82,9 @@ const ProjectCard = ({ project, details, today, isAgency, showCustomer }: CardPr
         <p class="waiting-count">
           {isAgency ? 'Waiting for your customer' : t.waiting.title}: {details?.waiting}
         </p>
+      )}
+      {isAgency && Boolean(details?.openProblems) && (
+        <p class="waiting-count">Open problems: {details?.openProblems}</p>
       )}
       <div class="card-foot">
         <span>
@@ -204,6 +209,8 @@ interface DetailProps {
   team?: TeamMember[];
   members?: TeamMember[];
   updates: Update[];
+  /** Never for a visitor. Nothing for a project without the switch. */
+  problems?: Problem[];
   viewer: Viewer;
   today: string;
   pickedDay: number | null;
@@ -338,6 +345,14 @@ export const ProjectDetail = (props: DetailProps) => {
         {canChange && <WaitingList {...planProps} requests={requests} />}
         {isAgency && <ApprovalRequests {...planProps} approvals={approvals} />}
         {hasRoadmap && <Roadmap groups={groups} today={today} />}
+        <Problems
+          project={project}
+          problems={props.problems ?? []}
+          viewer={viewer}
+          failed={failed}
+          isShared={shared !== undefined}
+          today={today}
+        />
         <div class="columns">
           <UpdateList
             project={project}
@@ -507,6 +522,12 @@ export const ProjectForm = ({ projectId, customers, values, errors = {} }: FormP
             ))}
           </Field>
         </div>
+        <Checkbox
+          label="Let your customer report problems"
+          name="showProblems"
+          checked={values.showProblems === 'on'}
+          hint="They see which problems are open and which are fixed. If you turn this off later, the reports are hidden and not deleted."
+        />
         <div class="actions">
           <button type="submit" class="button">
             {projectId ? 'Save project' : 'Add project'}

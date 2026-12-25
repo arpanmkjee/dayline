@@ -190,6 +190,30 @@ export const de: Words = {
     short: (hours) => `${hours} Std.`,
     signIn: 'Anmelden, um die Stunden zu sehen',
   },
+  problems: {
+    title: 'Probleme',
+    report: 'Ein Problem melden',
+    signIn: 'Anmelden, um ein Problem zu melden',
+    what: 'Was funktioniert nicht?',
+    enter: 'Beschreiben Sie das Problem mit ein paar Worten.',
+    count: (open, fixed) =>
+      `${open === 0 ? 'Keine' : open} offen${fixed > 0 ? `, ${fixed} behoben` : ''}`,
+    none: 'Es wurden keine Probleme gemeldet.',
+    all: 'Alle anzeigen',
+    states: {
+      received: 'Eingegangen',
+      in_progress: 'In Arbeit',
+      fixed: 'Behoben',
+      out_of_scope: 'Nicht Teil der Vereinbarung',
+    },
+    reported: (person, date) => `Gemeldet von ${person}, ${date}`,
+    comment: 'Kommentar schreiben',
+    yourComment: 'Ihr Kommentar',
+    still: 'Das Problem besteht noch',
+    thanks:
+      'Vielen Dank. Ihre Meldung ist angekommen. Auf dieser Seite sehen Sie, was damit passiert.',
+    reopened: 'Das Problem ist wieder offen.',
+  },
   editor: {
     images: 'Bilder',
     bold: 'Fett',
@@ -218,7 +242,7 @@ export const de: Words = {
     emails: 'E-Mails bekommen über',
     events: {
       updates: 'Neuigkeiten',
-      answers: 'Antworten auf Kommentare',
+      answers: 'Antworten auf Kommentare und behobene Probleme',
       needs: 'Was Sie von mir brauchen',
       weekly: 'Eine Zusammenfassung der Woche, am Montag',
     },
@@ -279,6 +303,14 @@ export const de: Words = {
     approvedWrong: 'Stimmt das nicht? Antworten Sie noch heute auf diese E-Mail.',
     approvedRecord: (id) => `Nachweis: ${id}`,
 
+    problemFixedSubject: (project) => `${project}: Ein Problem ist behoben`,
+    problemFixed: (person, date, project) =>
+      `Das Problem in „${project}“, das ${person} gemeldet hat (${date}), ist behoben.`,
+    problemFixedLink:
+      'Hier können Sie es ansehen. Wenn es nicht behoben ist, klicken Sie auf „Das Problem besteht noch“:',
+    problemComment: (person, project) =>
+      `${person} hat einen Kommentar zu einem Problem in „${project}“ geschrieben.`,
+
     notAddedFiles:
       'Ihre Antwort steht auf der Projektseite, aber die Dateien aus Ihrer E-Mail nicht. Bilder können Sie hier hinzufügen:',
     notAddedFilesSubject: (project) => `${project}: Ihre Dateien wurden nicht hinzugefügt`,
@@ -287,6 +319,7 @@ export const de: Words = {
     summaryNew: 'Neu seit der letzten Zusammenfassung:',
     summaryQuiet: 'Es gab keine Neuigkeiten.',
     summaryAnswers: (count) => (count === 1 ? '1 neue Antwort' : `${count} neue Antworten`),
+    summaryFixed: (count) => (count === 1 ? '1 Problem behoben' : `${count} Probleme behoben`),
     summaryNext: (title, date) => `Als Nächstes: ${title}, ${date}`,
     summaryWaiting: 'Wir warten auf Sie:',
   },
