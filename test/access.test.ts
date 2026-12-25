@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { app } from '../src/app';
+import { addHomeProject, addOffer, listOffers } from '../src/home/repository';
 import { listTeam } from '../src/team/repository';
 import { listTestimonials, saveTestimonial } from '../src/testimonials/repository';
 import { saveType } from '../src/types/repository';
@@ -23,7 +24,10 @@ import {
  */
 const ROUTES: Record<string, 'everyone' | 'signed in' | 'agency' | 'owner'> = {
   'GET /': 'everyone',
+  'GET /dayline': 'everyone',
   'GET /sample': 'everyone',
+  // The owner also sees the pictures that are not on the page yet. See home.test.ts.
+  'GET /home/pictures/:pictureId': 'everyone',
   'GET /sign-in': 'everyone',
   'POST /sign-in': 'everyone',
   'GET /sign-in/code': 'everyone',
@@ -55,6 +59,23 @@ const ROUTES: Record<string, 'everyone' | 'signed in' | 'agency' | 'owner'> = {
   'GET /projects/:id/testimonial': 'signed in',
   'POST /projects/:id/testimonial': 'signed in',
   'POST /projects/:id/testimonial/short': 'signed in',
+  'GET /home': 'owner',
+  'GET /home/preview': 'owner',
+  'POST /home': 'owner',
+  'POST /home/about': 'owner',
+  'POST /home/contact': 'owner',
+  'POST /home/testimonials': 'owner',
+  'POST /home/services': 'owner',
+  'POST /home/experience': 'owner',
+  'POST /home/projects': 'owner',
+  'POST /home/projects/:homeProjectId': 'owner',
+  'POST /home/projects/:homeProjectId/remove': 'owner',
+  'POST /home/projects/:homeProjectId/picture': 'owner',
+  'POST /home/photo': 'owner',
+  'POST /home/photo/remove': 'owner',
+  'POST /home/offers': 'owner',
+  'POST /home/offers/:offerId': 'owner',
+  'POST /home/offers/:offerId/remove': 'owner',
   'GET /testimonials': 'owner',
   'GET /testimonials/:testimonialId/picture': 'owner',
   'POST /testimonials/:testimonialId/short': 'owner',
@@ -155,6 +176,9 @@ const TABLES = [
   'problem_messages',
   'testimonials',
   'project_types',
+  'home_page',
+  'home_projects',
+  'offers',
 ];
 
 /** Routes with an item of a project, such as an update, in the address. */
@@ -184,6 +208,8 @@ describe('access rules', () => {
   let others: ProjectItems;
   let lina: Browser;
   let testimonial: string;
+  let homeProject: string;
+  let offer: string;
   /** The id of a team member, and their browser. They are only on the first project. */
   let sam: string;
   let member: Browser;
@@ -203,6 +229,12 @@ describe('access rules', () => {
     const words = { words: 'Good and fast work', permission: 'full' } as const;
     await saveTestimonial(env.DB, shop, user as string, words);
     testimonial = (await listTestimonials(env.DB))[0]?.id as string;
+    const work = { title: 'A shop', text: '', year: '', isShown: true };
+    const input = { ...work, isFirst: false, showClient: false };
+    homeProject = (await addHomeProject(env.DB, null, input)) as string;
+    const offerInput = { name: 'A check', included: ['A test'], dayCount: 5, price: '' };
+    await addOffer(env.DB, { ...offerInput, typeId: 'fixed', isShown: true });
+    offer = (await listOffers(env.DB))[0]?.id as string;
     member = await signInMember('sam@northlight.test', shop);
     sam = (await listTeam(env))[0]?.id as string;
     await saveType(env.DB, 'Care plan', {
@@ -239,11 +271,16 @@ describe('access rules', () => {
       .replace(':approvalId', items.approvalId)
       .replace(':problemId', items.problemId)
       .replace(':testimonialId', testimonial)
+      .replace(':homeProjectId', homeProject)
+      .replace(':offerId', offer)
       .replace(
         ':id',
         pattern.startsWith('/customers') ? fern : pattern.startsWith('/team') ? sam : project,
       );
     if (method === 'GET') return browser.get(path);
+    if (/^POST \/home.*\/(photo|picture)$/.test(route)) {
+      return browser.upload(path, 'a.gif', 'GIF89a');
+    }
     if (route === 'POST /projects/:id/images') return browser.upload(path, 'a.gif', 'GIF89a');
     if (route.endsWith('/invoice/file')) return browser.upload(path, 'Changed.pdf', '%PDF');
     if (route === 'POST /projects/:id/files') return browser.upload(path, 'Changed.pdf', 'Changed');
@@ -251,6 +288,12 @@ describe('access rules', () => {
       ['status', pattern.includes('/dates') ? 'done' : 'paid'],
       ['confirm', pattern.startsWith('/customers') ? 'Fern & Fold' : 'Online shop relaunch'],
       ['name', 'Changed'],
+      ['text', 'Changed'],
+      ['included', 'Changed'],
+      ['type', 'fixed'],
+      ['contact', 'changed@example.com'],
+      ['name-0', 'Changed'],
+      ['year-0', '2027'],
       ['summary', 'Changed'],
       ['start', '2027-01-01'],
       ['days', '5'],

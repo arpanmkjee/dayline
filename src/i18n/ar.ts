@@ -1,5 +1,13 @@
 import type { Words } from './en';
 
+/** Counted days, with the form of the word that fits the number. */
+const countDays = (count: number) => {
+  if (count === 1) return 'يوم واحد';
+  if (count === 2) return 'يومان';
+  const rest = count % 100;
+  return `${count} ${rest >= 3 && rest <= 10 ? 'أيام' : rest >= 11 ? 'يومًا' : 'يوم'}`;
+};
+
 export const ar: Words = {
   // The months of the Gulf, with the digits 0 to 9.
   locale: 'ar-AE-u-nu-latn',
@@ -271,6 +279,37 @@ export const ar: Words = {
     thanks: 'شكرًا على كلامك.',
     saved: 'تم الحفظ.',
     removed: 'تم حذف كلامك.',
+  },
+  home: {
+    signIn: 'دخول العملاء',
+    write: 'راسلني',
+    projects: 'المشاريع',
+    say: 'ماذا يقول العملاء',
+    services: 'ما أقدمه',
+    tools: 'أعمل باستخدام',
+    offers: 'عروض جاهزة',
+    ask: 'اسأل عن هذا العرض',
+    days: (count) => `المدة: ${countDays(count)}`,
+    monthly: 'كل شهر',
+    about: 'نبذة عني',
+    experience: 'الخبرة',
+    contact: 'حدثني عن مشروعك',
+    speaks: (languages) => `اللغات: ${languages}.`,
+    now: (time, place) =>
+      place ? `الساعة الآن ${time} في ${place}.` : `الساعة الآن ${time} بتوقيتي.`,
+    hours: (from, to) => `أعمل من ${from} إلى ${to}.`,
+    overlapSame: 'نعمل في الوقت نفسه.',
+    overlapOne: 'ساعات العمل المشتركة بيننا كل يوم: 1',
+    overlapMany: 'ساعات العمل المشتركة بيننا كل يوم: {hours}',
+    overlapNone: 'نعمل في أوقات مختلفة من اليوم.',
+    you: 'أنت',
+    yourTime: 'ساعات العمل بتوقيتك',
+    made: 'صُنع باستخدام Dayline',
+    language: 'اللغة',
+    facts: (days, kept, dates) => {
+      const time = `المدة: ${countDays(days)}`;
+      return dates === 0 ? time : `${time}. المواعيد: ${kept} من ${dates} في وقتها`;
+    },
   },
   email: {
     replyAbove: 'اكتب ردك فوق هذا السطر',

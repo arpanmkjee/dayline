@@ -5,7 +5,7 @@ test('a visitor goes from the landing page to the sample and to the sign-in', as
   browser,
 }) => {
   const visitor = await newVisitor(browser);
-  await visitor.goto('/');
+  await visitor.goto('/dayline');
   await visitor.getByRole('link', { name: 'See the sample project' }).click();
   await expect(visitor.getByRole('heading', { name: 'Online shop relaunch' })).toBeVisible();
   await visitor.getByRole('link', { name: 'Day 7' }).click();

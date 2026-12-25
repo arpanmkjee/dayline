@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import type { AppEnv } from '../env';
 import { todayIn } from '../projects/days';
@@ -9,19 +9,24 @@ import { LandingPage, SamplePage } from './views';
 
 /** An agency's own installation shows no page about Dayline itself. */
 const whenPublic = createMiddleware<AppEnv>(async (c, next) => {
-  if (c.env.PUBLIC_PAGES !== 'on') {
-    return c.req.path === '/' ? c.redirect('/projects', 303) : c.notFound();
-  }
+  if (c.env.PUBLIC_PAGES !== 'on') return c.notFound();
   await next();
 });
 
 /** Pages for everyone. They never read the database. */
 export const landingRoutes = new Hono<AppEnv>();
 
-landingRoutes.get('/', whenPublic, (c) => {
+const showLanding = (c: Context<AppEnv>) => {
   const today = todayIn(c.env.TIME_ZONE);
   return render(c, <LandingPage sample={sampleProject(today)} today={today} />);
-});
+};
+
+// While the home page of the owner is on, it takes this address. See src/home.
+landingRoutes.get('/', (c) =>
+  c.env.PUBLIC_PAGES === 'on' ? showLanding(c) : c.redirect('/projects', 303),
+);
+
+landingRoutes.get('/dayline', whenPublic, showLanding);
 
 landingRoutes.get('/sample', whenPublic, (c) => {
   const today = todayIn(c.env.TIME_ZONE);

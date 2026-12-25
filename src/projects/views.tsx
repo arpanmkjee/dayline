@@ -2,6 +2,7 @@ import type { Approval } from '../approvals/repository';
 import { ApprovalRequests, ApprovedList } from '../approvals/views';
 import type { CustomerName } from '../customers/repository';
 import type { Viewer } from '../env';
+import type { Offer } from '../home/repository';
 import { useWords } from '../i18n';
 import type { Errors } from '../lib/form';
 import { MessageScripts } from '../messages/views';
@@ -33,7 +34,14 @@ import { Answers } from './answers';
 import { dayOfDate, describePosition, formatDate } from './days';
 import type { FailedForm } from './failed-form';
 import { Finish } from './finish';
-import { HOURS_PERIODS, MAX_DAYS, type ProjectField, type ProjectValues, REMINDERS } from './form';
+import {
+  HOURS_PERIODS,
+  MAX_DAYS,
+  OFFER_FIELD,
+  type ProjectField,
+  type ProjectValues,
+  REMINDERS,
+} from './form';
 import { LineOfDays, MiniLine } from './line-of-days';
 import { viewLine } from './line-view';
 import type { CardDetails, Project } from './repository';
@@ -307,7 +315,7 @@ export const ProjectDetail = (props: DetailProps) => {
                 <strong>{agencyName}</strong>
                 {project.customer && ` ${t.projects.forCustomer(project.customer.name)}`}
               </span>
-              {isSample && <a href="/">Back to Dayline</a>}
+              {isSample && <a href="/dayline">Back to Dayline</a>}
             </div>
             <h1 dir="auto">{project.name}</h1>
             <Position project={project} today={today} />
@@ -451,12 +459,13 @@ interface FormProps {
   errors?: Errors<ProjectField>;
   /** What filled in the form of a new project. */
   type?: ProjectType;
+  offer?: Offer;
   typeName?: string;
   typeError?: string;
 }
 
 export const ProjectForm = (props: FormProps) => {
-  const { projectId, customers, values, errors = {}, type } = props;
+  const { projectId, customers, values, errors = {}, type, offer } = props;
   const back = projectId ? `/projects/${projectId}` : '/projects';
   return (
     <>
@@ -468,12 +477,19 @@ export const ProjectForm = (props: FormProps) => {
             <a href="/projects/new">Choose another type</a>
           </p>
         )}
+        {offer && (
+          <p>
+            From your standard offer <strong dir="auto">{offer.name}</strong>. These become the
+            features of the project: {offer.included.join(', ')}.
+          </p>
+        )}
       </div>
       <form
         method="post"
         action={projectId ? `/projects/${projectId}/edit` : '/projects'}
         class="card form-grid"
       >
+        {offer && <input type="hidden" name={OFFER_FIELD} value={offer.id} />}
         <Field
           label="Project name"
           name="name"

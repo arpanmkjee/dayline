@@ -80,6 +80,10 @@ npm run deploy -- --edit
 
 The current values are the suggestions, so press Enter to keep one. To show the page about Dayline and a sample project to everyone, set `PUBLIC_PAGES` to `on` in `wrangler.live.json` and deploy again. Agencies usually want `off`.
 
+## Turn on your home page
+
+Your installation can also have a public page about you, with your projects, testimonials, services and standard offers. Sign in, open **Home page**, and save at least a title and a contact address. **Preview** shows the page only to you. **Turn on** shows it to everyone at the address of your installation, and clients then find "Client sign-in" at the top. The page about Dayline moves to `/dayline`, if you show it.
+
 ## Answers by email
 
 Without this, an answer to an email from Dayline goes to your own inbox. With it, the answer appears as a comment under the update. It is free, but the domain of the address must use the DNS of Cloudflare.

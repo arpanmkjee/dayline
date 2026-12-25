@@ -33,13 +33,15 @@ const SPRINT: TypeSettings = {
   showProblems: false,
 };
 
+export const DEFAULT_TYPE: ProjectType = {
+  id: 'fixed',
+  name: 'Fixed price',
+  settings: SPRINT,
+  about: 'For an agreed scope and price.',
+};
+
 export const DAYLINE_TYPES: ProjectType[] = [
-  {
-    id: 'fixed',
-    name: 'Fixed price',
-    settings: SPRINT,
-    about: 'For an agreed scope and price.',
-  },
+  DEFAULT_TYPE,
   { id: 'hourly', name: 'Hourly', settings: { ...SPRINT, showHours: true } },
   {
     id: 'support',

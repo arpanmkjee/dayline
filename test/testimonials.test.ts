@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { describeFacts } from '../src/testimonials/repository';
+import { describeFacts, factsOf } from '../src/testimonials/repository';
 import { firstNameOf, isShortened, publicName, quoted } from '../src/testimonials/rules';
 import {
   addCustomer,
@@ -28,7 +28,7 @@ describe('a testimonial', () => {
   const finish = () => owner.post(`${path}/finished`, { status: 'finished' });
   const send = (use = 'full', words = WORDS) => lina.post(`${path}/testimonial`, { words, use });
   const row = () => env.DB.prepare('SELECT * FROM testimonials').first<Record<string, unknown>>();
-  const list = () => html(owner, '/testimonials');
+  const list = () => html(owner, '/home');
   const propose = async (short = SHORT) =>
     owner.post(`/testimonials/${(await row())?.id}/short`, { short });
 
@@ -144,7 +144,7 @@ describe('a testimonial', () => {
     await send();
     expect((await propose('The shop opened early.')).status).toBe(422);
     expect((await propose()).headers.get('Location')).toBe(
-      '/testimonials?notice=testimonial-short',
+      '/home?open=testimonials&notice=testimonial-short#testimonials',
     );
     expect(mail.emails.at(-1)).toMatchObject({
       to: LINA,
@@ -263,9 +263,9 @@ describe('the rules for the words', () => {
   it('describe the project as it was', () => {
     const kept = { status: 'done', movedFrom: null, wasLate: 0 } as never;
     const late = { status: 'late', movedFrom: null, wasLate: 1 } as never;
-    expect(describeFacts('2027-01-06', null, [kept])).toBe('');
-    expect(describeFacts('2027-01-06', '2027-01-06', [])).toBe('Finished in 1 day');
-    expect(describeFacts('2027-01-06', '2027-01-26', [kept, late])).toBe(
+    expect(describeFacts(factsOf('2027-01-06', null, [kept]))).toBe('');
+    expect(describeFacts(factsOf('2027-01-06', '2027-01-06', []))).toBe('Finished in 1 day');
+    expect(describeFacts(factsOf('2027-01-06', '2027-01-26', [kept, late]))).toBe(
       'Finished in 21 days, 1 of 2 dates kept',
     );
   });

@@ -286,6 +286,40 @@ export const en = {
     saved: 'Saved.',
     removed: 'Your words are deleted.',
   },
+  /** The public page of the freelancer. Their own texts stay as they are. */
+  home: {
+    signIn: 'Client sign-in',
+    write: 'Write to me',
+    projects: 'Projects',
+    say: 'What clients say',
+    services: 'What I do',
+    tools: 'I work with',
+    offers: 'Standard offers',
+    ask: 'Ask about this',
+    days: (count: number) => (count === 1 ? '1 day' : `${count} days`),
+    monthly: 'Each month',
+    about: 'About me',
+    experience: 'Experience',
+    contact: 'Tell me about your project',
+    speaks: (languages: string) => `I speak ${languages}.`,
+    now: (time: string, place: string) =>
+      place ? `It is ${time} in ${place} now.` : `It is ${time} where I work now.`,
+    hours: (from: string, to: string) => `I work from ${from} to ${to}.`,
+    /** The script fills in {hours}. */
+    overlapSame: 'We work at the same time.',
+    overlapOne: 'We work at the same time for 1 hour each day.',
+    overlapMany: 'We work at the same time for {hours} hours each day.',
+    overlapNone: 'We work at different times of the day.',
+    you: 'You',
+    yourTime: 'Working hours, shown in your time',
+    made: 'Made with Dayline',
+    language: 'Language',
+    /** Such as "Finished in 21 days, 4 of 4 dates kept". */
+    facts: (days: number, kept: number, dates: number) => {
+      const time = `Finished in ${days === 1 ? '1 day' : `${days} days`}`;
+      return dates === 0 ? time : `${time}, ${kept} of ${dates} dates kept`;
+    },
+  },
   email: {
     replyAbove: 'Write your answer above this line',
     canReply: 'You can answer this email. Your answer shows below the update.',

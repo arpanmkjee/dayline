@@ -96,6 +96,8 @@ The complete first version has these features:
 | **Problems** | Turn it on for a project, and your client can report a problem in a few words, with a picture. They see one line, such as "2 open, 5 fixed", and each problem is received, in progress or fixed. They get an email when you fix it, and one click opens it again. A report that is extra work gets "Not in the scope" with your answer |
 | **Finish page** | When you mark a project as finished, the page of your client says how long it took, and which dates were kept, moved or late |
 | **Testimonials** | The finish page asks each person at your client one time how it was to work with you. They decide if you can publish it with their name and company, only with their first name, or not at all, and they can take it back. You copy the text or save it as a picture. You can propose a shorter text, but only your client can approve it |
+| **Your home page** | A public page about you, if you want one: your projects, what clients say, your services, your experience and how to write to you. It shows your time now and the hours when you and the visitor both work. In English, German and Arabic, and your own texts stay as you wrote them. A part without content does not show |
+| **Standard offers** | Fixed packages on your home page, with what is included, the days and a price if you want to show it. A visitor asks about one by email, and cannot order or pay there. A new project can start from an offer, with its days, features and project type filled in |
 | **Picture to share** | One click saves a picture of the line of days, such as "Day 14 of 21". The names of the project and your client are not on it, unless you select them |
 | **Reminders** | You get an email when a project had no update for some days. You choose how many |
 | **Team** | One team list for the agency. Each team member sees only the projects that you choose |
@@ -110,7 +112,7 @@ The complete first version has these features:
 | **Public link** | Your client opens the project from a link, with no sign-in. It is on for each new project, and you can turn it off |
 | **Sign-in by email** | A one-time code to comment, open documents or pay, with no password to forget |
 
-Dayline leaves out chat, task boards, timers, timesheets, hourly rates, making invoices and card processing. A feature belongs here only if it helps a client see where the project stands.
+Dayline leaves out chat, task boards, timers, timesheets, hourly rates, making invoices and card processing. A feature belongs on the project page only if it helps a client see where the project stands.
 
 ## How it works
 
@@ -166,6 +168,7 @@ erDiagram
   problems ||--o{ problem_messages : "has"
   projects ||--o{ testimonials : "ends with"
   users ||--o{ testimonials : "writes"
+  projects ||--o| home_projects : "is shown to visitors as"
   projects ||--o{ updates : "has"
   projects ||--o{ images : "shows in messages"
   projects ||--o{ project_team : "is assigned to"
@@ -190,7 +193,8 @@ Client work is confidential, so these rules come first:
 - **An answer by email needs two things.** Each email has its own secret answer address for one person and one update, and the answer must come from the address of that person. Anything else is sent back. These secrets, and the link to the email settings, open no page of a project.
 - **Team members see only their projects.** On these, they write updates, answer comments, and change features, dates and files. Only the owner sees customers, payments and invoices, and only the owner manages the team.
 - **Emails say little.** They name the project, the update and the person who wrote, with a link. The text of an update, a comment or a problem is not in them. For each project, you can choose to put the text of updates in the email. The copy of an approval has the full text, because it is the proof.
-- **A testimonial belongs to the person who wrote it.** It is private unless they select something else. Only the owner and that person can read it in Dayline, and nobody at the agency can change its words. When they take it back, it leaves Dayline at once, and you get an email so that you can remove your own copies.
+- **A testimonial belongs to the person who wrote it.** It is private unless they select something else. Only the owner and that person can read it in Dayline, unless the person allows more and the owner selects it for the home page. Nobody at the agency can change its words. When they take it back, it leaves Dayline and the home page at once, and you get an email so that you can remove your own copies.
+- **Your home page shows only what you select.** It is off until you turn it on. No client project is on it until you select it and write its public text, and the name of the client stays off until you turn it on for that project. The browser of a visitor calculates the shared working hours, so Dayline never learns where they are.
 - **Videos load only after a click.** Until then, the browser of your client does not contact YouTube or Loom. Dayline gets the preview picture itself.
 - **Photos lose their hidden data.** A JPEG photo is written again before the upload, so the place where it was taken does not go with it.
 - **Drafts leave out private things.** For a draft, the model gets the name of the project, your note and the titles of new commits and finished Linear issues. It runs on Workers AI in your own Cloudflare account. Clients never see a draft.
@@ -223,6 +227,7 @@ Did you find a security problem? Please [report it in private](SECURITY.md).
 - [x] Let clients report problems and see when they are fixed
 - [x] Add a finish page and a picture of the line of days to share
 - [x] Ask for a testimonial when a project is finished
+- [x] Add a home page for the freelancer, with projects, testimonials, services and standard offers
 - [ ] Install it on a real Cloudflare account and make the first release
 
 ## Run it on your computer
@@ -237,7 +242,7 @@ npm run seed    # adds demo customers and projects, or resets them
 npm run dev
 ```
 
-Open the address that the last command prints. It shows the landing page and a sample project. Sign in as the agency with `maya@northlight.example`, or as a client with `lina@fernfold.example`. No email is sent: the code appears in the terminal.
+Open the address that the last command prints. It shows the landing page and a sample project. The demo has a home page of a freelancer too: sign in as the agency and select "Home page" and "Preview". Sign in as the agency with `maya@northlight.example`, or as a client with `lina@fernfold.example`. No email is sent: the code appears in the terminal.
 
 `npm run check` runs the linter, the type check and the tests. `npm run test:browser` clicks through the main steps in Chromium, at desktop and phone size. It needs `npx playwright install chromium` once.
 

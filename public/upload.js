@@ -1,4 +1,6 @@
-// Sends the chosen file as it is. The server can then store it without reading
+import { shrink } from '/shrink.js';
+
+// Sends the chosen file as it is, and only a picture for everyone gets smaller. The server can then store it without reading
 // it, which keeps the work within the limits of the free plan.
 function prepare(form) {
   const input = form.elements.file;
@@ -13,11 +15,12 @@ function prepare(form) {
   });
 
   form.addEventListener('submit', async (event) => {
-    const [file] = input.files;
+    let [file] = input.files;
     // Without a file, the form has a link, and the browser sends it.
     if (!file) return;
     event.preventDefault();
     message.textContent = '';
+    if ('picture' in form.dataset) file = await shrink(file);
     if (file.size > maxSize) {
       message.textContent = `This file is too large. The limit is ${maxSize / 1024 / 1024} MB.`;
       return;
@@ -33,7 +36,11 @@ function prepare(form) {
       if (number) headers['X-Invoice-Number'] = encodeURIComponent(number.value);
       const response = await fetch(form.dataset.upload, { method: 'POST', headers, body: file });
       if (response.status === 201) {
-        location.assign(response.headers.get('Location'));
+        const next = new URL(response.headers.get('Location'), location.href);
+        // With the same address and a "#", the browser would only scroll.
+        const isSame = next.pathname + next.search === location.pathname + location.search;
+        location.assign(next);
+        if (isSame && next.hash) location.reload();
         return;
       }
       message.textContent = response.headers.get('Content-Type')?.startsWith('text/plain')

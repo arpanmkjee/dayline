@@ -49,6 +49,7 @@ test('every page fits the screen, is accessible and has no errors', async ({ pag
     '/projects/new?type=fixed',
     '/customers',
     '/team',
+    '/home',
     '/approvals',
     `${path}/delete`,
   ];
@@ -59,7 +60,7 @@ test('every page fits the screen, is accessible and has no errors', async ({ pag
   await page.goto(path);
   const link = await page.getByLabel('Public link', { exact: true }).last().inputValue();
   await page.context().clearCookies();
-  for (const address of ['/', '/sample', '/sign-in', link]) {
+  for (const address of ['/dayline', '/sample', '/sign-in', link]) {
     await page.goto(address);
     await check(page, address);
   }

@@ -9,6 +9,7 @@ import { authRoutes } from './auth/routes';
 import { customerRoutes } from './customers/routes';
 import type { AppEnv } from './env';
 import { fileAdminRoutes, fileRoutes, isUpload } from './files/routes';
+import { homeAdminRoutes, homeRoutes } from './home/routes';
 import { languageOf, wordsFor } from './i18n';
 import { imageRoutes } from './images/routes';
 import { invoiceAdminRoutes, invoiceRoutes } from './invoices/routes';
@@ -92,6 +93,7 @@ app.onError((error, c) => {
 // it is placed higher on purpose.
 
 // 1. Everyone.
+app.route('/', homeRoutes);
 app.route('/', landingRoutes);
 app.route('/', authRoutes);
 // The secret in a public link is the access. These routes only read.
@@ -131,4 +133,5 @@ app.route('/', invoiceAdminRoutes);
 app.route('/', approvalRecordRoutes);
 app.route('/', customerRoutes);
 app.route('/', teamRoutes);
+app.route('/', homeAdminRoutes);
 app.route('/', testimonialAdminRoutes);

@@ -1,7 +1,12 @@
 import { useWords } from '../i18n';
 import type { FailedForm } from '../projects/failed-form';
 import { Field } from '../ui/field';
-import type { OwnerTestimonial, Testimonial, TestimonialView } from './repository';
+import {
+  describeFacts,
+  type OwnerTestimonial,
+  type Testimonial,
+  type TestimonialView,
+} from './repository';
 import { MAX_WORDS, PERMISSIONS, type Permission, publicName, quoted } from './rules';
 
 interface FormProps {
@@ -176,7 +181,8 @@ interface ItemProps {
 }
 
 const TestimonialItem = ({ testimonial, timeZone, failed }: ItemProps) => {
-  const { id, words, short, proposal, permission, permissionAt, project, facts } = testimonial;
+  const { id, words, short, proposal, permission, permissionAt, project } = testimonial;
+  const facts = describeFacts(testimonial.facts);
   const path = `/testimonials/${id}`;
   const text = quoted(short ?? words);
   const since = new Date(permissionAt * 1000).toLocaleDateString('en-US', {
@@ -184,7 +190,7 @@ const TestimonialItem = ({ testimonial, timeZone, failed }: ItemProps) => {
     dateStyle: 'medium',
   });
   return (
-    <article class="card stack-small testimonial">
+    <article class="home-item stack-small testimonial">
       <blockquote dir="auto">{text}</blockquote>
       <p>
         <strong>
@@ -200,6 +206,18 @@ const TestimonialItem = ({ testimonial, timeZone, failed }: ItemProps) => {
       {short && <p class="small">Your customer approved this shorter text. In full: {words}</p>}
       {proposal && (
         <p class="small">Your customer has not answered yet about this shorter text: {proposal}</p>
+      )}
+      {permission !== 'private' && (
+        <label class="check">
+          <input
+            type="checkbox"
+            name="testimonial"
+            value={id}
+            checked={testimonial.isOnHome}
+            form={HOME_FORM}
+          />
+          <strong>On your home page</strong>
+        </label>
       )}
       <div class="row-tools">
         {permission !== 'private' && (
@@ -254,6 +272,9 @@ const TestimonialItem = ({ testimonial, timeZone, failed }: ItemProps) => {
   );
 };
 
+/** The checkboxes stand between other forms, so they name their own one. */
+const HOME_FORM = 'home-testimonials';
+
 interface ListProps {
   testimonials: OwnerTestimonial[];
   timeZone: string;
@@ -262,14 +283,11 @@ interface ListProps {
 
 export const TestimonialList = ({ testimonials, timeZone, failed }: ListProps) => (
   <>
-    <div class="project-head">
-      <h1>Testimonials</h1>
-      <p class="lead">
-        When you mark a project as finished, its page asks your customer one time how it was to work
-        with you. They decide if you can publish the answer, and they can take it back.
-      </p>
-    </div>
-    {testimonials.length === 0 && <p class="card">There are no testimonials yet.</p>}
+    <p>
+      When you mark a project as finished, its page asks your customer one time how it was to work
+      with you. They decide if you can publish the answer, and they can take it back.
+    </p>
+    {testimonials.length === 0 && <p>There are no testimonials yet.</p>}
     {testimonials.map((testimonial) => (
       <TestimonialItem
         testimonial={testimonial}
@@ -277,6 +295,13 @@ export const TestimonialList = ({ testimonials, timeZone, failed }: ListProps) =
         failed={failed?.id === testimonial.id ? failed : undefined}
       />
     ))}
+    {testimonials.some(({ permission }) => permission !== 'private') && (
+      <form method="post" action="/home/testimonials" id={HOME_FORM} class="actions">
+        <button type="submit" class="button">
+          Save
+        </button>
+      </form>
+    )}
     <script type="module" src="/copy.js" />
   </>
 );

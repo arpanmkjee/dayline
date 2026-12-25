@@ -11,6 +11,10 @@ beforeEach(async () => {
     env.DB.prepare('DELETE FROM projects'),
     env.DB.prepare('DELETE FROM settings'),
     env.DB.prepare('DELETE FROM approval_records'),
+    env.DB.prepare('DELETE FROM home_projects'),
+    env.DB.prepare('DELETE FROM offers'),
+    env.DB.prepare('DELETE FROM home_page'),
+    env.DB.prepare('INSERT INTO home_page (id) VALUES (1)'),
   ]);
 });
 
