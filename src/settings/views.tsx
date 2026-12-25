@@ -36,3 +36,13 @@ export const SettingsForm = ({ settings, action }: { settings: Settings; action:
     </>
   );
 };
+
+/** On a phone, the top of the page has no space for this. */
+export const SignOut = ({ name }: { name: string }) => (
+  <form method="post" action="/sign-out" class="actions phone-only">
+    <bdi>{name}</bdi>
+    <button type="submit" class="link-button">
+      {useWords().frame.signOut}
+    </button>
+  </form>
+);

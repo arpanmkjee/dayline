@@ -49,10 +49,12 @@ interface ListProps {
   requests: Request[];
   today: string;
   failed?: FailedForm;
+  /** The customer sees a payment there too. */
+  asksPayment: boolean;
 }
 
 /** For the agency. The customer sees the same in the answers at the top of the page. */
-export const WaitingList = ({ projectPath, requests, today, failed }: ListProps) => {
+export const WaitingList = ({ projectPath, requests, today, failed, asksPayment }: ListProps) => {
   const open = requests.filter(({ receivedOn }) => !receivedOn);
   const received = requests.filter(({ receivedOn }) => receivedOn);
   const own = failed?.form === 'request' ? failed : undefined;
@@ -70,7 +72,8 @@ export const WaitingList = ({ projectPath, requests, today, failed }: ListProps)
   return (
     <section class={open.length > 0 ? 'card waiting' : 'card'} aria-labelledby="waiting">
       <h2 id="waiting">Waiting for your customer</h2>
-      {open.length === 0 && <p class="empty">You are not waiting for anything.</p>}
+      {open.length === 0 && !asksPayment && <p class="empty">You are not waiting for anything.</p>}
+      {asksPayment && <p>You asked for a payment. See "Payment" below.</p>}
       {rows(open)}
       {received.length > 0 && (
         <details>

@@ -6,6 +6,8 @@ const NOTICES = {
   'project-finished': 'Project finished.',
   'project-reopened': 'Project open again.',
   'project-saved': 'Project saved.',
+  'type-saved': 'Type saved. You can choose it for a new project.',
+  'type-removed': 'Type removed. The projects stay as they are.',
   'project-added-no-linear':
     'Project added, but Dayline could not read the Linear project. Check its address and the key LINEAR_API_KEY.',
   'project-saved-no-linear':
@@ -19,6 +21,8 @@ const NOTICES = {
   'payment-removed': 'Payment removed.',
   'payment-paid': 'Marked as paid.',
   'payment-due': 'Marked as not paid.',
+  'payment-asked': 'Your customer sees this payment at the top of the page now.',
+  'payment-not-asked': 'The payment is no longer at the top of the page of your customer.',
   'file-added': 'File uploaded.',
   'file-removed': 'File removed.',
   'update-saved': 'Update saved.',

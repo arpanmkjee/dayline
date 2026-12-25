@@ -86,13 +86,15 @@ The complete first version has these features:
 | **Comments** | Questions and answers stay under the update they belong to |
 | **Answer from the email** | Your client answers the email, and the text appears as a comment. No sign-in |
 | **Approvals** | Your client signs in and approves a demo or a change with one click. A fixed record keeps the name, the email address, the company, the time and the exact text, and both sides get a copy by email |
-| **What do you need from me?** | A short list of what you need from your client, such as a logo, a text or an approval |
+| **What do you need from me?** | A short list of what you need from your client, such as a logo, a text, an approval or a payment that you ask for |
+| **Project types** | Start a project as fixed price, hourly, monthly support or a long project, and the right settings are filled in. Save the settings of a project as a type of your own |
+| **No empty parts** | Your client sees a part only when it has something in it. You still see the empty ones, so that you can fill them |
 | **Email notices** | New people get an invitation. Your client hears about each update and answer, and you hear about each comment |
 | **Emails that your client chooses** | Updates, answers, what you need from them, or one summary each Monday. They change it from the link in any of these emails, with no sign-in |
 | **Languages** | Each client reads the pages and emails in English, German or Arabic, with the page from right to left for Arabic. What you write stays in your language |
 | **Hours** | For work that your client pays by the hour. Turn it on for a project, and add the hours when you write an update. Your client sees one line, such as "12 of 20 hours used", and a click shows the hours of each update. The hours can count for the full project, or start again each month |
 | **Problems** | Turn it on for a project, and your client can report a problem in a few words, with a picture. They see one line, such as "2 open, 5 fixed", and each problem is received, in progress or fixed. They get an email when you fix it, and one click opens it again. A report that is extra work gets "Not in the scope" with your answer |
-| **Finish page** | When you mark a project as finished, the page of your client says how long it took, how many updates there were, and which dates were kept, moved or late |
+| **Finish page** | When you mark a project as finished, the page of your client says how long it took, and which dates were kept, moved or late |
 | **Picture to share** | One click saves a picture of the line of days, such as "Day 14 of 21". The names of the project and your client are not on it, unless you select them |
 | **Reminders** | You get an email when a project had no update for some days. You choose how many |
 | **Team** | One team list for the agency. Each team member sees only the projects that you choose |
@@ -101,7 +103,7 @@ The complete first version has these features:
 | **Phases from Linear** | Optional, and not tested with a real Linear workspace yet. Name the Linear project, and its milestones become the phases, with a count such as "8 of 12 parts ready" that is read each hour. Your client never sees issue titles, people, comments or priorities |
 | **Problems in Linear** | Optional, and not tested with a real Linear workspace yet. In a project with a Linear project, each reported problem becomes an issue, and its state comes back every hour. When you complete the issue, your client sees "Fixed" and gets the email |
 | **Documents and demos** | Upload files up to 20 MB, or link to what you already keep elsewhere. PDFs open in the browser |
-| **Payment** | Paste links from any payment provider: one for the full amount, one for each part, or both, so that your client can choose. You mark each one as paid |
+| **Payment** | Paste links from any payment provider: one for the full amount, one for each part, or both, so that your client can choose. Ask for one when it is time to pay, and it moves to the top of the page. You mark each one as paid |
 | **Archive** | Close a project or a customer without losing it, restore it later, or delete it for good |
 | **Public link** | Your client opens the project from a link, with no sign-in. It is on for each new project, and you can turn it off |
 | **Sign-in by email** | A one-time code to comment, open documents or pay, with no password to forget |

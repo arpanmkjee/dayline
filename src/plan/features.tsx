@@ -5,7 +5,7 @@ import { MOVE_TO } from './form';
 import { PhaseTitle } from './phase-title';
 import type { PhaseGroup } from './phases';
 import { FEATURE_STATUSES, type Feature, type Phase } from './repository';
-import { AddForm, Options, type PlanProps, RemoveForm } from './views';
+import { AddForm, Options, type PlanProps, RemoveForm, UNSEEN } from './views';
 
 /** The form of the list. The controls name it, because the phases have forms of their own. */
 const LIST_FORM = 'feature-list';
@@ -209,10 +209,12 @@ const FeatureRows = ({ features }: { features: Feature[] }) => {
 export const Features = ({ sourceProblem, ...props }: FeaturesProps) => {
   const t = useWords();
   const { plan, isAgency } = props;
+  const isEmpty = plan.features.length + plan.phases.length === 0;
+  if (isEmpty && !isAgency) return null;
   return (
     <section class="card" aria-labelledby="features">
       <h2 id="features">{isAgency ? 'Features' : t.plan.features}</h2>
-      {plan.features.length + plan.phases.length === 0 && <p class="empty">{t.plan.noFeatures}</p>}
+      {isEmpty && <p class="empty">There are no features yet. {UNSEEN}</p>}
       {isAgency && sourceProblem && (
         <p class="date-late">
           {sourceProblem} Check its address in "Edit project", and the key LINEAR_API_KEY.

@@ -75,15 +75,21 @@ const Approved = ({ approvals }: { approvals: Approval[] }) => {
   );
 };
 
-/** For the customer: what they approved, with the name and the date. */
+/** For the customer, on one line. A click shows what they approved, with the name and the date. */
 export const ApprovedList = ({ approvals }: { approvals: Approval[] }) => {
   const t = useWords().approvals;
   const done = approvals.filter(({ approved }) => approved);
   if (done.length === 0) return null;
   return (
     <section class="card" aria-labelledby="approved">
-      <h2 id="approved">{t.done}</h2>
-      <Approved approvals={done} />
+      <details>
+        <summary>
+          <strong id="approved">
+            {t.done} ({done.length})
+          </strong>
+        </summary>
+        <Approved approvals={done} />
+      </details>
     </section>
   );
 };
