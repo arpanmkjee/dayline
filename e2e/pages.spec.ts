@@ -46,6 +46,7 @@ test('every page fits the screen, is accessible and has no errors', async ({ pag
     `${path}/updates/new`,
     `${path}/edit`,
     '/projects/new',
+    '/projects/new?type=fixed',
     '/customers',
     '/team',
     '/approvals',

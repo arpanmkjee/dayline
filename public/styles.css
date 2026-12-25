@@ -1741,3 +1741,12 @@ details[open] > form {
 .report > .ask > summary {
   text-decoration: underline;
 }
+
+/* The types of a new project */
+.type-card h2 {
+  font-size: 30px;
+}
+.type-card .actions {
+  margin-top: auto;
+  padding-top: 8px;
+}

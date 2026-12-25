@@ -20,6 +20,8 @@ import { SharePicture } from '../share/picture';
 import { PublicLink } from '../share/views';
 import type { TeamMember } from '../team/repository';
 import { ProjectTeam } from '../team/views';
+import { describeType, type ProjectType } from '../types/types';
+import { SaveType } from '../types/views';
 import { Checkbox, Field } from '../ui/field';
 import { Logo, REPOSITORY } from '../ui/layout';
 import { joinNames } from '../ui/names';
@@ -433,13 +435,26 @@ interface FormProps {
   customers: CustomerName[];
   values: ProjectValues;
   errors?: Errors<ProjectField>;
+  /** What filled in the form of a new project. */
+  type?: ProjectType;
+  typeName?: string;
+  typeError?: string;
 }
 
-export const ProjectForm = ({ projectId, customers, values, errors = {} }: FormProps) => {
+export const ProjectForm = (props: FormProps) => {
+  const { projectId, customers, values, errors = {}, type } = props;
   const back = projectId ? `/projects/${projectId}` : '/projects';
   return (
     <>
-      <h1>{projectId ? 'Edit project' : 'New project'}</h1>
+      <div class="stack-small">
+        <h1>{projectId ? 'Edit project' : 'New project'}</h1>
+        {type && (
+          <p>
+            <strong dir="auto">{type.name}</strong>: {describeType(type)}{' '}
+            <a href="/projects/new">Choose another type</a>
+          </p>
+        )}
+      </div>
       <form
         method="post"
         action={projectId ? `/projects/${projectId}/edit` : '/projects'}
@@ -553,6 +568,9 @@ export const ProjectForm = ({ projectId, customers, values, errors = {} }: FormP
           <a href={back}>Cancel</a>
         </div>
       </form>
+      {projectId && (
+        <SaveType projectId={projectId} name={props.typeName} error={props.typeError} />
+      )}
       {projectId && (
         <details>
           <summary>Archive or delete this project</summary>

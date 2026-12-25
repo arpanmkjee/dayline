@@ -6,6 +6,8 @@ const NOTICES = {
   'project-finished': 'Project finished.',
   'project-reopened': 'Project open again.',
   'project-saved': 'Project saved.',
+  'type-saved': 'Type saved. You can choose it for a new project.',
+  'type-removed': 'Type removed. The projects stay as they are.',
   'project-added-no-linear':
     'Project added, but Dayline could not read the Linear project. Check its address and the key LINEAR_API_KEY.',
   'project-saved-no-linear':

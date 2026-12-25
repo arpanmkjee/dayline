@@ -87,6 +87,7 @@ The complete first version has these features:
 | **Answer from the email** | Your client answers the email, and the text appears as a comment. No sign-in |
 | **Approvals** | Your client signs in and approves a demo or a change with one click. A fixed record keeps the name, the email address, the company, the time and the exact text, and both sides get a copy by email |
 | **What do you need from me?** | A short list of what you need from your client, such as a logo, a text, an approval or a payment that you ask for |
+| **Project types** | Start a project as fixed price, hourly, monthly support or a long project, and the right settings are filled in. Save the settings of a project as a type of your own |
 | **No empty parts** | Your client sees a part only when it has something in it. You still see the empty ones, so that you can fill them |
 | **Email notices** | New people get an invitation. Your client hears about each update and answer, and you hear about each comment |
 | **Emails that your client chooses** | Updates, answers, what you need from them, or one summary each Monday. They change it from the link in any of these emails, with no sign-in |
