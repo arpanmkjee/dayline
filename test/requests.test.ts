@@ -33,12 +33,12 @@ describe('what the agency needs from the customer', () => {
   });
 
   it('is on the page and on the list, the most urgent first', async () => {
-    expect(await html(lina)).not.toContain('Waiting for you');
+    expect(await html(lina)).toContain('Nothing now');
     await ask('Product texts');
     await ask('Final logo', '2027-01-18');
     const page = await html(lina);
-    expect(page).toContain('Waiting for you</h2>');
-    expect(page).toContain('<span class="row-end date-late">Needed by Mon, Jan 18</span>');
+    expect(page).toContain('We need 2 things from you.');
+    expect(page).toContain('<strong class="date-late">Needed by Mon, Jan 18</strong>');
     expect(page.indexOf('Final logo')).toBeLessThan(page.indexOf('Product texts'));
     expect(page).not.toContain('/requests');
     expect(await html(lina, '/projects')).toContain('Waiting for you: 2');
@@ -49,7 +49,8 @@ describe('what the agency needs from the customer', () => {
     await ask('Final logo');
     const address = `${path}/requests/${(await listRequests(env.DB, project))[0]?.id}`;
     await owner.post(`${address}/received`, { received: 'yes' });
-    expect(await html(lina)).not.toContain('Final logo');
+    expect(await html(lina)).toContain('We need nothing from you.');
+    expect(await html(lina)).toContain('Already received (1)');
     expect(await html(lina, '/projects')).not.toContain('Waiting for you');
     expect(await html(owner)).toContain('Received Tue, Jan 19');
     await owner.post(`${address}/received`, { received: 'no' });

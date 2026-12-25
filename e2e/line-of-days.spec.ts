@@ -14,7 +14,6 @@ test('today is lit and in view, between the past and the next days', async ({ pa
   await expect(today).toHaveCount(1);
   await expect(today).toContainText('Today');
   await expect(today.locator('.line-dot')).toHaveCSS('background-color', 'rgb(255, 122, 61)');
-  // On a phone the line is wider than the screen, so it must scroll to today.
   await expect(today.locator('.line-dot')).toBeInViewport({ ratio: 1 });
 });
 
@@ -33,6 +32,22 @@ test('a picked day shows what happened, without a reload', async ({ page }) => {
   await expect(detail).toContainText('Day 5');
   await expect(detail).toContainText('First demo.');
   expect(page.url()).toBe(address);
+});
+
+test('a finger or the mouse slides along the line', async ({ page }) => {
+  await addProject(page, { start: daysFromToday(0), days: 10 });
+  const days = page.locator('.line-day');
+  const middle = async (index: number) => {
+    const box = await days.nth(index).boundingBox();
+    if (!box) throw new Error('The day is not visible.');
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const [from, to] = [await middle(0), await middle(6)];
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 5 });
+  await page.mouse.up();
+  await expect(page.locator('.line-detail')).toContainText('Day 7');
 });
 
 test.describe('without scripts', () => {

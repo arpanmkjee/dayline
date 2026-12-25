@@ -7,6 +7,8 @@ import {
   linkInEmail,
   newVisitor,
   openAddForm,
+  publishUpdate,
+  signIn,
 } from './helpers';
 
 test('the agency says what happened on a date', async ({ page }) => {
@@ -44,14 +46,22 @@ test('the agency asks for something, and the customer sees it first', async ({ p
   const subject = `${project.name}: Northlight Studio needs something from you`;
   // The public link in the email opens the project without a sign-in.
   await visitor.goto(await linkInEmail(customer.email, subject));
-  const waiting = visitor.getByRole('region', { name: 'Waiting for you' });
+  const waiting = visitor.getByRole('region', { name: 'What do you need from me?' });
   await expect(waiting).toContainText('Final logo');
   await expect(waiting.getByRole('button')).toHaveCount(0);
+
+  // A customer who is signed in answers under the newest update.
+  await publishUpdate(page, 'Emails are ready');
+  await signIn(visitor, customer.email);
+  await visitor.goto(project.path);
+  await expect(visitor.getByLabel('Your question or comment')).toBeHidden();
+  await waiting.getByRole('link', { name: 'Answer' }).click();
+  await expect(visitor.getByLabel('Your question or comment')).toBeInViewport();
 
   await page.getByRole('button', { name: /^Received/ }).click();
   await expect(page.getByRole('status')).toHaveText('Marked as received.');
   await visitor.reload();
-  await expect(waiting).toHaveCount(0);
+  await expect(waiting).toContainText('Nothing now');
 });
 
 test('a new person gets an invitation that leads to the sign-in', async ({ page, browser }) => {

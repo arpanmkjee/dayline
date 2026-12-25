@@ -2,6 +2,7 @@ import type { Milestone } from '../plan/repository';
 import { describeMilestone } from '../plan/views';
 import type { Update } from '../updates/repository';
 import { dateOfDay, dayOfDate, formatDate } from './days';
+import { Water } from './sky';
 
 interface LineProps {
   startDate: string;
@@ -31,21 +32,30 @@ const MAX_ROWS = 3;
 
 /**
  * Puts the name of each marked day in the first row where it has space, so that
- * names of close days do not cover each other. A label is about 2.4 days wide.
+ * names of close days do not cover each other or the word "Today". The names
+ * show only on screens where the widest one takes 13% of the line.
  * The first and the last day grow inwards. Days that fit in no row get no name
  * on the line, but their name still shows when the day is picked.
  */
-export function placeMarks(markedDays: number[], dayCount: number): Map<number, number> {
+export function placeMarks(
+  markedDays: number[],
+  dayCount: number,
+  today?: number,
+): Map<number, number> {
+  const width = dayCount * 0.13;
+  const todayHalf = dayCount * 0.026;
   const rowEnds: number[] = [];
   const rows = new Map<number, number>();
   for (const day of markedDays) {
-    const start = day === 1 ? 1 : day === dayCount ? day - 2.4 : day - 1.2;
-    const end = day === 1 ? 3.4 : day === dayCount ? day : day + 1.2;
-    let row = rowEnds.findIndex((rowEnd) => rowEnd <= start);
-    if (row === -1) row = rowEnds.length;
-    if (row >= MAX_ROWS) continue;
-    rowEnds[row] = end;
-    rows.set(day, row);
+    const start = day === 1 ? 1 : day === dayCount ? day - width : day - width / 2;
+    const end = start + width;
+    const hitsToday = today !== undefined && start < today + todayHalf && end > today - todayHalf;
+    for (let row = hitsToday ? 1 : 0; row < MAX_ROWS; row++) {
+      if ((rowEnds[row] ?? 0) > start) continue;
+      rowEnds[row] = end;
+      rows.set(day, row);
+      break;
+    }
   }
   return rows;
 }
@@ -55,6 +65,7 @@ interface FullLineProps extends LineProps {
   updates: Update[];
   /** The day that the person picked, if any. */
   picked: number | null;
+  progress: number;
 }
 
 export const LineOfDays = (props: FullLineProps) => {
@@ -74,6 +85,7 @@ export const LineOfDays = (props: FullLineProps) => {
   const rows = placeMarks(
     [...names.keys()].sort((a, b) => a - b),
     dayCount,
+    dayOfDate(startDate, today),
   );
   const describe = (day: number) => {
     const date = dateOfDay(startDate, day);
@@ -95,7 +107,8 @@ export const LineOfDays = (props: FullLineProps) => {
 
   return (
     <section class="line-panel" id="line" aria-label="Line of days">
-      <div class="line">
+      <Water progress={props.progress} />
+      <div class="wrap line">
         <ol class={`line-rows-${Math.max(0, ...[...rows.values()].map((row) => row + 1))}`}>
           {days(props).map(({ day, state }) => {
             const { title, text, date, updateNames } = describe(day);
@@ -111,9 +124,8 @@ export const LineOfDays = (props: FullLineProps) => {
                   data-title={title}
                   data-text={text}
                 >
-                  <span class="line-number">
-                    {state !== 'today' && <span class="visually-hidden">Day </span>}
-                    {state === 'today' ? 'Today' : day}
+                  <span class={state === 'today' ? 'line-now' : 'visually-hidden'}>
+                    {state === 'today' ? 'Today' : `Day ${day}`}
                   </span>
                   <span class="visually-hidden">{date}</span>
                   <span class="line-dot" />
@@ -137,9 +149,11 @@ export const LineOfDays = (props: FullLineProps) => {
           })}
         </ol>
       </div>
-      <p class="line-detail" aria-live="polite">
-        <strong>{detail.title}</strong> <span>{detail.text}</span>
-      </p>
+      <div class="wrap">
+        <p class="line-detail" aria-live="polite">
+          <strong>{detail.title}</strong> <span>{detail.text}</span>
+        </p>
+      </div>
       <script type="module" src="/line.js" />
     </section>
   );
