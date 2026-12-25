@@ -1,7 +1,8 @@
 import type { Approval } from '../approvals/repository';
 import { OpenApproval } from '../approvals/views';
 import { lowerFirst, useWords } from '../i18n';
-import type { Milestone } from '../plan/repository';
+import { nextPhase } from '../plan/phases';
+import type { Plan } from '../plan/repository';
 import { describeMilestone } from '../plan/views';
 import type { Request } from '../requests/repository';
 import type { Update } from '../updates/repository';
@@ -11,7 +12,7 @@ import { nextMilestone } from './status';
 
 interface AnswersProps {
   project: Project;
-  milestones: Milestone[];
+  plan: Plan;
   requests: Request[];
   approvals: Approval[];
   /** The signed-in customer. Empty for a visitor, who must sign in to approve. */
@@ -44,14 +45,13 @@ const News = ({ updates, today }: Pick<AnswersProps, 'updates' | 'today'>) => {
   );
 };
 
-const Next = ({
-  project,
-  milestones,
-  today,
-}: Pick<AnswersProps, 'project' | 'milestones' | 'today'>) => {
+const Next = ({ project, plan, today }: Pick<AnswersProps, 'project' | 'plan' | 'today'>) => {
   const t = useWords();
-  const next = project.finishedOn ? undefined : nextMilestone(milestones, today);
-  const when = next && describeMilestone(next, today, t);
+  const milestone = project.finishedOn ? undefined : nextMilestone(plan.milestones, today);
+  const phase = project.finishedOn || milestone ? undefined : nextPhase(plan, today);
+  const next =
+    milestone ?? (phase?.endsOn ? { title: phase.title, date: phase.endsOn } : undefined);
+  const when = next && describeMilestone({ status: 'planned', ...next }, today, t);
   return (
     <section class="answer" aria-labelledby="answer-next">
       <h2 id="answer-next">{t.answers.next}</h2>
@@ -84,7 +84,7 @@ const Needed = ({ request, today }: { request: Request; today: string }) => {
   );
 };
 
-const Needs = (props: Omit<AnswersProps, 'milestones' | 'updates'>) => {
+const Needs = (props: Omit<AnswersProps, 'plan' | 'updates'>) => {
   const { project, today, answerPath, approver } = props;
   const t = useWords();
   const approvals = props.approvals.filter(({ approved }) => !approved);

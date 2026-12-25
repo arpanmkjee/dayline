@@ -4,8 +4,9 @@ import type { CustomerName } from '../customers/repository';
 import type { Viewer } from '../env';
 import { useWords } from '../i18n';
 import type { Errors } from '../lib/form';
+import { Features } from '../plan/features';
 import type { Plan } from '../plan/repository';
-import { ClosedParts, Features, KeyDates, Links, Payment } from '../plan/views';
+import { ClosedParts, KeyDates, Links, Payment } from '../plan/views';
 import type { Problem } from '../problems/repository';
 import { Problems } from '../problems/views';
 import type { Request } from '../requests/repository';
@@ -246,6 +247,7 @@ export const ProjectDetail = (props: DetailProps) => {
     isAgency: canChange,
     failed,
   };
+  const isRunning = !project.finishedOn && !project.archivedOn && today >= project.startDate;
   const progress = progressOf(project, today);
   const dates = plan.milestones.map(({ date }) => date);
   const view = viewLine(project, today, { picked: pickedDay, dates });
@@ -292,7 +294,7 @@ export const ProjectDetail = (props: DetailProps) => {
         {!isAgency && (
           <Answers
             project={project}
-            milestones={plan.milestones}
+            plan={plan}
             requests={requests}
             approvals={approvals}
             approver={isSample || shared ? undefined : viewer.name}
@@ -349,7 +351,7 @@ export const ProjectDetail = (props: DetailProps) => {
           />
           <aside class="stack" aria-label={t.projects.agreed}>
             {isAgency && <PublicLink project={project} origin={origin} isOwner={isOwner} />}
-            <Features {...planProps} />
+            <Features {...planProps} isRunning={isRunning} />
             <KeyDates {...planProps} />
             <Links {...planProps} isShared={shared !== undefined} />
             {!isAgency && <ApprovedList approvals={approvals} />}

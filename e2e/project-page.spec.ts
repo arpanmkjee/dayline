@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import {
   addCustomer,
@@ -106,6 +107,40 @@ test('the agency changes features and links, and the customer sees them', async 
   );
   await expect(visitor.getByRole('combobox')).toHaveCount(0);
   await expect(visitor.getByText('Remove')).toHaveCount(0);
+});
+
+test('the customer sees the features of the current phase first', async ({ page, browser }) => {
+  const customer = await addCustomer(page);
+  const project = await addProject(page, { start: daysFromToday(0), company: customer.company });
+  for (const title of ['Design', 'Build']) {
+    const form = await openAddForm(page, 'Add a phase');
+    await form.getByLabel('Name of the phase').fill(title);
+    await form.getByLabel('Planned for').fill(daysFromToday(10));
+    await form.getByRole('button', { name: 'Add a phase' }).click();
+  }
+  for (const [title, phase] of [
+    ['Sketches', 'Design'],
+    ['Checkout', 'Build'],
+  ] as const) {
+    const form = await openAddForm(page, 'Add a feature');
+    await form.getByLabel('Feature').fill(title);
+    await form.getByRole('combobox', { name: 'Phase' }).selectOption(phase);
+    await form.getByRole('button', { name: 'Add a feature' }).click();
+  }
+  await page.getByLabel('Status of Sketches').selectOption('Done');
+  await page.getByRole('button', { name: 'Save features' }).click();
+  await expect(page.getByRole('status')).toHaveText('Features saved.');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  const visitor = await newVisitor(browser);
+  await signIn(visitor, customer.email);
+  await visitor.goto(project.path);
+  const features = visitor.getByRole('region', { name: 'What you get' });
+  await expect(features.getByText('Checkout')).toBeVisible();
+  await expect(features.getByText('Sketches')).toBeHidden();
+  await features.getByText('Design').click();
+  await expect(features.getByText('Sketches')).toBeVisible();
+  expect((await new AxeBuilder({ page: visitor }).analyze()).violations).toEqual([]);
 });
 
 test('the emails open the update at once, and a comment needs the sign-in', async ({

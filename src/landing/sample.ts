@@ -53,12 +53,13 @@ export function sampleProject(today: string): Sample {
       customer: { id: 'sample', name: lina.authorCompany },
     },
     plan: {
+      phases: [],
       features: [
-        { id: 'pages', title: 'Product pages', status: 'done' },
-        { id: 'search', title: 'Search and filters', status: 'done' },
-        { id: 'checkout', title: 'Checkout', status: 'in_progress' },
-        { id: 'emails', title: 'Order emails', status: 'in_progress' },
-        { id: 'notes', title: 'Gift notes', status: 'planned' },
+        { id: 'pages', title: 'Product pages', status: 'done', phaseId: null },
+        { id: 'search', title: 'Search and filters', status: 'done', phaseId: null },
+        { id: 'checkout', title: 'Checkout', status: 'in_progress', phaseId: null },
+        { id: 'emails', title: 'Order emails', status: 'in_progress', phaseId: null },
+        { id: 'notes', title: 'Gift notes', status: 'planned', phaseId: null },
       ],
       milestones: [
         { id: 'scope', title: 'Scope agreed', kind: 'key_date', date: on(1), ...done },

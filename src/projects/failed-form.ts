@@ -7,6 +7,7 @@ import type { Image } from '../images/repository';
 export interface FailedForm {
   form:
     | 'feature'
+    | 'phase'
     | 'milestone'
     | 'link'
     | 'payment'
@@ -15,6 +16,7 @@ export interface FailedForm {
     | 'problem'
     | `problem-${string}`
     | `scope-${string}`
+    | `phase-${string}`
     | `move-${string}`
     | `comment-${string}`;
   values: Partial<Record<string, string>>;

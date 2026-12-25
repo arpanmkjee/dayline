@@ -110,7 +110,8 @@ describe('hours', () => {
     await write('Search works', '4.75');
     const page = await html(visitor, `/p/${token}`);
     expect(page).toContain(`<a href="${path}">Sign in to see the hours</a>`);
-    expect(page).not.toContain('37');
+    // An id can contain these digits too.
+    expect(page).not.toMatch(/\b37\b/);
     expect(page).not.toContain('4.75');
   });
 
