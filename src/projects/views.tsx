@@ -4,7 +4,9 @@ import type { CustomerName } from '../customers/repository';
 import type { Viewer } from '../env';
 import { useWords } from '../i18n';
 import type { Errors } from '../lib/form';
+import { MessageScripts } from '../messages/views';
 import { Features } from '../plan/features';
+import { askedPayments, paymentTitle } from '../plan/payments';
 import { groupByPhase, withoutHidden } from '../plan/phases';
 import type { Plan } from '../plan/repository';
 import { Roadmap } from '../plan/roadmap';
@@ -20,11 +22,13 @@ import type { TeamMember } from '../team/repository';
 import { ProjectTeam } from '../team/views';
 import type { TestimonialView } from '../testimonials/repository';
 import { TestimonialSection } from '../testimonials/views';
+import { describeType, type ProjectType } from '../types/types';
+import { SaveType } from '../types/views';
 import { Checkbox, Field } from '../ui/field';
 import { Logo, REPOSITORY } from '../ui/layout';
 import { joinNames } from '../ui/names';
 import type { Update } from '../updates/repository';
-import { UpdateList } from '../updates/views';
+import { hasNews, UpdateList } from '../updates/views';
 import { Answers } from './answers';
 import { dayOfDate, describePosition, formatDate } from './days';
 import type { FailedForm } from './failed-form';
@@ -222,7 +226,7 @@ interface DetailProps {
   /** The public sample: nobody can write, and there are no other projects. */
   isSample?: boolean;
   /** For a visitor with the public link, who can read but not write. */
-  shared?: { path: string; hasPayment: boolean };
+  shared?: { path: string; hasPayment: boolean; asksPayment: boolean };
   /** The address of the app, for the agency. */
   origin?: string;
 }
@@ -246,7 +250,9 @@ export const ProjectDetail = (props: DetailProps) => {
   const { agencyName, isSample, shared, origin = '' } = props;
   const t = useWords();
   const isAgency = viewer.role === 'agency';
-  const plan = isAgency ? props.plan : withoutHidden(props.plan);
+  // The status is the same for both sides, so a hidden phase never counts.
+  const visible = withoutHidden(props.plan);
+  const plan = isAgency ? props.plan : visible;
   const isOwner = viewer.role === 'agency' && viewer.isOwner;
   const canChange = isAgency && !project.archivedOn;
   const planProps = {
@@ -263,10 +269,15 @@ export const ProjectDetail = (props: DetailProps) => {
   const progress = progressOf(project, today);
   const dates = plan.milestones.map(({ date }) => date);
   const view = viewLine(project, today, { picked: pickedDay, dates });
+  const payPath = shared?.asksPayment ? `/projects/${project.id}` : undefined;
+  // The payments are for the owner and the customer, and not for the team.
+  const payments = isOwner || !isAgency ? askedPayments(plan.payments) : [];
   const waiting = [
-    ...approvals.filter(({ approved }) => !approved),
-    ...requests.filter(({ receivedOn }) => !receivedOn),
-  ].map(({ title }) => title);
+    ...approvals.filter(({ approved }) => !approved).map(({ title }) => title),
+    ...payments.map(({ label }) => paymentTitle(label, t)),
+    ...(payPath ? [t.plan.payment] : []),
+    ...requests.filter(({ receivedOn }) => !receivedOn).map(({ title }) => title),
+  ];
   const newest = updates.find(({ publishedOn }) => publishedOn);
   const answerPath = shared
     ? `/projects/${project.id}${newest ? `/updates/${newest.id}` : ''}`
@@ -280,6 +291,7 @@ export const ProjectDetail = (props: DetailProps) => {
     updates,
     today,
     answerPath: isSample ? undefined : answerPath,
+    payPath,
   };
   // An archived project that never finished has no day to show.
   const hasPicture = isAgency && (project.finishedOn !== null || project.archivedOn === null);
@@ -296,12 +308,11 @@ export const ProjectDetail = (props: DetailProps) => {
                 {project.customer && ` ${t.projects.forCustomer(project.customer.name)}`}
               </span>
               {isSample && <a href="/">Back to Dayline</a>}
-              {!isSample && !shared && <a href="/projects">{t.projects.all}</a>}
             </div>
             <h1 dir="auto">{project.name}</h1>
             <Position project={project} today={today} />
             <p class="status-line">
-              {describeStatus({ project, milestones: plan.milestones, waiting, today }, t)}
+              {describeStatus({ project, plan: visible, waiting, today }, t)}
             </p>
           </div>
         </div>
@@ -313,6 +324,7 @@ export const ProjectDetail = (props: DetailProps) => {
         milestones={plan.milestones}
         updates={updates}
         progress={progress}
+        isPicked={pickedDay !== null}
       />
       <div class="wrap project-parts">
         {project.finishedOn ? (
@@ -355,27 +367,31 @@ export const ProjectDetail = (props: DetailProps) => {
             )}
           </div>
         )}
-        {canChange && <WaitingList {...planProps} requests={requests} />}
+        {canChange && (
+          <WaitingList {...planProps} requests={requests} asksPayment={payments.length > 0} />
+        )}
         {isAgency && <ApprovalRequests {...planProps} approvals={approvals} />}
         {hasRoadmap && <Roadmap groups={groups} today={today} />}
-        <Problems
-          project={project}
-          problems={props.problems ?? []}
-          viewer={viewer}
-          failed={failed}
-          isShared={shared !== undefined}
-          today={today}
-        />
-        <div class="columns">
-          <UpdateList
-            project={project}
-            updates={updates}
-            viewer={viewer}
-            failed={failed}
-            isSample={isSample}
-            sharedPath={shared?.path}
-            today={today}
-          />
+        <div class={hasNews(props) ? 'columns' : 'columns columns-short'}>
+          <div class="stack">
+            <UpdateList
+              project={project}
+              updates={updates}
+              viewer={viewer}
+              failed={failed}
+              isSample={isSample}
+              sharedPath={shared?.path}
+              today={today}
+            />
+            <Problems
+              project={project}
+              problems={props.problems ?? []}
+              viewer={viewer}
+              failed={failed}
+              isShared={shared !== undefined}
+              today={today}
+            />
+          </div>
           <aside class="stack" aria-label={t.projects.agreed}>
             {isAgency && <PublicLink project={project} origin={origin} isOwner={isOwner} />}
             {hasPicture && <SharePicture project={project} agencyName={agencyName} today={today} />}
@@ -396,9 +412,11 @@ export const ProjectDetail = (props: DetailProps) => {
             <section class="card stack-small" aria-labelledby="about">
               <h2 id="about">{t.projects.about}</h2>
               <p dir="auto">{project.summary}</p>
-              <p>
-                {t.projects.team} <strong>{joinNames(people, t)}</strong>
-              </p>
+              {people.length > 1 && (
+                <p>
+                  {t.projects.team} <strong>{joinNames(people, t)}</strong>
+                </p>
+              )}
             </section>
             {isOwner && canChange && (
               <ProjectTeam
@@ -410,6 +428,8 @@ export const ProjectDetail = (props: DetailProps) => {
           </aside>
         </div>
       </div>
+      <script type="module" src="/open.js" />
+      <MessageScripts canWrite={!isSample && !shared && !project.archivedOn} />
       {!isAgency && (
         <footer class="made-with">
           <div class="wrap heading-row">
@@ -428,13 +448,26 @@ interface FormProps {
   customers: CustomerName[];
   values: ProjectValues;
   errors?: Errors<ProjectField>;
+  /** What filled in the form of a new project. */
+  type?: ProjectType;
+  typeName?: string;
+  typeError?: string;
 }
 
-export const ProjectForm = ({ projectId, customers, values, errors = {} }: FormProps) => {
+export const ProjectForm = (props: FormProps) => {
+  const { projectId, customers, values, errors = {}, type } = props;
   const back = projectId ? `/projects/${projectId}` : '/projects';
   return (
     <>
-      <h1>{projectId ? 'Edit project' : 'New project'}</h1>
+      <div class="stack-small">
+        <h1>{projectId ? 'Edit project' : 'New project'}</h1>
+        {type && (
+          <p>
+            <strong dir="auto">{type.name}</strong>: {describeType(type)}{' '}
+            <a href="/projects/new">Choose another type</a>
+          </p>
+        )}
+      </div>
       <form
         method="post"
         action={projectId ? `/projects/${projectId}/edit` : '/projects'}
@@ -548,6 +581,9 @@ export const ProjectForm = ({ projectId, customers, values, errors = {} }: FormP
           <a href={back}>Cancel</a>
         </div>
       </form>
+      {projectId && (
+        <SaveType projectId={projectId} name={props.typeName} error={props.typeError} />
+      )}
       {projectId && (
         <details>
           <summary>Archive or delete this project</summary>

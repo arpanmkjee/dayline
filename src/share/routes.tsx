@@ -10,6 +10,7 @@ import { randomKey } from '../lib/crypto';
 import { readFields } from '../lib/form';
 import { ID, idParam } from '../lib/id';
 import { sendVideoPicture } from '../messages/routes';
+import { askedPayments } from '../plan/payments';
 import { readPlan } from '../plan/repository';
 import { todayIn } from '../projects/days';
 import { withArchivedProject } from '../projects/middleware';
@@ -79,7 +80,11 @@ shareRoutes.get(LINK, withSharedProject, async (c) => {
         viewer={VISITOR}
         today={todayIn(c.env.TIME_ZONE)}
         pickedDay={pickedDay(c, project)}
-        shared={{ path: c.req.path, hasPayment: plan.payments.length > 0 }}
+        shared={{
+          path: c.req.path,
+          hasPayment: plan.payments.length > 0,
+          asksPayment: askedPayments(plan.payments).length > 0,
+        }}
       />
     </VisitorPage>,
   );

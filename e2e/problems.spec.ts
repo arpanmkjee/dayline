@@ -19,11 +19,14 @@ test('a customer reports a problem, follows it, and opens it again', async ({ pa
   await signIn(customer, email);
   await customer.goto(path);
   const list = customer.getByRole('region', { name: 'Problems' });
-  await list.getByText('Report a problem').click();
-  await list.getByLabel('What is wrong?').fill('The cart is empty');
-  await list.locator('input[type="file"]').setInputFiles(PICTURE);
-  await expect(list.locator('.attachments img')).toBeVisible();
-  await list.getByRole('button', { name: 'Send' }).click();
+  // Before the first report, there is only a link.
+  await expect(list).toHaveCount(0);
+  const form = customer.locator('details', { hasText: 'Report a problem' });
+  await form.getByText('Report a problem').click();
+  await form.getByLabel('What is wrong?').fill('The cart is empty');
+  await form.locator('input[type="file"]').setInputFiles(PICTURE);
+  await expect(form.locator('.attachments img')).toBeVisible();
+  await form.getByRole('button', { name: 'Send' }).click();
   await expect(customer.getByRole('status')).toContainText('We got your report.');
   // The page opens the new report, so the customer sees that it arrived.
   await expect(list.getByText('Received')).toBeVisible();

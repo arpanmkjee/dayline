@@ -76,7 +76,11 @@ export const Page = ({ title, viewer, agencyName, current, notice, children }: P
               )}
             </nav>
           </div>
-          <form method="post" action="/sign-out" class="top-group">
+          <form
+            method="post"
+            action="/sign-out"
+            class={viewer.role === 'customer' ? 'top-group top-person' : 'top-group'}
+          >
             <span>
               <bdi>{viewer.name}</bdi>
               {t.comma}

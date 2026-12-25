@@ -97,6 +97,7 @@ export async function addProject(page: Page, { start, days = 21, company }: NewP
   const name = `Project ${crypto.randomUUID().slice(0, 8)}`;
   await page.goto('/projects');
   await page.getByRole('link', { name: 'New project' }).click();
+  await page.getByRole('link', { name: 'Choose Fixed price' }).click();
   await page.getByLabel('Project name').fill(name);
   if (company) await page.getByRole('combobox', { name: 'Customer' }).selectOption(company);
   await page.getByLabel('First day').fill(start);

@@ -10,7 +10,7 @@ import { readNotice } from '../ui/notices';
 import { render } from '../ui/render';
 import { readSettingsForm } from './form';
 import { readSettings, saveSettings } from './repository';
-import { SettingsForm } from './views';
+import { SettingsForm, SignOut } from './views';
 
 /** For customers. The agency has no settings of this kind. */
 export const settingsRoutes = new Hono<AppEnv>();
@@ -29,6 +29,7 @@ settingsRoutes.get('/settings', async (c) => {
       notice={readNotice(c.req.query('notice'))}
     >
       <SettingsForm settings={settings} action="/settings" />
+      <SignOut name={viewer.name} />
     </Page>,
   );
 });

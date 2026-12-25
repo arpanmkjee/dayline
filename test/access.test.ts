@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { app } from '../src/app';
 import { listTeam } from '../src/team/repository';
 import { listTestimonials, saveTestimonial } from '../src/testimonials/repository';
+import { saveType } from '../src/types/repository';
 import {
   addCustomer,
   addProject,
@@ -63,6 +64,8 @@ const ROUTES: Record<string, 'everyone' | 'signed in' | 'agency' | 'owner'> = {
   'GET /projects/:id/updates/:updateId': 'signed in',
   'POST /projects/:id/updates/:updateId/comments': 'signed in',
   'GET /projects/new': 'owner',
+  'POST /projects/:id/type': 'owner',
+  'POST /project-types/:typeId/remove': 'owner',
   'POST /projects': 'owner',
   'GET /projects/:id/edit': 'owner',
   'POST /projects/:id/edit': 'owner',
@@ -95,6 +98,7 @@ const ROUTES: Record<string, 'everyone' | 'signed in' | 'agency' | 'owner'> = {
   'POST /projects/:id/files/:fileId/remove': 'agency',
   'POST /projects/:id/payments': 'owner',
   'POST /projects/:id/payments/:paymentId/status': 'owner',
+  'POST /projects/:id/payments/:paymentId/asked': 'owner',
   'POST /projects/:id/payments/:paymentId/remove': 'owner',
   'POST /projects/:id/requests': 'agency',
   'POST /projects/:id/requests/:requestId/received': 'agency',
@@ -144,6 +148,7 @@ const TABLES = [
   'problems',
   'problem_messages',
   'testimonials',
+  'project_types',
 ];
 
 /** Routes with an item of a project, such as an update, in the address. */
@@ -194,6 +199,15 @@ describe('access rules', () => {
     testimonial = (await listTestimonials(env.DB))[0]?.id as string;
     member = await signInMember('sam@northlight.test', shop);
     sam = (await listTeam(env))[0]?.id as string;
+    await saveType(env.DB, 'Care plan', {
+      dayCount: 30,
+      emailText: false,
+      remindAfter: 3,
+      showHours: false,
+      agreedHours: null,
+      hoursMonthly: false,
+      showProblems: false,
+    });
   });
 
   /** Sends a request that would work for the agency, with Lina's own ids. */
@@ -204,7 +218,9 @@ describe('access rules', () => {
     )
       .bind(fern)
       .first<{ id: string }>();
+    const type = await env.DB.prepare('SELECT id FROM project_types').first<{ id: string }>();
     const path = pattern
+      .replace(':typeId', type?.id ?? '')
       .replace(':personId', person?.id ?? '')
       .replace(':updateId', items.updateId)
       .replace(':dateId', items.dateId)
@@ -238,6 +254,7 @@ describe('access rules', () => {
       ['email', 'changed@example.com'],
       ['customer', ''],
       ['title', 'Changed'],
+      ['typeName', 'Changed'],
       ['label', 'Changed'],
       ['body', 'Changed'],
       ['action', 'publish'],

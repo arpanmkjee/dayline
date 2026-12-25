@@ -78,7 +78,9 @@ describe('problems', () => {
 
   it('are reported by the customer, and the agency gets an email without the text', async () => {
     await signInMember(SAM, project);
-    expect(await html(lina)).toContain('No problems reported.');
+    expect(await html(lina)).toContain('Report a problem');
+    expect(await html(lina)).not.toContain('<h2 id="problems">');
+    expect(await html(owner)).toContain('No problems reported.');
     const answer = await report();
     const link = `${path}/problems/${await problemId()}`;
     expect(answer.headers.get('Location')).toBe(

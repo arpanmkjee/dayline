@@ -29,6 +29,7 @@ test('a customer approves from the email after the sign-in, and the owner has th
   await expect(card.getByText(title)).toBeInViewport();
   await customer.getByRole('button', { name: 'Approve' }).click();
   await expect(customer.getByRole('status')).toHaveText('Approved. Thank you.');
+  await customer.getByText('Approved (1)').click();
   await expect(customer.getByText(`Approved by ${person}`)).toBeVisible();
   await expect(customer.getByRole('button', { name: 'Approve' })).toHaveCount(0);
 

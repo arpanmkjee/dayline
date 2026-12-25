@@ -4,9 +4,18 @@ import type { AppEnv } from '../env';
 import { emptyTrash } from '../files/trash';
 import { wordsFor } from '../i18n';
 import { type Errors, readFields } from '../lib/form';
-import { ID } from '../lib/id';
+import { ID, idParam } from '../lib/id';
 import { syncProject } from '../linear/sync';
 import { forgetSource } from '../plan/source';
+import { listTypes, removeType, saveType } from '../types/repository';
+import {
+  checkTypeName,
+  DAYLINE_TYPES,
+  type ProjectType,
+  settingValues,
+  valuesOfType,
+} from '../types/types';
+import { TypeChoice } from '../types/views';
 import { DeletePage, WRONG_NAME } from '../ui/delete-page';
 import { todayIn } from './days';
 import { PROJECT_FIELDS, type ProjectField, type ProjectValues, parseProject } from './form';
@@ -16,6 +25,7 @@ import {
   createProject,
   deleteProject,
   listVisibleProjects,
+  type Project,
   readCardDetails,
   setArchived,
   setFinished,
@@ -31,16 +41,18 @@ export const projectRoutes = new Hono<AppEnv>();
 
 projectRoutes.get('/projects', async (c) => {
   const today = todayIn(c.env.TIME_ZONE);
-  const projects = await listVisibleProjects(c.env.DB, c.var.viewer);
+  const { viewer } = c.var;
+  const projects = await listVisibleProjects(c.env.DB, viewer);
   const details = await readCardDetails(
     c.env.DB,
     projects.filter(({ archivedOn }) => !archivedOn),
     today,
+    viewer.role === 'customer' || viewer.isOwner,
   );
   return showInProjects(
     c,
-    wordsFor(c.var.viewer.language).frame.projects,
-    <ProjectList projects={projects} details={details} today={today} viewer={c.var.viewer} />,
+    wordsFor(viewer.language).frame.projects,
+    <ProjectList projects={projects} details={details} today={today} viewer={viewer} />,
   );
 });
 
@@ -49,11 +61,21 @@ projectRoutes.get(`/projects/${ID}`, withProject, (c) => showProject(c));
 /** Changes, for the agency only. */
 export const projectAdminRoutes = new Hono<AppEnv>();
 
+interface FormOptions {
+  /** The project that is edited. */
+  projectId?: string;
+  errors?: Errors<ProjectField>;
+  /** What filled in the form of a new project. */
+  type?: ProjectType;
+  /** A name for a new type that was not saved. */
+  typeName?: string;
+  typeError?: string;
+}
+
 async function showForm(
   c: Context<AppEnv>,
   values: ProjectValues,
-  projectId?: string,
-  errors?: Errors<ProjectField>,
+  { projectId, errors, type, typeName, typeError }: FormOptions = {},
 ) {
   const current = projectId ? (c.var.project.customer?.id ?? null) : null;
   return showInProjects(
@@ -64,8 +86,11 @@ async function showForm(
       customers={await listCustomerNames(c.env.DB, current)}
       values={values}
       errors={errors}
+      type={type}
+      typeName={typeName}
+      typeError={typeError}
     />,
-    errors ? 422 : 200,
+    errors || typeError ? 422 : 200,
   );
 }
 
@@ -81,51 +106,51 @@ async function readLinear(c: Context<AppEnv>, id: string, linearProject: string 
   }
 }
 
-projectAdminRoutes.get('/projects/new', (c) =>
-  showForm(c, {
-    name: '',
-    summary: '',
-    start: todayIn(c.env.TIME_ZONE),
-    days: '21',
-    customer: '',
-    emailText: '',
-    remind: '3',
-    repository: '',
-    linear: '',
-    showHours: '',
-    agreedHours: '',
-    hoursPeriod: 'project',
-    showProblems: '',
-  }),
-);
+projectAdminRoutes.get('/projects/new', async (c) => {
+  const types = await listTypes(c.env.DB);
+  const chosen = [...DAYLINE_TYPES, ...types].find(({ id }) => id === c.req.query('type'));
+  if (!chosen) return showInProjects(c, 'New project', <TypeChoice types={types} />);
+  return showForm(c, valuesOfType(chosen, todayIn(c.env.TIME_ZONE)), { type: chosen });
+});
 
 projectAdminRoutes.post('/projects', async (c) => {
   const values = await readFields(c, PROJECT_FIELDS);
   const parsed = parseProject(values, await listCustomerNames(c.env.DB));
-  if (!parsed.ok) return showForm(c, values, undefined, parsed.errors);
+  if (!parsed.ok) return showForm(c, values, { errors: parsed.errors });
   const id = await createProject(c.env.DB, parsed.value.project, parsed.value.customerId);
   const isRead = await readLinear(c, id, parsed.value.project.linearProject);
   return c.redirect(`/projects/${id}?notice=project-added${isRead ? '' : '-no-linear'}`, 303);
 });
 
-projectAdminRoutes.get(`/projects/${ID}/edit`, withProject, (c) => {
+const valuesOfProject = (project: Project): ProjectValues => ({
+  name: project.name,
+  summary: project.summary,
+  start: project.startDate,
+  customer: project.customer?.id ?? '',
+  repository: project.repository ?? '',
+  linear: project.linearProject ?? '',
+  ...settingValues(project),
+});
+
+projectAdminRoutes.get(`/projects/${ID}/edit`, withProject, (c) =>
+  showForm(c, valuesOfProject(c.var.project), { projectId: c.var.project.id }),
+);
+
+projectAdminRoutes.post(`/projects/${ID}/type`, withProject, async (c) => {
   const { project } = c.var;
-  const values = {
-    name: project.name,
-    summary: project.summary,
-    start: project.startDate,
-    days: String(project.dayCount ?? ''),
-    customer: project.customer?.id ?? '',
-    emailText: project.emailText ? 'on' : '',
-    remind: String(project.remindAfter),
-    repository: project.repository ?? '',
-    linear: project.linearProject ?? '',
-    showHours: project.showHours ? 'on' : '',
-    agreedHours: String(project.agreedHours ?? ''),
-    hoursPeriod: project.hoursMonthly ? 'month' : 'project',
-    showProblems: project.showProblems ? 'on' : '',
-  };
-  return showForm(c, values, project.id);
+  const { typeName } = await readFields(c, ['typeName']);
+  const typeError = checkTypeName(typeName);
+  if (typeError) {
+    const options = { projectId: project.id, typeName, typeError };
+    return showForm(c, valuesOfProject(project), options);
+  }
+  await saveType(c.env.DB, typeName, project);
+  return c.redirect('/projects/new?notice=type-saved', 303);
+});
+
+projectAdminRoutes.post(`/project-types/${idParam('typeId')}/remove`, async (c) => {
+  const removed = await removeType(c.env.DB, c.req.param('typeId'));
+  return removed ? c.redirect('/projects/new?notice=type-removed', 303) : c.notFound();
 });
 
 projectAdminRoutes.post(`/projects/${ID}/edit`, withProject, async (c) => {
@@ -133,9 +158,9 @@ projectAdminRoutes.post(`/projects/${ID}/edit`, withProject, async (c) => {
   const values = await readFields(c, PROJECT_FIELDS);
   const customers = await listCustomerNames(c.env.DB, customer?.id);
   const parsed = parseProject(values, customers);
-  if (!parsed.ok) return showForm(c, values, id, parsed.errors);
+  if (!parsed.ok) return showForm(c, values, { projectId: id, errors: parsed.errors });
   if (!(await updateProject(c.env.DB, id, parsed.value.project, parsed.value.customerId))) {
-    return showForm(c, values, id, { customer: HAS_COMMENTS });
+    return showForm(c, values, { projectId: id, errors: { customer: HAS_COMMENTS } });
   }
   const { linearProject } = parsed.value.project;
   if (linearProject !== c.var.project.linearProject) await forgetSource(c.env.DB, id);

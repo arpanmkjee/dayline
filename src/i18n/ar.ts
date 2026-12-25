@@ -87,8 +87,6 @@ export const ar: Words = {
     days: (count) => `عدد الأيام: ${count}`,
     planned: (count) => `المخطط: ${count}`,
     started: (date) => `بدأ: ${date}`,
-    news: 'كم تحديثًا نُشر؟',
-    updates: (count) => `عدد التحديثات: ${count}`,
     dates: 'هل تم الالتزام بالمواعيد؟',
     kept: (kept, total) => `تم الالتزام: ${kept} من ${total}`,
     moved: (count) => `تم تغييرها: ${count}`,
@@ -115,12 +113,9 @@ export const ar: Words = {
   waiting: {
     title: 'في انتظارك',
     neededBy: (date) => `مطلوب قبل ${date}`,
-    allReceived: 'تم استلامه',
   },
   plan: {
     dates: 'المواعيد المهمة',
-    noDates: 'لا توجد مواعيد بعد.',
-    kinds: { commitment: 'التزام', key_date: 'موعد مهم' },
     dateStatus: { planned: 'مخطط', done: 'تم', late: 'متأخر' },
     doneLate: 'تم متأخرًا',
     passed: 'لم يتم تأكيده بعد',
@@ -134,9 +129,7 @@ export const ar: Words = {
     otherFeatures: 'يشمل المشروع أيضًا',
     links: 'العروض التجريبية والمستندات',
     demos: 'العروض التجريبية',
-    noDemos: 'لا توجد عروض تجريبية بعد.',
     documents: 'المستندات',
-    noDocuments: 'لا توجد مستندات بعد.',
     download: 'تنزيل',
     newTab: '(يفتح في علامة تبويب جديدة)',
     payment: 'الدفع',
@@ -167,7 +160,6 @@ export const ar: Words = {
   },
   updates: {
     title: 'التحديثات',
-    none: 'لا توجد تحديثات بعد. سيظهر أول تحديث هنا.',
     by: (name) => `بقلم ${name}`,
     comments: 'التعليقات',
     ask: 'سؤالك أو تعليقك',
@@ -194,7 +186,6 @@ export const ar: Words = {
     what: 'ما المشكلة؟',
     enter: 'اكتب بضع كلمات عن المشكلة.',
     count: (open, fixed) => `المفتوحة: ${open}${fixed > 0 ? `، التي تم حلها: ${fixed}` : ''}`,
-    none: 'لم يتم الإبلاغ عن أي مشكلة.',
     all: 'عرض الكل',
     states: {
       received: 'تم الاستلام',
@@ -294,6 +285,8 @@ export const ar: Words = {
       `دعوة من ${person} في ${agency} إلى صفحة مشاريع ${company}.\n\nترى هناك وضع كل مشروع وما الخطوة التالية، ويمكنك طرح الأسئلة:`,
     invitationSignIn: (email) =>
       `سجّل الدخول بهذا العنوان: ${email}\nيصلك رمز بالبريد الإلكتروني في كل مرة، فلا تحتاج إلى كلمة مرور.\n\nإذا لم تكن تتوقع هذه الرسالة، يمكنك تجاهلها.`,
+    invitationWrite: (email) =>
+      `للكتابة أو لفتح المستندات، سجّل الدخول بهذا العنوان: ${email}\nيصلك رمز بالبريد الإلكتروني في كل مرة، فلا تحتاج إلى كلمة مرور.\n\nإذا لم تكن تتوقع هذه الرسالة، يمكنك تجاهلها.`,
 
     update: (person, project) => `تحديث جديد من ${person} على «${project}»:`,
     updateLink: 'اقرأه واطرح أسئلتك هنا:',

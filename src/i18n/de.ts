@@ -90,8 +90,6 @@ export const de: Words = {
     days: (count) => (count === 1 ? '1 Tag' : `${count} Tage`),
     planned: (count) => `Geplant: ${count === 1 ? '1 Tag' : `${count} Tage`}`,
     started: (date) => `Beginn: ${date}`,
-    news: 'Wie viele Neuigkeiten gab es?',
-    updates: (count) => (count === 1 ? '1 Neuigkeit' : `${count} Neuigkeiten`),
     dates: 'Wurden die Termine eingehalten?',
     kept: (kept, total) => `${kept} von ${total} eingehalten`,
     moved: (count) => `${count} verschoben`,
@@ -118,12 +116,9 @@ export const de: Words = {
   waiting: {
     title: 'Wir warten auf Sie',
     neededBy: (date) => `Benötigt bis ${date}`,
-    allReceived: 'Bereits erhalten',
   },
   plan: {
     dates: 'Wichtige Termine',
-    noDates: 'Es gibt noch keine Termine.',
-    kinds: { commitment: 'Zusage', key_date: 'Termin' },
     dateStatus: { planned: 'Geplant', done: 'Erledigt', late: 'Verspätet' },
     doneLate: 'Erledigt, aber verspätet',
     passed: 'Noch nicht bestätigt',
@@ -137,9 +132,7 @@ export const de: Words = {
     otherFeatures: 'Außerdem enthalten',
     links: 'Demos und Dokumente',
     demos: 'Demos',
-    noDemos: 'Es gibt noch keine Demos.',
     documents: 'Dokumente',
-    noDocuments: 'Es gibt noch keine Dokumente.',
     download: 'Herunterladen',
     newTab: '(öffnet einen neuen Tab)',
     payment: 'Zahlung',
@@ -170,7 +163,6 @@ export const de: Words = {
   },
   updates: {
     title: 'Neuigkeiten',
-    none: 'Es gibt noch keine Neuigkeiten. Die erste erscheint hier.',
     by: (name) => `von ${name}`,
     comments: 'Kommentare',
     ask: 'Ihre Frage oder Ihr Kommentar',
@@ -198,7 +190,6 @@ export const de: Words = {
     enter: 'Beschreiben Sie das Problem mit ein paar Worten.',
     count: (open, fixed) =>
       `${open === 0 ? 'Keine' : open} offen${fixed > 0 ? `, ${fixed} behoben` : ''}`,
-    none: 'Es wurden keine Probleme gemeldet.',
     all: 'Alle anzeigen',
     states: {
       received: 'Eingegangen',
@@ -305,6 +296,8 @@ export const de: Words = {
       `${person} von ${agency} lädt Sie zur Projektseite von ${company} ein.\n\nDort sehen Sie, wo jedes Projekt steht und was als Nächstes kommt, und Sie können Fragen stellen:`,
     invitationSignIn: (email) =>
       `Melden Sie sich mit dieser E-Mail-Adresse an: ${email}\nSie bekommen jedes Mal einen Code per E-Mail und brauchen kein Passwort.\n\nWenn Sie diese E-Mail nicht erwartet haben, können Sie sie ignorieren.`,
+    invitationWrite: (email) =>
+      `Zum Schreiben oder zum Öffnen von Dokumenten melden Sie sich mit dieser E-Mail-Adresse an: ${email}\nSie bekommen jedes Mal einen Code per E-Mail und brauchen kein Passwort.\n\nWenn Sie diese E-Mail nicht erwartet haben, können Sie sie ignorieren.`,
 
     update: (person, project) => `${person} hat eine Neuigkeit zu „${project}“ veröffentlicht:`,
     updateLink: 'Hier können Sie sie lesen und Fragen stellen:',
