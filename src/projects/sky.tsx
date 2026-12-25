@@ -12,7 +12,7 @@ interface Colors {
   nearHill: string;
 }
 
-const SKY_STOPS = ['0%', '38%', '62%', '84%', '100%'];
+export const SKY_STOPS = ['0%', '38%', '62%', '84%', '100%'];
 const INK = '#1b2140';
 const NIGHT: Colors = {
   at: 0,
@@ -73,7 +73,7 @@ export function colorsAt(progress: number): Colors {
   };
 }
 
-const STARS = [
+export const STARS = [
   [36, 14, 1.8],
   [47, 44, 1.1],
   [55, 22, 1.5],
@@ -85,6 +85,17 @@ const STARS = [
   [91, 52, 1.3],
   [96, 16, 1.9],
 ];
+
+/** The hills left and right of the line, in a box of 1200 by 90. */
+export const HILLS = [
+  { path: 'M0 34C90 14 150 40 250 58S430 84 560 90H0Z', isNear: false },
+  { path: 'M0 66C80 52 170 70 330 90H0Z', isNear: true },
+  { path: 'M1200 22C1130 12 1090 44 1010 60S900 84 840 90H1200Z', isNear: false },
+  { path: 'M1200 58C1140 50 1080 76 990 90H1200Z', isNear: true },
+];
+
+/** The stars are gone before the project ends. */
+export const starLight = (progress: number) => Math.max(0, 1 - progress * 1.35).toFixed(2);
 
 /** Night on the first day, sunrise in the second half, and full daylight on the last day. */
 export const Sky = ({ progress }: { progress: number }) => {
@@ -98,17 +109,16 @@ export const Sky = ({ progress }: { progress: number }) => {
           ))}
         </linearGradient>
         <rect width="100%" height="100%" fill="url(#sky)" />
-        <g class="sky-stars" fill="#fff" opacity={Math.max(0, 1 - progress * 1.35).toFixed(2)}>
+        <g class="sky-stars" fill="#fff" opacity={starLight(progress)}>
           {STARS.map(([x, y, radius]) => (
             <circle cx={`${x}%`} cy={`${(y ?? 0) / 2}%`} r={radius} />
           ))}
         </g>
       </svg>
       <svg class="sky-hills" aria-hidden="true" viewBox="0 0 1200 90" preserveAspectRatio="none">
-        <path d="M0 34C90 14 150 40 250 58S430 84 560 90H0Z" fill={farHill} />
-        <path d="M0 66C80 52 170 70 330 90H0Z" fill={nearHill} />
-        <path d="M1200 22C1130 12 1090 44 1010 60S900 84 840 90H1200Z" fill={farHill} />
-        <path d="M1200 58C1140 50 1080 76 990 90H1200Z" fill={nearHill} />
+        {HILLS.map(({ path, isNear }) => (
+          <path d={path} fill={isNear ? nearHill : farHill} />
+        ))}
       </svg>
     </>
   );

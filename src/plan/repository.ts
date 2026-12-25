@@ -71,6 +71,8 @@ export interface Milestone {
   status: MilestoneStatus;
   /** The date that was agreed first, or null when it never moved. */
   movedFrom: string | null;
+  /** The agency marked it as late at some time. 1 is true. */
+  wasLate: number;
 }
 
 export type MilestoneInput = Pick<Milestone, 'title' | 'kind' | 'date'>;
@@ -124,7 +126,7 @@ export async function readPlan(db: D1Database, projectId: string): Promise<Plan>
       .bind(projectId),
     db
       .prepare(
-        `SELECT id, title, kind, date, status, moved_from AS movedFrom
+        `SELECT id, title, kind, date, status, moved_from AS movedFrom, was_late AS wasLate
          FROM milestones WHERE project_id = ? ORDER BY date, rowid`,
       )
       .bind(projectId),
@@ -248,7 +250,10 @@ export const addMilestone = (db: D1Database, projectId: string, item: MilestoneI
     .bind(crypto.randomUUID(), projectId, item.title, item.kind, item.date)
     .run();
 
-/** Returns false when the project has no such date. */
+/**
+ * A date that was late and is now done stays on record as late. "Planned" takes
+ * a wrong click back. Returns false when the project has no such date.
+ */
 export async function setMilestoneStatus(
   db: D1Database,
   projectId: string,
@@ -256,7 +261,12 @@ export async function setMilestoneStatus(
   status: MilestoneStatus,
 ): Promise<boolean> {
   const changed = await db
-    .prepare('UPDATE milestones SET status = ? WHERE id = ? AND project_id = ? RETURNING id')
+    .prepare(
+      `UPDATE milestones
+       SET status = ?1,
+           was_late = CASE ?1 WHEN 'late' THEN 1 WHEN 'planned' THEN 0 ELSE was_late END
+       WHERE id = ?2 AND project_id = ?3 RETURNING id`,
+    )
     .bind(status, id, projectId)
     .first();
   return changed !== null;

@@ -20,8 +20,8 @@ interface Sample {
 const lina = { authorRole: 'customer', authorName: 'Lina Haddad', authorCompany: 'Fern & Fold' };
 const maya = { authorRole: 'agency', authorName: 'Maya Rao', authorCompany: 'Northlight Studio' };
 
-const done = { status: 'done', movedFrom: null } as const;
-const planned = { status: 'planned', movedFrom: null } as const;
+const done = { status: 'done', movedFrom: null, wasLate: 0 } as const;
+const planned = { status: 'planned', movedFrom: null, wasLate: 0 } as const;
 
 /**
  * The project that everyone can see. It is always on day 14 of 21. It lives in

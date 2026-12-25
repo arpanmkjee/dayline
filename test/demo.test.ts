@@ -19,7 +19,7 @@ it('starts empty, and removes only the demo data', async () => {
   for (const table of ['customers', 'projects', 'users']) expect(await count(table)).toBe(0);
   await addCustomer('Real customer', 'real@customer.test');
   await run(demo);
-  expect(await count('projects')).toBe(6);
+  expect(await count('projects')).toBe(7);
   await run(clearDemo);
   expect(await count('projects')).toBe(0);
   expect(await count('updates')).toBe(0);

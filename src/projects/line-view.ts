@@ -38,7 +38,8 @@ export function viewLine(
 ): LineView {
   const { startDate, dayCount, finishedOn, archivedOn } = project;
   if (dayCount !== null && dayCount <= MAX_FULL_LINE) {
-    const current = clamp(dayOfDate(startDate, today), dayCount);
+    // The text below the line starts with today, or with the day when the project finished.
+    const current = clamp(dayOfDate(startDate, finishedOn ?? today), dayCount);
     return {
       first: 1,
       last: dayCount,

@@ -92,6 +92,8 @@ The complete first version has these features:
 | **Languages** | Each client reads the pages and emails in English, German or Arabic, with the page from right to left for Arabic. What you write stays in your language |
 | **Hours** | For work that your client pays by the hour. Turn it on for a project, and add the hours when you write an update. Your client sees one line, such as "12 of 20 hours used", and a click shows the hours of each update. The hours can count for the full project, or start again each month |
 | **Problems** | Turn it on for a project, and your client can report a problem in a few words, with a picture. They see one line, such as "2 open, 5 fixed", and each problem is received, in progress or fixed. They get an email when you fix it, and one click opens it again. A report that is extra work gets "Not in the scope" with your answer |
+| **Finish page** | When you mark a project as finished, the page of your client says how long it took, how many updates there were, and which dates were kept, moved or late |
+| **Picture to share** | One click saves a picture of the line of days, such as "Day 14 of 21". The names of the project and your client are not on it, unless you select them |
 | **Reminders** | You get an email when a project had no update for some days. You choose how many |
 | **Team** | One team list for the agency. Each team member sees only the projects that you choose |
 | **Scope** | One agreed feature list, with each item planned, in progress or done |
@@ -209,6 +211,7 @@ Did you find a security problem? Please [report it in private](SECURITY.md).
 - [x] Show the hours of projects that a client pays by the hour
 - [x] Support long projects and projects without an end date
 - [x] Let clients report problems and see when they are fixed
+- [x] Add a finish page and a picture of the line of days to share
 - [ ] Install it on a real Cloudflare account and make the first release
 
 ## Run it on your computer

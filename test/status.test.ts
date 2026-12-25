@@ -11,6 +11,7 @@ const milestone = (title: string, date: string, more: Partial<Milestone> = {}): 
   kind: 'commitment',
   status: 'planned',
   movedFrom: null,
+  wasLate: 0,
   ...more,
 });
 const demo = milestone('First demo', '2027-01-12', { status: 'done' });
@@ -68,6 +69,13 @@ describe('the status sentence', () => {
     expect(status([demo], { finishedOn })).toBe('The work is done. Every date was kept.');
     expect(status([demo, launch], { finishedOn })).toBe('The work is done.');
     expect(status([], { finishedOn })).toBe('The work is done.');
+  });
+
+  it('does not praise a date that was late or moved', () => {
+    const finishedOn = '2027-01-19';
+    for (const more of [{ wasLate: 1 }, { movedFrom: '2027-01-11' }]) {
+      expect(status([{ ...demo, ...more }], { finishedOn })).toBe('The work is done.');
+    }
   });
 
   it('can be on track without an end date', () => {
