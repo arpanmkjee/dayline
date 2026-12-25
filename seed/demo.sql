@@ -197,3 +197,29 @@ INSERT INTO invoices (payment_id, number, url, created_at) VALUES
 -- Jonas answered the question at the end of the finished project. Lina did not yet.
 INSERT INTO testimonials (id, project_id, user_id, person_name, company, words, permission, permission_at, created_at) VALUES
   ('00000000-0000-4000-8000-000000002080', '00000000-0000-4000-8000-0000000000b7', '00000000-0000-4000-8000-0000000000a2', 'Jonas Weber', 'Fern & Fold', 'We never had to ask how it was going. The gift cards were live before the holidays, and the first two sold on the same day.', 'full', unixepoch('now', '-20 days'), unixepoch('now', '-20 days'));
+
+-- The home page of the freelancer. It is off, and the owner sees it under "Preview".
+UPDATE home_page SET
+  title = 'Online shops that open on the day we agreed.',
+  intro = 'I am Maya Rao, a web developer in Lisbon. I design and build shops for small brands.',
+  about = 'I work alone, so you speak with the person who builds your shop. Each project has a fixed scope and a fixed end date, and you see every day where it stands.',
+  contact = 'maya@northlight.example', place = 'Lisbon', spoken = 'English, Portuguese',
+  work_from = '09:00', work_to = '17:00', links = 'https://northlight.example',
+  tools = 'Shopify, WooCommerce, TypeScript, Figma, product photos',
+  services = '[{"name":"Shop design","text":"Page layout, product photos and texts that answer questions before people ask them"},{"name":"Shop building","text":"A complete shop with payments and delivery that you can run without me"},{"name":"Faster shops","text":"The shop that you have, with pages that load fast on a phone"}]',
+  experience = '[{"year":"2014","name":"Designer at Studio Farol","text":"Packaging and first websites for food brands"},{"year":"2017","name":"Web developer at Mercado Sul","text":"A marketplace with 300 sellers"},{"year":"Since 2022","name":"Northlight Studio","text":"31 shops for small brands"}]'
+WHERE title = '';
+INSERT INTO home_projects (id, project_id, title, text, year, is_shown, is_first, show_client, created_at) VALUES
+  ('00000000-0000-4000-8000-000000002090', '00000000-0000-4000-8000-0000000000b7', 'Gift cards that sold on the first day', 'Customers buy a gift card and send it by email. I designed the page and connected it to the shop.', '', 1, 1, 1, unixepoch()),
+  ('00000000-0000-4000-8000-000000002091', NULL, 'Course bookings for a pottery studio', 'A calendar, payments and a waiting list. The studio runs it without me.', '2023', 1, 0, 0, unixepoch());
+UPDATE testimonials SET on_home = 1 WHERE id = '00000000-0000-4000-8000-000000002080';
+INSERT INTO offers (id, name, included, day_count, price, type_id, is_shown, created_at) VALUES
+  ('00000000-0000-4000-8000-0000000020a0', 'A new shop', 'Up to 50 products
+Payments and delivery
+One hour of training', 21, '€3,900', 'fixed', 1, unixepoch()),
+  ('00000000-0000-4000-8000-0000000020a1', 'Shop check', 'A test on a phone and a computer
+A list of what to correct first
+One call about the results', 5, '€450', 'fixed', 1, unixepoch()),
+  ('00000000-0000-4000-8000-0000000020a2', 'Shop care', 'Updates of the shop
+Two hours of small changes
+An answer in one working day', NULL, 'from €180', 'support', 1, unixepoch());

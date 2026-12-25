@@ -2,15 +2,18 @@ import { type Context, Hono } from 'hono';
 import { listCustomerNames } from '../customers/repository';
 import type { AppEnv } from '../env';
 import { emptyTrash } from '../files/trash';
+import { listOffers, type Offer } from '../home/repository';
 import { wordsFor } from '../i18n';
 import { type Errors, readFields } from '../lib/form';
 import { ID, idParam } from '../lib/id';
 import { syncProject } from '../linear/sync';
+import { addFeature } from '../plan/repository';
 import { forgetSource } from '../plan/source';
 import { listTypes, removeType, saveType } from '../types/repository';
 import {
   checkTypeName,
   DAYLINE_TYPES,
+  DEFAULT_TYPE,
   type ProjectType,
   settingValues,
   valuesOfType,
@@ -18,7 +21,13 @@ import {
 import { TypeChoice } from '../types/views';
 import { DeletePage, WRONG_NAME } from '../ui/delete-page';
 import { todayIn } from './days';
-import { PROJECT_FIELDS, type ProjectField, type ProjectValues, parseProject } from './form';
+import {
+  OFFER_FIELD,
+  PROJECT_FIELDS,
+  type ProjectField,
+  type ProjectValues,
+  parseProject,
+} from './form';
 import { withArchivedProject, withProject } from './middleware';
 import { showInProjects, showProject } from './page';
 import {
@@ -67,6 +76,7 @@ interface FormOptions {
   errors?: Errors<ProjectField>;
   /** What filled in the form of a new project. */
   type?: ProjectType;
+  offer?: Offer;
   /** A name for a new type that was not saved. */
   typeName?: string;
   typeError?: string;
@@ -75,7 +85,7 @@ interface FormOptions {
 async function showForm(
   c: Context<AppEnv>,
   values: ProjectValues,
-  { projectId, errors, type, typeName, typeError }: FormOptions = {},
+  { projectId, errors, type, offer, typeName, typeError }: FormOptions = {},
 ) {
   const current = projectId ? (c.var.project.customer?.id ?? null) : null;
   return showInProjects(
@@ -87,6 +97,7 @@ async function showForm(
       values={values}
       errors={errors}
       type={type}
+      offer={offer}
       typeName={typeName}
       typeError={typeError}
     />,
@@ -107,17 +118,35 @@ async function readLinear(c: Context<AppEnv>, id: string, linearProject: string 
 }
 
 projectAdminRoutes.get('/projects/new', async (c) => {
-  const types = await listTypes(c.env.DB);
-  const chosen = [...DAYLINE_TYPES, ...types].find(({ id }) => id === c.req.query('type'));
-  if (!chosen) return showInProjects(c, 'New project', <TypeChoice types={types} />);
-  return showForm(c, valuesOfType(chosen, todayIn(c.env.TIME_ZONE)), { type: chosen });
+  const [types, offers] = await Promise.all([listTypes(c.env.DB), listOffers(c.env.DB)]);
+  const today = todayIn(c.env.TIME_ZONE);
+  const allTypes = [...DAYLINE_TYPES, ...types];
+  const offer = offers.find(({ id }) => id === c.req.query('offer'));
+  if (offer) {
+    // The type of an offer can be gone. Then the offer still gives its days and features.
+    const type = allTypes.find(({ id }) => id === offer.typeId) ?? DEFAULT_TYPE;
+    const values = { ...valuesOfType(type, today), name: offer.name };
+    return showForm(c, { ...values, days: String(offer.dayCount ?? '') }, { offer });
+  }
+  const chosen = allTypes.find(({ id }) => id === c.req.query('type'));
+  if (!chosen) {
+    return showInProjects(c, 'New project', <TypeChoice types={types} offers={offers} />);
+  }
+  return showForm(c, valuesOfType(chosen, today), { type: chosen });
 });
 
 projectAdminRoutes.post('/projects', async (c) => {
-  const values = await readFields(c, PROJECT_FIELDS);
+  const { [OFFER_FIELD]: offerId, ...values } = await readFields(c, [
+    ...PROJECT_FIELDS,
+    OFFER_FIELD,
+  ]);
+  const offer = offerId ? (await listOffers(c.env.DB)).find(({ id }) => id === offerId) : undefined;
   const parsed = parseProject(values, await listCustomerNames(c.env.DB));
-  if (!parsed.ok) return showForm(c, values, { errors: parsed.errors });
+  if (!parsed.ok) return showForm(c, values, { errors: parsed.errors, offer });
   const id = await createProject(c.env.DB, parsed.value.project, parsed.value.customerId);
+  for (const title of offer?.included ?? []) {
+    await addFeature(c.env.DB, id, { title, status: 'planned', phaseId: null });
+  }
   const isRead = await readLinear(c, id, parsed.value.project.linearProject);
   return c.redirect(`/projects/${id}?notice=project-added${isRead ? '' : '-no-linear'}`, 303);
 });

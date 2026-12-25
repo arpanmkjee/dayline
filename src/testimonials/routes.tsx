@@ -1,5 +1,6 @@
 import { type Context, Hono } from 'hono';
 import type { AppEnv } from '../env';
+import { partPath, showHome } from '../home/page';
 import { wordsFor } from '../i18n';
 import { readFields } from '../lib/form';
 import { ID, idParam } from '../lib/id';
@@ -7,21 +8,19 @@ import { todayIn } from '../projects/days';
 import { withArchivedProject } from '../projects/middleware';
 import { showProject } from '../projects/page';
 import { Page } from '../ui/layout';
-import { type NoticeKey, readNotice } from '../ui/notices';
+import type { NoticeKey } from '../ui/notices';
 import { render } from '../ui/render';
 import { announceTestimonial, askForShort, isLess, type TestimonialEvent } from './notices';
 import { TestimonialPicture } from './picture';
 import {
   answerProposal,
   findTestimonial,
-  listTestimonials,
   proposeShort,
   removeTestimonial,
   saveTestimonial,
   viewTestimonial,
 } from './repository';
 import { isPermission, isShortened, MAX_WORDS } from './rules';
-import { type FailedShort, TestimonialList } from './views';
 
 const OWN = `/projects/${ID}/testimonial` as const;
 
@@ -100,26 +99,8 @@ export const testimonialAdminRoutes = new Hono<AppEnv>();
 
 const ONE = `/testimonials/${idParam('testimonialId')}` as const;
 
-const show = async (c: Context<AppEnv>, failed?: FailedShort) =>
-  render(
-    c,
-    <Page
-      title="Testimonials"
-      viewer={c.var.viewer}
-      agencyName={c.env.AGENCY_NAME}
-      current="testimonials"
-      notice={readNotice(c.req.query('notice'))}
-    >
-      <TestimonialList
-        testimonials={await listTestimonials(c.env.DB)}
-        timeZone={c.env.TIME_ZONE}
-        failed={failed}
-      />
-    </Page>,
-    failed ? 422 : 200,
-  );
-
-testimonialAdminRoutes.get('/testimonials', (c) => show(c));
+// The emails to the owner link here.
+testimonialAdminRoutes.get('/testimonials', (c) => c.redirect(partPath('testimonials'), 303));
 
 testimonialAdminRoutes.get(`${ONE}/picture`, async (c) => {
   const testimonial = await findTestimonial(c.env.DB, c.req.param('testimonialId'));
@@ -130,7 +111,7 @@ testimonialAdminRoutes.get(`${ONE}/picture`, async (c) => {
       title="Picture of a testimonial"
       viewer={c.var.viewer}
       agencyName={c.env.AGENCY_NAME}
-      current="testimonials"
+      current="home"
     >
       <TestimonialPicture
         testimonial={testimonial}
@@ -148,16 +129,16 @@ testimonialAdminRoutes.post(`${ONE}/short`, async (c) => {
   const { short } = await readFields(c, ['short']);
   if (!isShortened(short, testimonial.words)) {
     const error = 'Only leave words out. Do not add, change or move a word.';
-    return show(c, { id: testimonial.id, value: short, error });
+    return showHome(c, { part: 'testimonials', id: testimonial.id, values: { short }, error });
   }
   if (!(await proposeShort(c.env.DB, testimonial.id, short))) return c.notFound();
   const { origin } = new URL(c.req.url);
   const { project, userId } = testimonial;
   const sent = await askForShort(c.env, origin, project, userId, short);
-  return c.redirect(`/testimonials?notice=testimonial-short${sent ? '' : '-quiet'}`, 303);
+  return c.redirect(partPath('testimonials', `testimonial-short${sent ? '' : '-quiet'}`), 303);
 });
 
 testimonialAdminRoutes.post(`${ONE}/remove`, async (c) => {
   const removed = await removeTestimonial(c.env.DB, c.req.param('testimonialId'));
-  return removed ? c.redirect('/testimonials?notice=testimonial-deleted', 303) : c.notFound();
+  return removed ? c.redirect(partPath('testimonials', 'testimonial-deleted'), 303) : c.notFound();
 });

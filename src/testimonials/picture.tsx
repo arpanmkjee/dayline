@@ -1,5 +1,5 @@
 import { PicturePanel, pictureFacts, pictureSky } from '../share/picture';
-import type { OwnerTestimonial } from './repository';
+import { describeFacts, type OwnerTestimonial } from './repository';
 import { type Permission, publicName, quoted } from './rules';
 
 interface PictureProps {
@@ -12,7 +12,8 @@ interface PictureProps {
 /** For the owner: the words on a card above the line of days. */
 export const TestimonialPicture = (props: PictureProps) => {
   const { testimonial, permission, agencyName, today } = props;
-  const { project, words, short, facts } = testimonial;
+  const { project, words, short } = testimonial;
+  const facts = describeFacts(testimonial.facts);
   const { dots, past, isTodayLit } = pictureFacts(project, today);
   const { person, company } = publicName(testimonial, permission);
   const quote = quoted(short ?? words);

@@ -10,7 +10,10 @@ export type TestimonialEvent = 'new' | 'changed' | 'less' | 'removed' | 'short' 
 /** What the owner must know. The words of the customer are not in the email. */
 const EVENTS: Record<TestimonialEvent, { what: string; note: string }> = {
   new: { what: 'wrote a testimonial', note: '' },
-  changed: { what: 'changed a testimonial', note: '' },
+  changed: {
+    what: 'changed a testimonial',
+    note: 'If the words are new, they are not on your home page until you select them again.',
+  },
   less: {
     what: 'changed the permission for a testimonial',
     note: 'You may now show less than before. If you used it in other places, please change it there too.',

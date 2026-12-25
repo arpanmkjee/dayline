@@ -77,6 +77,10 @@ const NOTICES = {
   'testimonial-short-quiet':
     'Saved, but your customer gets no email about it. Please ask them to open the project page.',
   'testimonial-deleted': 'Testimonial deleted.',
+  'home-on': 'Your home page is on. Everyone can see it.',
+  'home-off': 'Your home page is off. Only you can see it.',
+  'home-saved': 'Saved.',
+  'home-removed': 'Removed.',
   'team-added': 'Team member added. Choose their projects on the page of each project.',
   'team-removed': 'Team member removed. They no longer have access.',
   'project-team-saved': 'Team saved.',

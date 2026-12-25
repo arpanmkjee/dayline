@@ -1,4 +1,5 @@
 import type { Viewer } from '../env';
+import { en, type Words } from '../i18n';
 import { nowInSeconds } from '../lib/time';
 import type { Milestone } from '../plan/repository';
 import { daysTaken } from '../projects/days';
@@ -59,8 +60,9 @@ export async function viewTestimonial(
 
 /**
  * Keeps the words and the permission of one person. New words end the shorter
- * text, because the person approved it for the earlier ones. Without words, the
- * person said no, or took everything back.
+ * text, because the person approved it for the earlier ones, and they are not on
+ * the home page until the owner selects them again. Without words, the person
+ * said no, or took everything back.
  */
 export const saveTestimonial = (
   db: D1Database,
@@ -86,7 +88,10 @@ export const saveTestimonial = (
            WHEN words IS excluded.words AND permission = excluded.permission THEN permission_at
            ELSE excluded.permission_at END,
          words = excluded.words,
-         permission = excluded.permission`,
+         permission = excluded.permission,
+         on_home = CASE
+           WHEN words IS excluded.words AND excluded.permission <> 'private' THEN on_home
+           ELSE 0 END`,
     )
     .bind(
       crypto.randomUUID(),
@@ -122,10 +127,14 @@ export interface OwnerTestimonial extends Testimonial {
   /** Null when this person has no access any more, so nobody can approve a shorter text. */
   userId: string | null;
   project: Pick<Project, 'id' | 'name' | 'startDate' | 'dayCount' | 'finishedOn'>;
-  facts: string;
+  /** Null while the project is open. */
+  facts: Facts | null;
+  /** The owner selected it for the home page. */
+  isOnHome: boolean;
 }
 
 type OwnerRow = Testimonial & {
+  onHome: number;
   userId: string | null;
   projectId: string;
   projectName: string;
@@ -133,27 +142,36 @@ type OwnerRow = Testimonial & {
   dayCount: number | null;
   finishedOn: string | null;
 };
-type DateRow = Pick<Milestone, 'status' | 'movedFrom' | 'wasLate'> & { projectId: string };
+export type DateFacts = Pick<Milestone, 'status' | 'movedFrom' | 'wasLate'>;
+type DateRow = DateFacts & { projectId: string };
 
-/** Such as "Finished in 21 days, 4 of 4 dates kept". Empty while the project is open. */
-export function describeFacts(
+/** How a finished project went. Null while it is open. */
+export interface Facts {
+  days: number;
+  kept: number;
+  dates: number;
+}
+
+export function factsOf(
   startDate: string,
   finishedOn: string | null,
-  dates: Pick<Milestone, 'status' | 'movedFrom' | 'wasLate'>[],
-): string {
-  if (!finishedOn) return '';
-  const days = daysTaken(startDate, finishedOn);
+  dates: DateFacts[],
+): Facts | null {
+  if (!finishedOn) return null;
   const kept = dates.filter((date) => resultOf(date as Milestone) === 'kept').length;
-  const time = `Finished in ${days === 1 ? '1 day' : `${days} days`}`;
-  return dates.length === 0 ? time : `${time}, ${kept} of ${dates.length} dates kept`;
+  return { days: daysTaken(startDate, finishedOn), kept, dates: dates.length };
 }
+
+/** Such as "Finished in 21 days, 4 of 4 dates kept". Empty while the project is open. */
+export const describeFacts = (facts: Facts | null, { home }: Words = en): string =>
+  facts ? home.facts(facts.days, facts.kept, facts.dates) : '';
 
 /** The newest first. For the owner only. */
 export async function listTestimonials(db: D1Database): Promise<OwnerTestimonial[]> {
   const [rows, dates] = (await db.batch([
     db.prepare(
-      `SELECT ${COLUMNS}, user_id AS userId, projects.id AS projectId, projects.name AS projectName,
-              start_date AS startDate, day_count AS dayCount, finished_on AS finishedOn
+      `SELECT ${COLUMNS}, on_home AS onHome, user_id AS userId, projects.id AS projectId,
+              projects.name AS projectName, start_date AS startDate, day_count AS dayCount, finished_on AS finishedOn
        FROM testimonials JOIN projects ON projects.id = project_id
        WHERE words IS NOT NULL ORDER BY testimonials.created_at DESC, testimonials.rowid DESC`,
     ),
@@ -164,10 +182,11 @@ export async function listTestimonials(db: D1Database): Promise<OwnerTestimonial
   ])) as [D1Result<OwnerRow>, D1Result<DateRow>];
   const datesOf = Map.groupBy(dates.results, ({ projectId }) => projectId);
   return rows.results.map(
-    ({ projectId, projectName, startDate, dayCount, finishedOn, ...testimonial }) => ({
+    ({ projectId, projectName, startDate, dayCount, finishedOn, onHome, ...testimonial }) => ({
       ...testimonial,
+      isOnHome: onHome === 1,
       project: { id: projectId, name: projectName, startDate, dayCount, finishedOn },
-      facts: describeFacts(startDate, finishedOn, datesOf.get(projectId) ?? []),
+      facts: factsOf(startDate, finishedOn, datesOf.get(projectId) ?? []),
     }),
   );
 }
@@ -187,11 +206,23 @@ export async function proposeShort(db: D1Database, id: string, proposal: string)
   return changed !== null;
 }
 
+/** The testimonials on the home page. A private one never goes there. */
+export const setOnHome = (db: D1Database, ids: string[]) =>
+  db
+    .prepare(
+      `UPDATE testimonials
+       SET on_home = permission <> 'private' AND id IN (SELECT value FROM json_each(?))
+       WHERE words IS NOT NULL`,
+    )
+    .bind(JSON.stringify(ids))
+    .run();
+
 /** The row stays without its words, so that the person is not asked again. */
 export async function removeTestimonial(db: D1Database, id: string): Promise<boolean> {
   const changed = await db
     .prepare(
-      `UPDATE testimonials SET words = NULL, proposal = NULL, short = NULL, permission = 'private'
+      `UPDATE testimonials SET words = NULL, proposal = NULL, short = NULL, permission = 'private',
+         on_home = 0
        WHERE id = ? AND words IS NOT NULL RETURNING id`,
     )
     .bind(id)

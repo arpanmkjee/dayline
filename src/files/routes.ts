@@ -13,7 +13,9 @@ const FILE = `${FILES}/${idParam('fileId')}` as const;
 /** An upload is larger than any form, so the general size limit must let it pass. */
 export const isUpload = ({ method, path }: { method: string; path: string }) =>
   method === 'POST' &&
-  /^\/projects\/[^/]+\/(files|images|payments\/[^/]+\/invoice\/file)$/.test(path);
+  /^\/projects\/[^/]+\/(files|images|payments\/[^/]+\/invoice\/file)$|^\/home\/(photo|projects\/[^/]+\/picture)$/.test(
+    path,
+  );
 
 /** Everyone who can see the project can open its files. */
 export const fileRoutes = new Hono<AppEnv>();

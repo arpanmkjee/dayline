@@ -20,6 +20,8 @@ export const PROJECT_FIELDS = [
   'hoursPeriod',
   'showProblems',
 ] as const;
+/** The offer that filled in the form. Its lines become features. */
+export const OFFER_FIELD = 'offer';
 export const MAX_DAYS = 730;
 
 /** Days without an update before the agency gets a reminder. */

@@ -33,7 +33,7 @@ describe('the public pages', () => {
 
   it('never read the database', async () => {
     const offline = new Browser({ DB: undefined as unknown as typeof env.DB });
-    expect((await offline.get('/')).status).toBe(200);
+    expect((await offline.get('/dayline')).status).toBe(200);
     expect((await offline.get('/sample')).status).toBe(200);
   });
 

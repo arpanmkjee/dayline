@@ -279,6 +279,37 @@ export const de: Words = {
     saved: 'Gespeichert.',
     removed: 'Ihre Worte sind gelöscht.',
   },
+  home: {
+    signIn: 'Anmeldung für Kunden',
+    write: 'Schreiben Sie mir',
+    projects: 'Projekte',
+    say: 'Was Kunden sagen',
+    services: 'Was ich mache',
+    tools: 'Ich arbeite mit',
+    offers: 'Feste Angebote',
+    ask: 'Danach fragen',
+    days: (count) => (count === 1 ? '1 Tag' : `${count} Tage`),
+    monthly: 'Jeden Monat',
+    about: 'Über mich',
+    experience: 'Erfahrung',
+    contact: 'Erzählen Sie mir von Ihrem Projekt',
+    speaks: (languages) => `Ich spreche ${languages}.`,
+    now: (time, place) =>
+      place ? `In ${place} ist es jetzt ${time} Uhr.` : `Bei mir ist es jetzt ${time} Uhr.`,
+    hours: (from, to) => `Ich arbeite von ${from} bis ${to} Uhr.`,
+    overlapSame: 'Wir arbeiten zur gleichen Zeit.',
+    overlapOne: 'Wir arbeiten jeden Tag 1 Stunde zur gleichen Zeit.',
+    overlapMany: 'Wir arbeiten jeden Tag {hours} Stunden zur gleichen Zeit.',
+    overlapNone: 'Wir arbeiten zu verschiedenen Tageszeiten.',
+    you: 'Sie',
+    yourTime: 'Arbeitszeiten, in Ihrer Zeit',
+    made: 'Erstellt mit Dayline',
+    language: 'Sprache',
+    facts: (days, kept, dates) => {
+      const time = `Fertig in ${days === 1 ? '1 Tag' : `${days} Tagen`}`;
+      return dates === 0 ? time : `${time}, ${kept} von ${dates} Terminen eingehalten`;
+    },
+  },
   email: {
     replyAbove: 'Schreiben Sie Ihre Antwort über diese Zeile',
     canReply: 'Sie können auf diese E-Mail antworten. Ihre Antwort erscheint unter der Neuigkeit.',

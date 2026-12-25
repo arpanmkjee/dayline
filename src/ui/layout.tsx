@@ -42,7 +42,7 @@ interface PageProps {
   title: string;
   viewer: Viewer;
   agencyName: string;
-  current: 'projects' | 'customers' | 'team' | 'testimonials' | 'settings';
+  current: 'projects' | 'customers' | 'team' | 'home' | 'settings';
   notice?: NoticeKey;
   children: Child;
 }
@@ -71,7 +71,7 @@ export const Page = ({ title, viewer, agencyName, current, notice, children }: P
                 <>
                   {link('customers', 'Customers')}
                   {link('team', 'Team')}
-                  {link('testimonials', 'Testimonials')}
+                  {link('home', 'Home page')}
                 </>
               )}
             </nav>
