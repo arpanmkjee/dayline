@@ -103,7 +103,10 @@ Workers AI writes the drafts. Its free part has a limit for each day, and on the
 
 ## Phases from Linear
 
-If you plan in [Linear](https://linear.app), Dayline can fill the phases of a project from its milestones. This is optional.
+If you plan in [Linear](https://linear.app), Dayline can fill the phases of a project from its milestones. This is optional, and it is off until you add a key.
+
+> [!NOTE]
+> This connection has automated tests with made-up answers, but nobody has tested it with a real Linear workspace yet. Compare the first counts with Linear before you show them to a client.
 
 1. In Linear, make a [personal API key](https://linear.app/settings/account/security). Give it only the **Read** permission, and only the teams of your client projects. An admin may first have to allow keys for members.
 2. Run `npm run deploy -- --edit` and paste the key when it asks.

@@ -2,6 +2,7 @@ import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { groupByPhase } from '../src/plan/phases';
 import { type FeatureStatus, readPlan } from '../src/plan/repository';
+import { arrange, colorsOf, type RoadmapPhase } from '../src/plan/roadmap';
 import {
   addCustomer,
   addProject,
@@ -49,6 +50,52 @@ it('there is no current phase while the project does not run', () => {
   expect(statesOf(['d', 'ip'], false)).toEqual(['done', 'started']);
 });
 
+describe('the roadmap', () => {
+  /** One letter for each phase: d(one), c(urrent) or p(lanned). */
+  const roadmap = (letters: string) =>
+    [...letters].map(
+      (letter, index): RoadmapPhase => ({
+        phase: {
+          id: String(index),
+          title: String(index + 1),
+          endsOn: null,
+          source: null,
+          isHidden: false,
+        },
+        features: [],
+        done: 0,
+        total: 0,
+        state: letter === 'd' ? 'done' : letter === 'c' ? 'current' : 'planned',
+      }),
+    );
+  const partsOf = (letters: string) =>
+    arrange(roadmap(letters)).map((part) =>
+      'packed' in part
+        ? `${part.packed[0]?.phase.title}-${part.packed.at(-1)?.phase.title}`
+        : part.group.phase.title,
+    );
+
+  it.each([
+    ['shows up to six phases', 'ddcppp', ['1', '2', '3', '4', '5', '6']],
+    ['packs both ends', 'ddddddcppppp', ['1-5', '6', '7', '8', '9', '10-12']],
+    ['packs only the end at the start', 'cpppppp', ['1', '2', '3', '4', '5', '6-7']],
+    ['packs only the start at the end', 'ddddddcp', ['1-3', '4', '5', '6', '7', '8']],
+    ['packs the oldest when all are finished', 'dddddddd', ['1-3', '4', '5', '6', '7', '8']],
+  ])('%s', (_name, letters, parts) => {
+    expect(partsOf(letters)).toEqual(parts);
+  });
+
+  it.each([
+    ['dcpp', ['night-0', 'sunrise', 'dawn-0', 'dawn-4']],
+    ['pp', ['dawn-0', 'dawn-4']],
+    ['ddd', ['day-0', 'day-3', 'day-5']],
+  ])('goes from night to daylight in %s', (letters, colors) => {
+    expect(colorsOf(arrange(roadmap(letters)))).toEqual(
+      colors.map((color) => (color === 'sunrise' ? 'part-sunrise' : `part-${color}`)),
+    );
+  });
+});
+
 describe('phases', () => {
   let owner: Browser;
   let lina: Browser;
@@ -80,7 +127,8 @@ describe('phases', () => {
     await addFeature('Checkout');
     const page = await html(lina);
     expect(page).toContain('<bdi>Checkout</bdi>');
-    expect(page).not.toContain('class="phases"');
+    expect(page).toContain('What you get');
+    expect(page).not.toContain('id="roadmap"');
   });
 
   it('show the customer the current phase open, and the others closed', async () => {
@@ -95,15 +143,25 @@ describe('phases', () => {
       [`status-${checkout?.id}`]: 'done',
     });
     const page = await html(lina);
-    const phases = page.split('<li class="phase ').slice(1);
-    expect(phases.map((phase) => phase.includes('<details open'))).toEqual([false, true, false]);
-    expect(phases[0]).toContain('Done');
-    expect(phases[1]).toContain('Now');
-    expect(phases[1]).toContain('Planned for Wed, Feb 10');
-    expect(phases[1]).toContain('1 of 2 parts ready');
-    expect(phases[2]).toContain('Also included');
-    expect(phases[2]).toContain('Training');
+    const parts = page.split('<li class="part ').slice(1);
+    expect(parts.map((part) => / open[ =>]/.test(part))).toEqual([false, true]);
+    expect(parts[0]).toContain('Finished');
+    expect(parts[1]).toContain('Now');
+    expect(parts[1]).toContain('Ready by Wed, Feb 10');
+    expect(parts[1]).toContain('1 of 2 parts ready');
+    expect(page).toContain('Phase 2 of 2');
+    const others = page.split('Also included')[1]?.split('</section>')[0];
+    expect(others).toContain('Training');
+    expect(page).not.toContain('What you get');
     expect(page).not.toContain('/phases');
+  });
+
+  it('never say that a phase will be ready on a date in the past', async () => {
+    await owner.post(`${path}/phases`, { title: 'Design', date: '2027-01-12' });
+    await addFeature('Sketches', 'Design');
+    const page = await html(lina);
+    expect(page).toContain('Was planned for Tue, Jan 12');
+    expect(page).not.toContain('Ready by');
   });
 
   it('answer what is next, when the project has no other date', async () => {
