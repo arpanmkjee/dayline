@@ -1505,14 +1505,15 @@ ol.prose {
   gap: 12px;
   padding-block: 7px;
 }
+/* A name in another language stays next to its mark. */
 .part-items bdi {
-  flex: 1 1 auto;
   min-width: 0;
   font-weight: 500;
   overflow-wrap: anywhere;
 }
 .part-items small {
   flex: none;
+  margin-inline-start: auto;
   font-size: 15px;
   font-weight: 600;
 }
