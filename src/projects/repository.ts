@@ -9,7 +9,8 @@ export interface Project {
   name: string;
   summary: string;
   startDate: string;
-  dayCount: number;
+  /** Null for a project without an end date. */
+  dayCount: number | null;
   /** The day that the agency finished the project, or null while it runs. */
   finishedOn: string | null;
   /** An archived project cannot change. */
@@ -51,7 +52,7 @@ interface ProjectRow {
   name: string;
   summary: string;
   start_date: string;
-  day_count: number;
+  day_count: number | null;
   finished_on: string | null;
   archived_on: string | null;
   email_text: number;

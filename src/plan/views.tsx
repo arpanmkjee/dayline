@@ -134,11 +134,11 @@ export const KeyDates = ({ projectPath, plan, today, isAgency, failed }: PlanPro
                 <bdi>{milestone.title}</bdi>
                 <small>{t.plan.kinds[milestone.kind]}</small>
                 {milestone.movedFrom && (
-                  <small>{t.plan.movedFrom(formatDate(milestone.movedFrom, t))}</small>
+                  <small>{t.plan.movedFrom(formatDate(milestone.movedFrom, t, today))}</small>
                 )}
               </span>
               <strong class="row-end">
-                {formatDate(milestone.date, t)}
+                {formatDate(milestone.date, t, today)}
                 <small class={`date-${milestone.status}`}>
                   {describeMilestone(milestone, today, t)}
                 </small>

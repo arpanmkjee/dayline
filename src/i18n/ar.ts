@@ -68,6 +68,7 @@ export const ar: Words = {
     position: (day, total) => `اليوم ${day} من ${total}`,
     overtime: (day, total) => `اليوم ${day}، والمخطط ${total}`,
     line: 'خط الأيام',
+    months: 'الأشهر',
     today: 'اليوم',
     day: (day) => `اليوم ${day}`,
     update: 'تحديث:',

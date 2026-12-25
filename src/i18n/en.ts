@@ -71,6 +71,8 @@ export const en = {
     position: (day: number, total: number) => `Day ${day} of ${total}`,
     overtime: (day: number, total: number) => `Day ${day}, planned ${total}`,
     line: 'Line of days',
+    /** For screen readers: the links to other months, on a long project. */
+    months: 'Months',
     today: 'Today',
     day: (day: number) => `Day ${day}`,
     update: 'Update:',

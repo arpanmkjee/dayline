@@ -54,6 +54,8 @@ The **line of days** is the horizon, and the sun stands above today. The first d
 
 Past days are filled, future days are open, and today is lit. Commitments and key dates sit on the same line, so a client can see where the project stands at a glance.
 
+A project can also be long, or have no end date, such as monthly support. The line then shows this month, with links to the months before and after it. You leave the number of days empty, and there is nothing else to set up.
+
 Three cards answer what clients ask most: What is new? What is next? What do you need from me?
 
 The newest update is open, and older ones open with a click. Clients can ask a question under each one, and the answer stays there instead of getting lost in email.
@@ -77,7 +79,7 @@ The complete first version has these features:
 
 | Feature | What it does |
 | --- | --- |
-| **Line of days** | The whole project at a glance, with today lit and key dates marked. You say if a date was done, is late or moved. Nothing turns to "done" on its own |
+| **Line of days** | The whole project at a glance, with today lit and key dates marked. A project of more than 60 days, or with no end date, shows one month at a time. You say if a date was done, is late or moved. Nothing turns to "done" on its own |
 | **Updates** | Short posts, newest first, with drafts and a preview |
 | **Written for you** | Type a short note, or name the GitHub repository of the project. Dayline writes a draft, and you check it before you publish. It reads the titles of new commits and never the code |
 | **Text, images and videos** | Bold text, lists, links and images in updates and comments. YouTube and Loom links play on the page |
@@ -197,6 +199,7 @@ Did you find a security problem? Please [report it in private](SECURITY.md).
 - [x] Let a client pay in full or in parts
 - [x] Add languages, answers by email, approvals, email choices and drafts
 - [x] Show the hours of projects that a client pays by the hour
+- [x] Support long projects and projects without an end date
 - [ ] Install it on a real Cloudflare account and make the first release
 
 ## Run it on your computer

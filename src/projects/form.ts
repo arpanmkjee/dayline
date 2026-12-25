@@ -17,7 +17,7 @@ export const PROJECT_FIELDS = [
   'agreedHours',
   'hoursPeriod',
 ] as const;
-export const MAX_DAYS = 60;
+export const MAX_DAYS = 730;
 
 /** Days without an update before the agency gets a reminder. */
 export const REMINDERS = {
@@ -47,14 +47,14 @@ export function parseProject(
   values: ProjectValues,
   customers: CustomerName[],
 ): Parsed<{ project: ProjectInput; customerId: string | null }, ProjectField> {
-  const dayCount = /^\d{1,2}$/.test(values.days) ? Number(values.days) : 0;
+  const dayCount = /^\d{1,3}$/.test(values.days) ? Number(values.days) : 0;
   return result(
     {
       project: {
         name: values.name,
         summary: values.summary,
         startDate: values.start,
-        dayCount,
+        dayCount: values.days ? dayCount : null,
         emailText: values.emailText === 'on',
         remindAfter: Number(values.remind),
         repository: parseRepository(values.repository),
@@ -69,9 +69,9 @@ export function parseProject(
       summary: checkText(values.summary, 'a short summary', 300),
       start: isDate(values.start) ? undefined : 'Enter the first day of the project.',
       days:
-        dayCount >= 1 && dayCount <= MAX_DAYS
+        !values.days || (dayCount >= 1 && dayCount <= MAX_DAYS)
           ? undefined
-          : `Enter a number of days from 1 to ${MAX_DAYS}.`,
+          : `Enter a number of days from 1 to ${MAX_DAYS}, or leave this empty.`,
       remind: Object.hasOwn(REMINDERS, values.remind) ? undefined : 'Choose from the list.',
       repository:
         !values.repository || parseRepository(values.repository)

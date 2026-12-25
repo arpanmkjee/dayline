@@ -2,28 +2,28 @@ import { endSentence, lowerFirst, useWords } from '../i18n';
 import type { Milestone } from '../plan/repository';
 import { describeMilestone } from '../plan/views';
 import type { Update } from '../updates/repository';
-import { dateOfDay, dayOfDate, formatDate } from './days';
+import { dateOfDay, dayOfDate, formatDate, formatMonth, monthName } from './days';
+import { type LineProject, type LineView, viewLine } from './line-view';
 import { Water } from './sky';
 
 interface LineProps {
-  startDate: string;
-  dayCount: number;
+  project: LineProject;
   today: string;
 }
 
-const days = ({ startDate, dayCount, today }: LineProps) => {
+const listDays = ({ startDate }: LineProject, { first, last }: LineView, today: string) => {
   const current = dayOfDate(startDate, today);
-  return Array.from({ length: dayCount }, (_, index) => {
-    const day = index + 1;
+  return Array.from({ length: last - first + 1 }, (_, index) => {
+    const day = first + index;
     const state = day === current ? 'today' : day < current ? 'past' : 'next';
     return { day, state };
   });
 };
 
 /** The small line on a project card. The card gives the position in words. */
-export const MiniLine = (props: LineProps) => (
+export const MiniLine = ({ project, today }: LineProps) => (
   <div class="mini-line" aria-hidden="true">
-    {days(props).map(({ state }) => (
+    {listDays(project, viewLine(project, today), today).map(({ state }) => (
       <span class={`dot dot-${state}`} />
     ))}
   </div>
@@ -64,20 +64,48 @@ export function placeMarks(
 interface FullLineProps extends LineProps {
   milestones: Milestone[];
   updates: Update[];
-  /** The day that the person picked, if any. */
-  picked: number | null;
+  view: LineView;
   progress: number;
 }
 
+/** For a long project: the month on the line, between links to the months around it. */
+const Months = ({ project, months }: { project: LineProject; months: LineView['months'] }) => {
+  const t = useWords();
+  if (!months) return null;
+  const { shown, previous, next } = months;
+  const nameOf = (day: number) => monthName(dateOfDay(project.startDate, day), t);
+  return (
+    <nav class="wrap line-months" aria-label={t.days.months}>
+      {previous !== null && (
+        <a href={`?day=${previous}#line`} class="line-month-previous">
+          <span aria-hidden="true">‹ </span>
+          {nameOf(previous)}
+        </a>
+      )}
+      <strong>{formatMonth(shown, t)}</strong>
+      {next !== null && (
+        <a href={`?day=${next}#line`} class="line-month-next">
+          {nameOf(next)}
+          <span aria-hidden="true"> ›</span>
+        </a>
+      )}
+    </nav>
+  );
+};
+
 export const LineOfDays = (props: FullLineProps) => {
   const t = useWords();
-  const { startDate, dayCount, today, milestones, updates } = props;
+  const { project, view, today, milestones, updates } = props;
+  const { startDate, dayCount } = project;
+  const { first, last } = view;
+  /** The place of a day on the line, from 1. */
+  const placeOf = (day: number) => day - first + 1;
   const names = new Map<number, string[]>();
   const dates = new Map<number, string[]>();
   for (const milestone of milestones) {
     const { title } = milestone;
     const day = dayOfDate(startDate, milestone.date);
-    if (day < 1 || day > dayCount) continue;
+    if (day < first || day > last) continue;
     names.set(day, [...(names.get(day) ?? []), title]);
     // The distance to a planned date is easy to see here, so only the result shows.
     const isOpen = milestone.status === 'planned' && milestone.date >= today;
@@ -85,9 +113,9 @@ export const LineOfDays = (props: FullLineProps) => {
     dates.set(day, [...(dates.get(day) ?? []), text]);
   }
   const rows = placeMarks(
-    [...names.keys()].sort((a, b) => a - b),
-    dayCount,
-    dayOfDate(startDate, today),
+    [...names.keys()].map(placeOf).sort((a, b) => a - b),
+    placeOf(last),
+    placeOf(dayOfDate(startDate, today)),
   );
   const describe = (day: number) => {
     const date = dateOfDay(startDate, day);
@@ -96,41 +124,41 @@ export const LineOfDays = (props: FullLineProps) => {
       .toReversed()
       .map(({ title }) => `${t.days.update} ${title}`);
     const events = [...(dates.get(day) ?? []), ...updateNames];
+    // Without an end date, nobody counts the days.
+    const name = date === today ? t.days.today : dayCount !== null && t.days.day(day);
+    const dateText = formatDate(date, t, today);
     return {
-      date: formatDate(date, t),
+      name,
+      date: dateText,
       updateNames,
-      title: endSentence(
-        `${date === today ? t.days.today : t.days.day(day)}${t.comma}${formatDate(date, t)}`,
-      ),
+      title: endSentence(name ? `${name}${t.comma}${dateText}` : dateText),
       text: events.length > 0 ? endSentence(events.join('. ')) : t.days.nothing,
     };
   };
-  const current = Math.min(Math.max(dayOfDate(startDate, today), 1), dayCount);
-  const picked = props.picked ?? current;
-  const detail = describe(picked);
+  const detail = describe(view.picked);
 
   return (
     <section class="line-panel" id="line" aria-label={t.days.line}>
       <Water progress={props.progress} />
       <div class="wrap line">
         <ol class={`line-rows-${Math.max(0, ...[...rows.values()].map((row) => row + 1))}`}>
-          {days(props).map(({ day, state }) => {
-            const { title, text, date, updateNames } = describe(day);
-            const row = rows.get(day);
-            const edge = day === 1 ? 'first' : day === dayCount ? 'last' : 'middle';
+          {listDays(project, view, today).map(({ day, state }) => {
+            const { name, title, text, date, updateNames } = describe(day);
+            const row = rows.get(placeOf(day));
+            const edge = day === first ? 'first' : day === last ? 'last' : 'middle';
             const dateNames = names.get(day)?.join(', ');
             // Screen readers hear one text, such as "Day 7 Tue, Jan 12 First demo"
             return (
               <li class={`line-day line-${state}`}>
                 <a
                   href={`?day=${day}#line`}
-                  aria-current={day === picked ? 'true' : undefined}
+                  aria-current={day === view.picked ? 'true' : undefined}
                   data-title={title}
                   data-text={text}
                 >
-                  <span class={state === 'today' ? 'line-now' : 'visually-hidden'}>
-                    {state === 'today' ? t.days.today : t.days.day(day)}
-                  </span>
+                  {name && (
+                    <span class={state === 'today' ? 'line-now' : 'visually-hidden'}>{name}</span>
+                  )}
                   <span class="visually-hidden">{date}</span>
                   <span class="line-dot" />
                   {dateNames && (
@@ -158,6 +186,7 @@ export const LineOfDays = (props: FullLineProps) => {
           <strong>{detail.title}</strong> <span>{detail.text}</span>
         </p>
       </div>
+      <Months project={project} months={view.months} />
       <script type="module" src="/line.js" />
     </section>
   );

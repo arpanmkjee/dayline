@@ -87,7 +87,8 @@ export async function addCustomer(page: Page): Promise<Customer> {
 
 interface NewProject {
   start: string;
-  days?: number;
+  /** An empty text is for a project without an end date. */
+  days?: number | '';
   company?: string;
 }
 

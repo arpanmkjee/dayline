@@ -5,9 +5,10 @@ const title = document.querySelector('[data-preview-title]');
 const body = document.querySelector('[data-preview-body]');
 const { empty } = title.dataset;
 
-form.elements.title.addEventListener('input', () => {
+function showTitle() {
   title.textContent = form.elements.title.value.trim() || empty;
-});
+}
+form.elements.title.addEventListener('input', showTitle);
 
 let timer;
 let latest = 0;
@@ -28,3 +29,7 @@ form.addEventListener('input', (event) => {
   clearTimeout(timer);
   timer = setTimeout(showBody, 300);
 });
+
+// Someone can type before this script is ready.
+showTitle();
+if (form.elements.body.value !== form.elements.body.defaultValue) showBody();

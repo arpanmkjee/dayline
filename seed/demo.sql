@@ -39,6 +39,10 @@ UPDATE projects SET share_token = lower(hex(randomblob(16)))
 UPDATE projects SET show_hours = 1, agreed_hours = 20
   WHERE id = '00000000-0000-4000-8000-0000000000b3';
 
+-- Monthly support without an end date.
+INSERT INTO projects (id, name, summary, start_date, day_count, customer_id, created_at, share_token, show_hours, agreed_hours, hours_monthly) VALUES
+  ('00000000-0000-4000-8000-0000000000b5', 'Website care', 'Ten hours each month for updates, backups and small changes.', date('now', '-200 days'), NULL, '00000000-0000-4000-8000-0000000000c2', unixepoch(), lower(hex(randomblob(16))), 1, 10, 1);
+
 INSERT INTO project_team (project_id, user_id) VALUES
   ('00000000-0000-4000-8000-0000000000b1', '00000000-0000-4000-8000-0000000000a5'),
   ('00000000-0000-4000-8000-0000000000b3', '00000000-0000-4000-8000-0000000000a5');
@@ -52,8 +56,14 @@ INSERT INTO updates (id, project_id, title, body, created_at, published_at, publ
   ('00000000-0000-4000-8000-000000001060', '00000000-0000-4000-8000-0000000000b3', 'The booking form is agreed', 'We agreed which questions patients answer when they book.', unixepoch('now', '-3 days'), unixepoch('now', '-3 days'), date('now', '-3 days')),
   ('00000000-0000-4000-8000-000000001009', '00000000-0000-4000-8000-0000000000b4', 'Low stock alerts are on', 'You get an alert when fewer than three copies remain.', unixepoch('now', '-1 days'), unixepoch('now', '-1 days'), date('now', '-1 days'));
 
+INSERT INTO updates (id, project_id, title, body, created_at, published_at, published_on) VALUES
+  ('00000000-0000-4000-8000-000000001061', '00000000-0000-4000-8000-0000000000b5', 'The contact page has a map', 'Patients now see the way to the clinic on a map.', unixepoch('now', '-0 days'), unixepoch('now', '-0 days'), date('now', '-0 days')),
+  ('00000000-0000-4000-8000-000000001062', '00000000-0000-4000-8000-0000000000b5', 'Backups run each night', 'The website is saved each night, and one copy stays for 30 days.', unixepoch('now', '-32 days'), unixepoch('now', '-32 days'), date('now', '-32 days'));
+
 UPDATE updates SET author_name = 'Maya Rao' WHERE id LIKE '00000000-0000-4000-8000-%';
 UPDATE updates SET hours = 4.5 WHERE id = '00000000-0000-4000-8000-000000001060';
+UPDATE updates SET hours = 2 WHERE id = '00000000-0000-4000-8000-000000001061';
+UPDATE updates SET hours = 6 WHERE id = '00000000-0000-4000-8000-000000001062';
 UPDATE updates SET hours = 7.5 WHERE id = '00000000-0000-4000-8000-000000001008';
 
 INSERT INTO comments (id, update_id, author_role, author_name, author_company, body, created_at, customer_id) VALUES
@@ -87,7 +97,10 @@ INSERT INTO milestones (id, project_id, title, kind, date) VALUES
   ('00000000-0000-4000-8000-000000001030', '00000000-0000-4000-8000-0000000000b3', 'Launch', 'commitment', date('now', '+16 days')),
   ('00000000-0000-4000-8000-000000001031', '00000000-0000-4000-8000-0000000000b4', 'Scope agreed', 'key_date', date('now', '-18 days')),
   ('00000000-0000-4000-8000-000000001032', '00000000-0000-4000-8000-0000000000b4', 'First demo', 'commitment', date('now', '-9 days')),
-  ('00000000-0000-4000-8000-000000001033', '00000000-0000-4000-8000-0000000000b4', 'Launch', 'commitment', date('now', '+2 days'));
+  ('00000000-0000-4000-8000-000000001033', '00000000-0000-4000-8000-0000000000b4', 'Launch', 'commitment', date('now', '+2 days')),
+  ('00000000-0000-4000-8000-000000001063', '00000000-0000-4000-8000-0000000000b5', 'Security check', 'commitment', date('now', '-34 days')),
+  ('00000000-0000-4000-8000-000000001064', '00000000-0000-4000-8000-0000000000b5', 'New opening hours online', 'commitment', date('now', '+3 days')),
+  ('00000000-0000-4000-8000-000000001065', '00000000-0000-4000-8000-0000000000b5', 'Next security check', 'commitment', date('now', '+27 days'));
 
 -- What happened on the dates that are in the past.
 UPDATE milestones SET status = 'done'
