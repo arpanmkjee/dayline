@@ -68,6 +68,9 @@ export const monthName = (date: string, { locale }: Pick<Words, 'locale'> = en) 
 /** Half a year away, a date without its year is not clear. */
 const NEAR_DAYS = 182;
 
+const yearOf = (date: string, today: string) =>
+  Math.abs(parse(date) - parse(today)) > NEAR_DAYS * DAY ? 'numeric' : undefined;
+
 /** With today, a date that is far away also gets its year. */
 export const formatDate = (
   date: string,
@@ -78,7 +81,16 @@ export const formatDate = (
     weekday: 'short',
     month: 'short',
     day: 'numeric',
-    year: Math.abs(parse(date) - parse(today)) > NEAR_DAYS * DAY ? 'numeric' : undefined,
+    year: yearOf(date, today),
+    timeZone: 'UTC',
+  });
+
+/** Such as "Mar 5", for a place that is too narrow for the day of the week. */
+export const formatShortDate = (date: string, { locale }: Pick<Words, 'locale'>, today: string) =>
+  new Date(parse(date)).toLocaleDateString(locale, {
+    month: 'short',
+    day: 'numeric',
+    year: yearOf(date, today),
     timeZone: 'UTC',
   });
 

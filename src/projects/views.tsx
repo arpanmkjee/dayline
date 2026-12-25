@@ -5,7 +5,9 @@ import type { Viewer } from '../env';
 import { useWords } from '../i18n';
 import type { Errors } from '../lib/form';
 import { Features } from '../plan/features';
+import { groupByPhase } from '../plan/phases';
 import type { Plan } from '../plan/repository';
+import { Roadmap } from '../plan/roadmap';
 import { ClosedParts, KeyDates, Links, Payment } from '../plan/views';
 import type { Request } from '../requests/repository';
 import { WaitingList } from '../requests/views';
@@ -242,7 +244,10 @@ export const ProjectDetail = (props: DetailProps) => {
     isAgency: canChange,
     failed,
   };
+  /** False before the first day, and after the project is finished. */
   const isRunning = !project.finishedOn && !project.archivedOn && today >= project.startDate;
+  const groups = groupByPhase(plan, isRunning);
+  const hasRoadmap = !canChange && plan.phases.length > 0;
   const progress = progressOf(project, today);
   const dates = plan.milestones.map(({ date }) => date);
   const view = viewLine(project, today, { picked: pickedDay, dates });
@@ -331,6 +336,7 @@ export const ProjectDetail = (props: DetailProps) => {
         )}
         {canChange && <WaitingList {...planProps} requests={requests} />}
         {isAgency && <ApprovalRequests {...planProps} approvals={approvals} />}
+        {hasRoadmap && <Roadmap groups={groups} today={today} />}
         <div class="columns">
           <UpdateList
             project={project}
@@ -344,7 +350,7 @@ export const ProjectDetail = (props: DetailProps) => {
           <aside class="stack" aria-label={t.projects.agreed}>
             {isAgency && <PublicLink project={project} origin={origin} isOwner={isOwner} />}
             {hasPicture && <SharePicture project={project} agencyName={agencyName} today={today} />}
-            <Features {...planProps} isRunning={isRunning} />
+            {!hasRoadmap && <Features {...planProps} groups={groups} />}
             <KeyDates {...planProps} />
             <Links {...planProps} isShared={shared !== undefined} />
             {!isAgency && <ApprovedList approvals={approvals} />}

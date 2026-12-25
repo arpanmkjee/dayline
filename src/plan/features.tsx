@@ -2,9 +2,8 @@ import { useWords } from '../i18n';
 import type { FailedForm } from '../projects/failed-form';
 import { Field } from '../ui/field';
 import { MOVE_TO } from './form';
-import { FeatureRows, PhaseList } from './phase-list';
 import { PhaseTitle } from './phase-title';
-import { groupByPhase, type PhaseGroup } from './phases';
+import type { PhaseGroup } from './phases';
 import { FEATURE_STATUSES, type Feature, type Phase } from './repository';
 import { AddForm, Options, type PlanProps, RemoveForm } from './views';
 
@@ -12,8 +11,7 @@ import { AddForm, Options, type PlanProps, RemoveForm } from './views';
 const LIST_FORM = 'feature-list';
 
 interface FeaturesProps extends PlanProps {
-  /** False before the first day, and after the project is finished. */
-  isRunning: boolean;
+  groups: PhaseGroup[];
 }
 
 const FeatureTools = ({ features, phases }: { features: Feature[]; phases: Phase[] }) => (
@@ -101,7 +99,7 @@ const PhaseTools = ({
 };
 
 /** For the agency: every phase is open, and each one can change. */
-const FeatureEditor = (props: PlanProps & { groups: PhaseGroup[] }) => {
+const FeatureEditor = (props: FeaturesProps) => {
   const { projectPath, plan, today, failed, groups } = props;
   const { features, phases } = plan;
   const own = failed?.form === 'feature' ? failed : undefined;
@@ -167,9 +165,7 @@ const FeatureEditor = (props: PlanProps & { groups: PhaseGroup[] }) => {
       </AddForm>
       <AddForm action={`${projectPath}/phases`} label="Add a phase" open={ownPhase !== undefined}>
         {phases.length === 0 && (
-          <p class="small">
-            For a longer project. Your customer sees the features of the current phase first.
-          </p>
+          <p class="small">For a longer project. Your customer sees the phases as a roadmap.</p>
         )}
         <PhaseFields failed={ownPhase} />
       </AddForm>
@@ -177,22 +173,29 @@ const FeatureEditor = (props: PlanProps & { groups: PhaseGroup[] }) => {
   );
 };
 
-/** What the customer gets. Without phases, it is one list. */
-export const Features = ({ isRunning, ...props }: FeaturesProps) => {
+const FeatureRows = ({ features }: { features: Feature[] }) => {
   const t = useWords();
-  const { plan, today, isAgency } = props;
-  const groups = groupByPhase(plan, isRunning);
+  return (
+    <ul class="rows">
+      {features.map(({ title, status }) => (
+        <li class="row">
+          <bdi>{title}</bdi>
+          <span class={`pill status-${status}`}>{t.plan.featureStatus[status]}</span>
+        </li>
+      ))}
+    </ul>
+  );
+};
+
+/** What the customer gets. In a project with phases, the customer sees the roadmap instead. */
+export const Features = (props: FeaturesProps) => {
+  const t = useWords();
+  const { plan, isAgency } = props;
   return (
     <section class="card" aria-labelledby="features">
       <h2 id="features">{isAgency ? 'Features' : t.plan.features}</h2>
       {plan.features.length + plan.phases.length === 0 && <p class="empty">{t.plan.noFeatures}</p>}
-      {isAgency ? (
-        <FeatureEditor {...props} groups={groups} />
-      ) : plan.phases.length === 0 ? (
-        <FeatureRows features={plan.features} />
-      ) : (
-        <PhaseList groups={groups} today={today} />
-      )}
+      {isAgency ? <FeatureEditor {...props} /> : <FeatureRows features={plan.features} />}
     </section>
   );
 };
