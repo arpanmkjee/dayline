@@ -1,8 +1,8 @@
 import { ACTIVE_MEMBERSHIPS } from '../customers/access';
 import type { CustomerName } from '../customers/repository';
-import type { Viewer } from '../env';
 import { randomKey } from '../lib/crypto';
 import { nowInSeconds } from '../lib/time';
+import { EMAIL_COLUMNS, type EmailChoice, type EmailRow, readChoice } from '../settings/emails';
 
 export interface Project {
   id: string;
@@ -18,6 +18,8 @@ export interface Project {
   emailText: boolean;
   /** Days without an update before the agency gets a reminder. 0 is never. */
   remindAfter: number;
+  /** Dayline reads new work here to write a draft. It looks like "northlight/shop". */
+  repository: string | null;
   /** The secret part of the public link, or null when the link is off. */
   shareToken: string | null;
   /** The one company that can see the project, if any. */
@@ -26,7 +28,7 @@ export interface Project {
 
 export type ProjectInput = Pick<
   Project,
-  'name' | 'summary' | 'startDate' | 'dayCount' | 'emailText' | 'remindAfter'
+  'name' | 'summary' | 'startDate' | 'dayCount' | 'emailText' | 'remindAfter' | 'repository'
 >;
 
 interface ProjectRow {
@@ -39,13 +41,14 @@ interface ProjectRow {
   archived_on: string | null;
   email_text: number;
   remind_after: number;
+  repository: string | null;
   share_token: string | null;
   customer_id: string | null;
   customer_name: string | null;
 }
 
 const COLUMNS = `projects.id, projects.name, summary, start_date, day_count, finished_on,
-  projects.archived_on, email_text, remind_after, share_token, customer_id,
+  projects.archived_on, email_text, remind_after, repository, share_token, customer_id,
   customers.name AS customer_name`;
 
 const toProject = (row: ProjectRow): Project => ({
@@ -58,12 +61,17 @@ const toProject = (row: ProjectRow): Project => ({
   archivedOn: row.archived_on,
   emailText: row.email_text === 1,
   remindAfter: row.remind_after,
+  repository: row.repository,
   shareToken: row.share_token,
   customer:
     row.customer_id !== null && row.customer_name !== null
       ? { id: row.customer_id, name: row.customer_name }
       : null,
 });
+
+/** What the access rule needs to know about a person. */
+type Who =
+  { role: 'agency'; userId: string; isOwner: boolean } | { role: 'customer'; userId: string };
 
 /**
  * The access rule for people who sign in, in one place. The owner sees every project, a team member
@@ -73,7 +81,7 @@ const toProject = (row: ProjectRow): Project => ({
  */
 async function selectVisible(
   db: D1Database,
-  viewer: Viewer,
+  viewer: Who,
   projectId: string | null,
 ): Promise<Project[]> {
   const access =
@@ -94,11 +102,10 @@ async function selectVisible(
   return results.map(toProject);
 }
 
-export const listVisibleProjects = (db: D1Database, viewer: Viewer) =>
-  selectVisible(db, viewer, null);
+export const listVisibleProjects = (db: D1Database, viewer: Who) => selectVisible(db, viewer, null);
 
 /** Returns null both for a missing project and for one that the viewer cannot see. */
-export const findVisibleProject = async (db: D1Database, viewer: Viewer, id: string) =>
+export const findVisibleProject = async (db: D1Database, viewer: Who, id: string) =>
   (await selectVisible(db, viewer, id))[0] ?? null;
 
 /** The project of a public link. The people of an archived customer have no access here either. */
@@ -124,8 +131,8 @@ export async function createProject(
     .prepare(
       `INSERT INTO projects 
          (id, name, summary, start_date, day_count, email_text, remind_after, customer_id,
-          created_at, share_token)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          created_at, share_token, repository)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       id,
@@ -138,6 +145,7 @@ export async function createProject(
       customerId,
       nowInSeconds(),
       randomKey(),
+      input.repository,
     )
     .run();
   return id;
@@ -158,7 +166,7 @@ export async function updateProject(
     .prepare(
       `UPDATE projects
        SET name = ?1, summary = ?2, start_date = ?3, day_count = ?4, customer_id = ?5, email_text = ?7,
-           remind_after = ?8,
+           remind_after = ?8, repository = ?10,
            share_token = CASE
              WHEN share_token IS NOT NULL AND customer_id IS NOT NULL AND customer_id IS NOT ?5 THEN ?9
              ELSE share_token END
@@ -178,6 +186,7 @@ export async function updateProject(
       Number(input.emailText),
       input.remindAfter,
       randomKey(),
+      input.repository,
     )
     .first();
   return updated !== null;
@@ -203,7 +212,7 @@ export interface CardDetails {
   /** The title of the newest published update. */
   latestUpdate: string | null;
   nextDate: { title: string; date: string } | null;
-  /** What the agency still needs from the customer. */
+  /** What the agency still needs from the customer, with the open approvals. */
   waiting: number;
   lateDates: number;
   /** Dates in the past that the agency has not marked as done, late or moved. */
@@ -223,7 +232,9 @@ export async function readCardDetails(
           WHERE project_id = projects.id AND published_at IS NOT NULL
           ORDER BY published_at DESC, created_at DESC, rowid DESC LIMIT 1) AS latest_update,
          (SELECT COUNT(*) FROM requests
-          WHERE project_id = projects.id AND received_on IS NULL) AS waiting,
+          WHERE project_id = projects.id AND received_on IS NULL)
+         + (SELECT COUNT(*) FROM approvals
+            WHERE project_id = projects.id AND approved_on IS NULL) AS waiting,
          (SELECT COUNT(*) FROM milestones
           WHERE project_id = projects.id AND status = 'late') AS late_dates,
          (SELECT COUNT(*) FROM milestones
@@ -263,20 +274,30 @@ export async function readCardDetails(
 }
 
 export interface Reader {
+  id: string;
   name: string;
   email: string;
+  /** Null until the person signs in for the first time or chooses one. */
+  language: string | null;
+  emails: EmailChoice;
 }
 
 /** The customer people who can see the project. */
 export async function listReaders(db: D1Database, projectId: string): Promise<Reader[]> {
   const { results } = await db
     .prepare(
-      `SELECT users.name, users.email FROM users
+      `SELECT users.id, users.name, users.email, users.language, ${EMAIL_COLUMNS} FROM users
        JOIN ${ACTIVE_MEMBERSHIPS} AS memberships ON memberships.user_id = users.id
        JOIN projects ON projects.customer_id = memberships.customer_id
        WHERE projects.id = ? ORDER BY users.name`,
     )
     .bind(projectId)
-    .all<Reader>();
-  return results;
+    .all<Omit<Reader, 'emails'> & EmailRow>();
+  return results.map(({ id, name, email, language, ...row }) => ({
+    id,
+    name,
+    email,
+    language,
+    emails: readChoice(row),
+  }));
 }

@@ -1,3 +1,4 @@
+import type { Language } from './i18n';
 import type { Project } from './projects/repository';
 
 export interface Bindings {
@@ -13,15 +14,26 @@ export interface Bindings {
   /** "resend" sends emails. "log" prints them, for local work only. */
   EMAIL_MODE: string;
   EMAIL_FROM: string;
+  /**
+   * The address that turns answers by email into comments, such as
+   * reply@updates.example.com. When it is empty, answers go to the owner.
+   */
+  REPLY_ADDRESS: string;
   /** "on" shows the page about Dayline and the sample project to everyone. */
   PUBLIC_PAGES: string;
   AUTH_SECRET: string;
   RESEND_API_KEY?: string;
+  /** Reads the repositories of the projects. Only private ones need it. */
+  GITHUB_TOKEN?: string;
+  /** Writes the drafts. Without it, a draft is a plain list. */
+  AI?: Ai;
 }
 
 interface Person {
   userId: string;
   name: string;
+  /** The pages of the agency are always in English. */
+  language: Language;
 }
 
 /**

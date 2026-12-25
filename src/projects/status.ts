@@ -1,12 +1,13 @@
+import { en, endSentence, type Words } from '../i18n';
 import type { Milestone } from '../plan/repository';
-import type { Request } from '../requests/repository';
 import { dayOfDate, formatDate } from './days';
 import type { Project } from './repository';
 
 interface StatusProps {
   project: Pick<Project, 'startDate' | 'dayCount' | 'finishedOn' | 'archivedOn'>;
   milestones: Milestone[];
-  requests: Request[];
+  /** The titles of what the agency needs from the customer. */
+  waiting: string[];
   today: string;
 }
 
@@ -17,16 +18,16 @@ export const nextMilestone = (milestones: Milestone[], today: string) =>
   );
 
 /** A date less than a week away is easier to understand as a day of the week. */
-function describeSoon(date: string, today: string): string {
+function describeSoon(date: string, today: string, t: Words): string {
   const days = dayOfDate(today, date) - 1;
-  if (days === 0) return 'today';
-  if (days === 1) return 'tomorrow';
-  if (days > 6) return `on ${formatDate(date)}`;
-  const weekday = new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', {
+  if (days === 0) return t.status.today;
+  if (days === 1) return t.status.tomorrow;
+  if (days > 6) return t.status.on(formatDate(date, t));
+  const weekday = new Date(`${date}T00:00:00Z`).toLocaleDateString(t.locale, {
     weekday: 'long',
     timeZone: 'UTC',
   });
-  return `on ${weekday}`;
+  return t.status.on(weekday);
 }
 
 /**
@@ -34,36 +35,40 @@ function describeSoon(date: string, today: string): string {
  * says "On track" only when that is certain: a date that has passed and that
  * the agency did not confirm makes it silent about this.
  */
-export function describeStatus({ project, milestones, requests, today }: StatusProps): string {
+export function describeStatus(
+  { project, milestones, waiting, today }: StatusProps,
+  words: Words = en,
+): string {
+  const t = words.status;
   const { startDate, dayCount, finishedOn, archivedOn } = project;
   if (finishedOn) {
     const allKept =
       milestones.length > 0 &&
       milestones.every(({ status, movedFrom }) => status === 'done' && !movedFrom);
-    return allKept ? 'The work is done. Every date was kept.' : 'The work is done.';
+    return allKept ? `${t.done} ${t.allKept}` : t.done;
   }
   if (archivedOn) return '';
 
   const parts: string[] = [];
   const day = dayOfDate(startDate, today);
-  const late = milestones.filter(({ status }) => status === 'late');
+  const [late, ...moreLate] = milestones.filter(({ status }) => status === 'late');
   const isUnconfirmed = milestones.some(({ status, date }) => status === 'planned' && date < today);
   const next = milestones.find(({ status, date }) => status === 'planned' && date >= today);
   if (day < 1) {
-    parts.push(`The project starts ${describeSoon(startDate, today)}.`);
-  } else if (late.length > 0) {
-    parts.push(late.length === 1 ? `${late[0]?.title} is late.` : `${late.length} dates are late.`);
+    parts.push(t.starts(describeSoon(startDate, today, words)));
+  } else if (late) {
+    parts.push(moreLate.length === 0 ? t.late(late.title) : t.lateCount(moreLate.length + 1));
   } else if (next && !isUnconfirmed && day <= dayCount) {
-    parts.push('On track.');
+    parts.push(t.onTrack);
   }
   if (next && !(day < 1 && next.date === startDate)) {
-    const moved = next.movedFrom ? `, moved from ${formatDate(next.movedFrom)}` : '';
-    parts.push(`Next: ${next.title}, ${describeSoon(next.date, today)}${moved}.`);
+    const moved = next.movedFrom && formatDate(next.movedFrom, words);
+    const when = describeSoon(next.date, today, words);
+    parts.push(moved ? t.nextMoved(next.title, when, moved) : t.next(next.title, when));
   }
 
-  const open = requests.filter(({ receivedOn }) => !receivedOn);
-  if (open.length === 0) parts.push('We need nothing from you.');
-  else if (open.length === 1) parts.push(`We need one thing from you: ${open[0]?.title}.`);
-  else parts.push(`We need ${open.length} things from you.`);
-  return parts.join(' ');
+  const [first, ...others] = waiting;
+  if (!first) parts.push(t.needNothing);
+  else parts.push(others.length === 0 ? t.needOne(first) : t.needCount(others.length + 1));
+  return parts.map(endSentence).join(' ');
 }

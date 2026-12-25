@@ -1,17 +1,22 @@
 import { type Context, Hono } from 'hono';
+import { draftFor } from '../drafts/draft';
+import { type DraftState, MAX_NOTE } from '../drafts/views';
+import { DRAFT_LANGUAGES, type DraftLanguage } from '../drafts/writer';
 import type { AppEnv } from '../env';
 import { emptyTrash } from '../files/trash';
+import { wordsFor } from '../i18n';
 import type { Image } from '../images/repository';
 import { findImages, setImages } from '../images/repository';
 import { readImageIds } from '../images/routes';
-import { type Errors, readFields } from '../lib/form';
+import { checkText, type Errors, readFields } from '../lib/form';
 import { ID, idParam } from '../lib/id';
-import { checkMessage } from '../messages/form';
+import { checkComment } from '../messages/form';
 import { todayIn } from '../projects/days';
 import { withProject } from '../projects/middleware';
 import { showInProjects, showProject } from '../projects/page';
 import { listReaders } from '../projects/repository';
 import type { NoticeKey } from '../ui/notices';
+import { postComment } from './comment';
 import {
   MAX_COMMENT,
   parseUpdate,
@@ -19,9 +24,8 @@ import {
   type UpdateField,
   type UpdateValues,
 } from './form';
-import { announceComment, announceUpdate } from './notices';
+import { announceUpdate } from './notices';
 import {
-  addComment,
   createUpdate,
   deleteUpdate,
   findUpdate,
@@ -34,7 +38,7 @@ import { UpdateForm } from './views';
 const UPDATES = `/projects/${ID}/updates` as const;
 const UPDATE = `${UPDATES}/${idParam('updateId')}` as const;
 
-/** What every reader can use. A comment is the one change that a customer can make. */
+/** What every reader can use. A customer can also approve, see approvals/routes.tsx. */
 export const commentRoutes = new Hono<AppEnv>();
 
 // Emails link here, because an address with a "#" gets lost during sign-in.
@@ -47,7 +51,7 @@ commentRoutes.post(`${UPDATE}/comments`, withProject, async (c) => {
   const updateId = c.req.param('updateId');
   const values = await readFields(c, ['comment']);
   const images = await findImages(c.env.DB, viewer, project.id, await readImageIds(c));
-  const error = checkMessage(values.comment, images, 'a comment', MAX_COMMENT);
+  const error = checkComment(values.comment, images, MAX_COMMENT, wordsFor(viewer.language));
   if (error) {
     return showProject(c, {
       images,
@@ -56,26 +60,12 @@ commentRoutes.post(`${UPDATE}/comments`, withProject, async (c) => {
       errors: { comment: error },
     });
   }
-  const comment = {
-    authorRole: viewer.role,
-    authorName: viewer.name,
-    authorCompany: viewer.role === 'agency' ? c.env.AGENCY_NAME : (project.customer?.name ?? ''),
-    body: values.comment,
-  };
-  const added = await addComment(c.env.DB, project.id, updateId, comment);
+  const comment = { updateId, body: values.comment };
+  const added = await postComment(c.env, viewer, project, comment);
   if (!added) return c.notFound();
   const ids = images.map(({ id }) => id);
   await setImages(c.env.DB, viewer, project.id, { commentId: added.id }, ids);
-  const subject = {
-    origin: new URL(c.req.url).origin,
-    project,
-    update: { id: updateId, title: added.updateTitle },
-  };
-  c.executionCtx.waitUntil(
-    announceComment(c.env, subject, { id: added.id, ...comment }).catch((cause) =>
-      console.error('The email about a comment was not sent.', cause),
-    ),
-  );
+  c.executionCtx.waitUntil(added.announce(new URL(c.req.url).origin));
   return c.redirect(`/projects/${project.id}#update-${updateId}`, 303);
 });
 
@@ -88,6 +78,7 @@ async function showForm(
   images: Image[],
   update?: Update,
   errors?: Errors<UpdateField>,
+  draft?: DraftState,
 ) {
   const { project } = c.var;
   return showInProjects(
@@ -99,10 +90,11 @@ async function showForm(
       values={values}
       images={images}
       errors={errors}
-      readers={(await listReaders(c.env.DB, project.id)).map(({ name }) => name)}
+      draft={draft}
+      readers={await listReaders(c.env.DB, project.id)}
       today={todayIn(c.env.TIME_ZONE)}
     />,
-    errors ? 422 : 200,
+    errors || draft?.error ? 422 : 200,
   );
 }
 
@@ -123,12 +115,15 @@ async function announce(
 ): Promise<NoticeKey> {
   const { origin } = new URL(c.req.url);
   try {
-    const people = await announceUpdate(
+    const readers = await announceUpdate(
       c.env,
       { origin, project: c.var.project, update },
       { body, authorName },
     );
-    return people > 0 ? 'update-published' : 'update-published-unseen';
+    if (readers.length === 0) return 'update-published-unseen';
+    return readers.some(({ emails }) => emails.updates)
+      ? 'update-published'
+      : 'update-published-quiet';
   } catch (cause) {
     console.error('The email about an update was not sent.', cause);
     return 'update-published-no-email';
@@ -136,6 +131,30 @@ async function announce(
 }
 
 updateRoutes.get(`${UPDATES}/new`, withProject, (c) => showForm(c, { title: '', body: '' }, []));
+
+// Fills the form with a draft. It saves and publishes nothing.
+updateRoutes.post(`${UPDATES}/draft`, withProject, async (c) => {
+  const { project } = c.var;
+  const { note, language: chosen } = await readFields(c, ['note', 'language']);
+  const language = Object.hasOwn(DRAFT_LANGUAGES, chosen) ? (chosen as DraftLanguage) : 'en';
+  const state = { note, language };
+  const empty = { title: '', body: '' };
+  const error = note || !project.repository ? checkText(note, 'a short note', MAX_NOTE) : undefined;
+  if (error) return showForm(c, empty, [], undefined, undefined, { ...state, error });
+  const { draft, isGitHubClosed } = await draftFor(c.env, project, note, language);
+  const messages = [
+    isGitHubClosed &&
+      `Dayline cannot read ${project.repository}. Check its name, and the GitHub token for a private repository.`,
+    !draft && !isGitHubClosed && 'There is no new work since your last update. Type a short note.',
+    draft?.isWritten && 'The draft is below. Check it, then publish it.',
+    draft &&
+      !draft.isWritten &&
+      'The writer is not available now, so this is your own text. You can still change and publish it.',
+  ];
+  const message = messages.filter(Boolean).join(' ');
+  const values = draft ? { title: draft.title, body: draft.body } : empty;
+  return showForm(c, values, [], undefined, undefined, { ...state, message });
+});
 
 updateRoutes.post(UPDATES, withProject, async (c) => {
   const { action, ...values } = await readFields(c, [...UPDATE_FIELDS, 'action']);

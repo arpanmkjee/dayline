@@ -2,6 +2,7 @@ import { type Context, Hono } from 'hono';
 import { listCustomerNames } from '../customers/repository';
 import type { AppEnv } from '../env';
 import { emptyTrash } from '../files/trash';
+import { wordsFor } from '../i18n';
 import { type Errors, readFields } from '../lib/form';
 import { ID } from '../lib/id';
 import { DeletePage, WRONG_NAME } from '../ui/delete-page';
@@ -36,7 +37,7 @@ projectRoutes.get('/projects', async (c) => {
   );
   return showInProjects(
     c,
-    'Projects',
+    wordsFor(c.var.viewer.language).frame.projects,
     <ProjectList projects={projects} details={details} today={today} viewer={c.var.viewer} />,
   );
 });
@@ -75,6 +76,7 @@ projectAdminRoutes.get('/projects/new', (c) =>
     customer: '',
     emailText: '',
     remind: '3',
+    repository: '',
   }),
 );
 
@@ -96,6 +98,7 @@ projectAdminRoutes.get(`/projects/${ID}/edit`, withProject, (c) => {
     customer: project.customer?.id ?? '',
     emailText: project.emailText ? 'on' : '',
     remind: String(project.remindAfter),
+    repository: project.repository ?? '',
   };
   return showForm(c, values, project.id);
 });
@@ -138,7 +141,7 @@ const showDelete = (c: Context<AppEnv>, error?: string) => {
     >
       <p>
         All updates, comments, images and files of this project are deleted, for you and for your
-        customer.
+        customer. The records of what your customer approved stay.
       </p>
     </DeletePage>
   );

@@ -1,6 +1,7 @@
 import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import type { AppEnv } from '../env';
+import { languageOf, wordsFor } from '../i18n';
 import { MessagePage } from '../ui/layout';
 import { render } from '../ui/render';
 import { findVisibleProject } from './repository';
@@ -20,14 +21,9 @@ export const withProject = createMiddleware<AppEnv>(async (c, next) => {
   const project = await findProject(c);
   if (!project) return c.notFound();
   if (project.archivedOn && (c.req.method !== 'GET' || isForm(c.req.path))) {
-    return render(
-      c,
-      <MessagePage
-        title="This project is archived"
-        text="You can read it, but nobody can change it or write comments."
-      />,
-      409,
-    );
+    const language = languageOf(c);
+    const { archived, archivedText } = wordsFor(language).messages;
+    return render(c, <MessagePage title={archived} text={archivedText} language={language} />, 409);
   }
   c.set('project', project);
   await next();

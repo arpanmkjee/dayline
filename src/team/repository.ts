@@ -45,6 +45,19 @@ export const listProjectTeam = async ({ DB, OWNER_EMAIL }: Bindings, projectId: 
       .all<TeamMember>()
   ).results;
 
+/** The owner and the team members on one project. The owner has no id before the first sign-in. */
+export async function listProjectAgency(
+  env: Bindings,
+  projectId: string,
+): Promise<{ id: string | null; email: string }[]> {
+  const email = env.OWNER_EMAIL.trim();
+  const [id, team] = await Promise.all([
+    env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first<string>('id'),
+    listProjectTeam(env, projectId),
+  ]);
+  return [{ id, email }, ...team];
+}
+
 export type AddResult = 'added' | 'already a member' | 'owner' | 'customer';
 
 /** A customer cannot join the team, because one address has one kind of access. */

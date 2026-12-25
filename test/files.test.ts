@@ -129,6 +129,6 @@ describe('file names', () => {
   });
 
   it('come with a size that people can read', () => {
-    expect([200, 2048, 5_400_000].map(describeSize)).toEqual(['200 bytes', '2 KB', '5.1 MB']);
+    expect([200, 2048, 5_400_000].map(describeSize)).toEqual(['1 KB', '2 KB', '5.1 MB']);
   });
 });

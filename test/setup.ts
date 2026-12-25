@@ -10,6 +10,7 @@ beforeEach(async () => {
     env.DB.prepare('DELETE FROM customers'),
     env.DB.prepare('DELETE FROM projects'),
     env.DB.prepare('DELETE FROM settings'),
+    env.DB.prepare('DELETE FROM approval_records'),
   ]);
 });
 

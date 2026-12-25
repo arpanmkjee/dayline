@@ -7,8 +7,8 @@ import type { Request } from './repository';
 interface RowProps {
   request: Request;
   today: string;
-  /** The address of the request, for the agency only. */
-  path?: string;
+  /** The address of the request. */
+  path: string;
 }
 
 const RequestRow = ({ request, today, path }: RowProps) => {
@@ -18,7 +18,7 @@ const RequestRow = ({ request, today, path }: RowProps) => {
     <li>
       <div class="row">
         <span>
-          <strong>{title}</strong>
+          <strong dir="auto">{title}</strong>
         </span>
         <span class={isLate ? 'row-end date-late' : 'row-end'}>
           {receivedOn
@@ -26,22 +26,20 @@ const RequestRow = ({ request, today, path }: RowProps) => {
             : neededBy && `Needed by ${formatDate(neededBy)}`}
         </span>
       </div>
-      {path && (
-        <div class="row-tools">
-          <form method="post" action={`${path}/received`}>
-            <button
-              type="submit"
-              name="received"
-              value={receivedOn ? 'no' : 'yes'}
-              class="link-button"
-            >
-              {receivedOn ? 'Not received' : 'Received'}
-              <span class="visually-hidden">: {title}</span>
-            </button>
-          </form>
-          <RemoveForm action={`${path}/remove`} title={title} />
-        </div>
-      )}
+      <div class="row-tools">
+        <form method="post" action={`${path}/received`}>
+          <button
+            type="submit"
+            name="received"
+            value={receivedOn ? 'no' : 'yes'}
+            class="link-button"
+          >
+            {receivedOn ? 'Not received' : 'Received'}
+            <span class="visually-hidden">: {title}</span>
+          </button>
+        </form>
+        <RemoveForm action={`${path}/remove`} title={title} />
+      </div>
     </li>
   );
 };
@@ -50,15 +48,13 @@ interface ListProps {
   projectPath: string;
   requests: Request[];
   today: string;
-  isAgency: boolean;
   failed?: FailedForm;
 }
 
-/** The customer sees this only while the agency waits for something. */
-export const WaitingList = ({ projectPath, requests, today, isAgency, failed }: ListProps) => {
+/** For the agency. The customer sees the same in the answers at the top of the page. */
+export const WaitingList = ({ projectPath, requests, today, failed }: ListProps) => {
   const open = requests.filter(({ receivedOn }) => !receivedOn);
   const received = requests.filter(({ receivedOn }) => receivedOn);
-  if (open.length === 0 && !isAgency) return null;
   const own = failed?.form === 'request' ? failed : undefined;
   const rows = (items: Request[]) => (
     <ul class="rows">
@@ -66,48 +62,43 @@ export const WaitingList = ({ projectPath, requests, today, isAgency, failed }: 
         <RequestRow
           request={request}
           today={today}
-          path={isAgency ? `${projectPath}/requests/${request.id}` : undefined}
+          path={`${projectPath}/requests/${request.id}`}
         />
       ))}
     </ul>
   );
   return (
     <section class={open.length > 0 ? 'card waiting' : 'card'} aria-labelledby="waiting">
-      <h2 id="waiting">{isAgency ? 'Waiting for your customer' : 'Waiting for you'}</h2>
+      <h2 id="waiting">Waiting for your customer</h2>
       {open.length === 0 && <p class="empty">You are not waiting for anything.</p>}
       {rows(open)}
-      {!isAgency && (
-        <p class="small">You can answer below an update, or in the way you usually send files.</p>
-      )}
       {received.length > 0 && (
         <details>
           <summary>Already received ({received.length})</summary>
           {rows(received)}
         </details>
       )}
-      {isAgency && (
-        <AddForm
-          action={`${projectPath}/requests`}
-          label="Ask for something"
-          open={own !== undefined}
-        >
-          <Field
-            label="What do you need?"
-            name="title"
-            value={own?.values.title}
-            error={own?.errors.title}
-            maxlength={90}
-            required
-          />
-          <Field
-            label="Needed by (optional)"
-            name="neededBy"
-            type="date"
-            value={own?.values.neededBy}
-            error={own?.errors.neededBy}
-          />
-        </AddForm>
-      )}
+      <AddForm
+        action={`${projectPath}/requests`}
+        label="Ask for something"
+        open={own !== undefined}
+      >
+        <Field
+          label="What do you need?"
+          name="title"
+          value={own?.values.title}
+          error={own?.errors.title}
+          maxlength={90}
+          required
+        />
+        <Field
+          label="Needed by (optional)"
+          name="neededBy"
+          type="date"
+          value={own?.values.neededBy}
+          error={own?.errors.neededBy}
+        />
+      </AddForm>
     </section>
   );
 };

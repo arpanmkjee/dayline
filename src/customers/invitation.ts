@@ -1,14 +1,23 @@
 import type { Bindings } from '../env';
+import { wordsFor } from '../i18n';
 import { trySendEmail } from '../lib/email';
 
+export interface Invitation {
+  email: string;
+  language: string | null;
+  company: string;
+}
+
 /** Tells a person that they can sign in. Returns false when the email was not sent. */
-export const invite = (
+export function invite(
   env: Bindings,
   origin: string,
-  { email, company }: { email: string; company: string },
-): Promise<boolean> =>
-  trySendEmail(env, {
+  { email, language, company }: Invitation,
+): Promise<boolean> {
+  const { email: t } = wordsFor(language);
+  return trySendEmail(env, {
     to: email,
-    subject: `${env.AGENCY_NAME} opened a project page for ${company}`,
-    text: `${env.OWNER_NAME} from ${env.AGENCY_NAME} invites you to the project page of ${company}.\n\nThere you see where each project stands and what comes next, and you can ask questions:\n${origin}/projects\n\nSign in with this email address: ${email}\nYou get a code by email each time, so you need no password.\n\nIf you did not expect this email, you can ignore it.`,
+    subject: t.invitationSubject(env.AGENCY_NAME, company),
+    text: `${t.invitation(env.OWNER_NAME, env.AGENCY_NAME, company)}\n${origin}/projects\n\n${t.invitationSignIn(email)}`,
   });
+}

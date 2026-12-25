@@ -95,7 +95,7 @@ describe('the team', () => {
     const page = await html(lina, path);
     expect(page).toContain('Working on this project: <strong>Maya Rao and Sam Lee</strong>');
     expect(page).toContain(', by Sam Lee');
-    expect(page).toContain('<strong>Sam Lee</strong> <span>Northlight Studio</span>');
+    expect(page).toContain('<strong>Sam Lee</strong> <bdi>Northlight Studio</bdi>');
     expect(page).not.toContain(SAM);
   });
 

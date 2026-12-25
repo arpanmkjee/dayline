@@ -16,6 +16,7 @@ export default defineConfig({
           TIME_ZONE: 'UTC',
           EMAIL_MODE: 'resend',
           EMAIL_FROM: 'Dayline <hello@northlight.test>',
+          REPLY_ADDRESS: 'reply@northlight.test',
           PUBLIC_PAGES: 'on',
           AUTH_SECRET: 'test-secret-that-is-long-enough-0000',
           RESEND_API_KEY: 'test-key',

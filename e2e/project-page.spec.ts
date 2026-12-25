@@ -208,7 +208,7 @@ test('the agency uploads files, and the customer opens and downloads them', asyn
   await upload('Photos für Lina.zip', large);
   await expect(page.getByRole('status')).toHaveText('File uploaded.');
   await upload('Offer.pdf', Buffer.from('%PDF-1.4'));
-  await expect(page.getByText('Offer.pdf', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Offer.pdf (opens in a new tab)' })).toBeVisible();
 
   const visitor = await newVisitor(browser);
   await signIn(visitor, customer.email);

@@ -1,9 +1,16 @@
 import type { Child } from 'hono/jsx';
+import { type Language, wordsFor } from '../i18n';
 import { Field } from '../ui/field';
 import { Document, Logo } from '../ui/layout';
 
-const SignInFrame = ({ title, children }: { title: string; children: Child }) => (
-  <Document title={`${title} · Dayline`}>
+interface FrameProps {
+  title: string;
+  language: Language;
+  children: Child;
+}
+
+const SignInFrame = ({ title, language, children }: FrameProps) => (
+  <Document title={`${title} · Dayline`} language={language}>
     <main class="sunrise">
       <svg
         class="sunrise-ground"
@@ -26,51 +33,60 @@ const SignInFrame = ({ title, children }: { title: string; children: Child }) =>
   </Document>
 );
 
-export const EmailPage = ({ email = '', error }: { email?: string; error?: string }) => (
-  <SignInFrame title="Sign in">
-    <form method="post" action="/sign-in" class="stack">
-      <h1>Sign in to see your projects</h1>
-      <p>We email you a six-digit code. You do not need a password.</p>
-      <Field
-        label="Email address"
-        name="email"
-        type="email"
-        autocomplete="email"
-        value={email}
-        error={error}
-        required
-      />
-      <button type="submit" class="button">
-        Email me a code
-      </button>
-    </form>
-  </SignInFrame>
-);
+interface EmailPageProps {
+  language: Language;
+  email?: string;
+  error?: string;
+}
 
-export const CodePage = ({ error }: { error?: string }) => (
-  <SignInFrame title="Enter your code">
-    <form method="post" action="/sign-in/code" class="stack">
-      <h1>Enter your code</h1>
-      <p>
-        If your address has access, we sent a code to it. The code works once, for ten minutes, in
-        this browser.
-      </p>
-      <Field
-        label="Six-digit code"
-        name="code"
-        class="code-input"
-        inputmode="numeric"
-        autocomplete="one-time-code"
-        maxlength={12}
-        error={error}
-        required
-      />
-      <button type="submit" class="button">
-        Sign in
-      </button>
-      <a href="/sign-in" class="quiet-link">
-        Use another email address, or get a new code
-      </a>
-    </form>
-  </SignInFrame>
-);
+export const EmailPage = ({ language, email = '', error }: EmailPageProps) => {
+  const t = wordsFor(language).signIn;
+  return (
+    <SignInFrame title={t.title} language={language}>
+      <form method="post" action="/sign-in" class="stack">
+        <h1>{t.heading}</h1>
+        <p>{t.text}</p>
+        <Field
+          label={t.email}
+          name="email"
+          type="email"
+          autocomplete="email"
+          value={email}
+          error={error}
+          required
+        />
+        <button type="submit" class="button">
+          {t.send}
+        </button>
+      </form>
+    </SignInFrame>
+  );
+};
+
+export const CodePage = ({ language, error }: { language: Language; error?: string }) => {
+  const t = wordsFor(language).signIn;
+  return (
+    <SignInFrame title={t.codeHeading} language={language}>
+      <form method="post" action="/sign-in/code" class="stack">
+        <h1>{t.codeHeading}</h1>
+        <p>{t.codeText}</p>
+        <Field
+          label={t.code}
+          name="code"
+          class="code-input"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength={12}
+          error={error}
+          required
+        />
+        <button type="submit" class="button">
+          {t.title}
+        </button>
+        <a href="/sign-in" class="quiet-link">
+          {t.again}
+        </a>
+      </form>
+    </SignInFrame>
+  );
+};
