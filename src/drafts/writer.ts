@@ -1,6 +1,6 @@
 import type { Bindings } from '../env';
 import { MAX_BODY, MAX_TITLE } from '../updates/form';
-import type { UpdateInput } from '../updates/repository';
+import type { UpdateText } from '../updates/repository';
 
 /** Runs in the free part of Workers AI, in the Cloudflare account of the agency. */
 const MODEL = '@cf/google/gemma-4-26b-a4b-it';
@@ -40,7 +40,7 @@ const sourceText = ({ projectName, note, work }: Source) =>
     .join('\n\n');
 
 /** Splits the answer into a title and a text. Null when it is not in the right form. */
-export function readAnswer(answer: string): UpdateInput | null {
+export function readAnswer(answer: string): UpdateText | null {
   const [first = '', ...rest] = answer.trim().split('\n');
   const title = first
     .replace(/^(#+|line 1:|title:)\s*/i, '')
@@ -53,7 +53,7 @@ export function readAnswer(answer: string): UpdateInput | null {
 }
 
 /** Without the model, the draft is what the agency already has. */
-export function plainDraft({ note, work }: Source): UpdateInput {
+export function plainDraft({ note, work }: Source): UpdateText {
   const [first = '', ...rest] = note.split('\n');
   const isTitle = first.length <= MAX_TITLE;
   const list = work.map((title) => `- ${title}`).join('\n');
@@ -68,7 +68,7 @@ export function plainDraft({ note, work }: Source): UpdateInput {
 
 type Answer = { response?: string; choices?: { message?: { content?: string | null } }[] };
 
-export interface Draft extends UpdateInput {
+export interface Draft extends UpdateText {
   /** False when the model did not answer, and the draft is a plain list. */
   isWritten: boolean;
 }

@@ -69,6 +69,8 @@ commentRoutes.post(`${UPDATE}/comments`, withProject, async (c) => {
   return c.redirect(`/projects/${project.id}#update-${updateId}`, 303);
 });
 
+const EMPTY: UpdateValues = { title: '', body: '', hours: '' };
+
 /** Changes to updates, for the agency only. */
 export const updateRoutes = new Hono<AppEnv>();
 
@@ -97,6 +99,12 @@ async function showForm(
     errors || draft?.error ? 422 : 200,
   );
 }
+
+const valuesOf = ({ title, body, hours }: Update): UpdateValues => ({
+  title,
+  body,
+  hours: String(hours ?? ''),
+});
 
 /** The pictures that the form sent, as far as they exist. */
 const readImages = async (c: Context<AppEnv>) =>
@@ -130,7 +138,7 @@ async function announce(
   }
 }
 
-updateRoutes.get(`${UPDATES}/new`, withProject, (c) => showForm(c, { title: '', body: '' }, []));
+updateRoutes.get(`${UPDATES}/new`, withProject, (c) => showForm(c, EMPTY, []));
 
 // Fills the form with a draft. It saves and publishes nothing.
 updateRoutes.post(`${UPDATES}/draft`, withProject, async (c) => {
@@ -138,9 +146,8 @@ updateRoutes.post(`${UPDATES}/draft`, withProject, async (c) => {
   const { note, language: chosen } = await readFields(c, ['note', 'language']);
   const language = Object.hasOwn(DRAFT_LANGUAGES, chosen) ? (chosen as DraftLanguage) : 'en';
   const state = { note, language };
-  const empty = { title: '', body: '' };
   const error = note || !project.repository ? checkText(note, 'a short note', MAX_NOTE) : undefined;
-  if (error) return showForm(c, empty, [], undefined, undefined, { ...state, error });
+  if (error) return showForm(c, EMPTY, [], undefined, undefined, { ...state, error });
   const { draft, isGitHubClosed } = await draftFor(c.env, project, note, language);
   const messages = [
     isGitHubClosed &&
@@ -152,12 +159,13 @@ updateRoutes.post(`${UPDATES}/draft`, withProject, async (c) => {
       'The writer is not available now, so this is your own text. You can still change and publish it.',
   ];
   const message = messages.filter(Boolean).join(' ');
-  const values = draft ? { title: draft.title, body: draft.body } : empty;
+  const values = draft ? { ...EMPTY, title: draft.title, body: draft.body } : EMPTY;
   return showForm(c, values, [], undefined, undefined, { ...state, message });
 });
 
 updateRoutes.post(UPDATES, withProject, async (c) => {
   const { action, ...values } = await readFields(c, [...UPDATE_FIELDS, 'action']);
+  if (!c.var.project.showHours) values.hours = '';
   const images = await readImages(c);
   const parsed = parseUpdate(values, images);
   if (!parsed.ok) return showForm(c, values, images, undefined, parsed.errors);
@@ -176,7 +184,7 @@ updateRoutes.post(UPDATES, withProject, async (c) => {
 updateRoutes.get(`${UPDATE}/edit`, withProject, async (c) => {
   const update = await findUpdate(c.env.DB, c.var.project.id, c.req.param('updateId'));
   if (!update) return c.notFound();
-  return showForm(c, { title: update.title, body: update.body }, update.images, update);
+  return showForm(c, valuesOf(update), update.images, update);
 });
 
 updateRoutes.post(`${UPDATE}/edit`, withProject, async (c) => {
@@ -184,6 +192,8 @@ updateRoutes.post(`${UPDATE}/edit`, withProject, async (c) => {
   const update = await findUpdate(c.env.DB, project.id, c.req.param('updateId'));
   if (!update) return c.notFound();
   const { action, ...values } = await readFields(c, [...UPDATE_FIELDS, 'action']);
+  // Without the switch the form has no hours, and saving must not delete them.
+  if (!project.showHours) values.hours = valuesOf(update).hours;
   const images = await readImages(c);
   const parsed = parseUpdate(values, images);
   if (!parsed.ok) return showForm(c, values, images, update, parsed.errors);

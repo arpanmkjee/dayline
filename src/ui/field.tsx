@@ -13,7 +13,7 @@ interface FieldProps {
   max?: number;
   rows?: number;
   autocomplete?: string;
-  inputmode?: 'numeric';
+  inputmode?: 'numeric' | 'decimal';
   /** Options, for a select field. */
   children?: Child;
 }

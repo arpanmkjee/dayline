@@ -88,6 +88,7 @@ The complete first version has these features:
 | **Email notices** | New people get an invitation. Your client hears about each update and answer, and you hear about each comment |
 | **Emails that your client chooses** | Updates, answers, what you need from them, or one summary each Monday. They change it from the link in any of these emails, with no sign-in |
 | **Languages** | Each client reads the pages and emails in English, German or Arabic, with the page from right to left for Arabic. What you write stays in your language |
+| **Hours** | For work that your client pays by the hour. Turn it on for a project, and add the hours when you write an update. Your client sees one line, such as "12 of 20 hours used", and a click shows the hours of each update. The hours can count for the full project, or start again each month |
 | **Reminders** | You get an email when a project had no update for some days. You choose how many |
 | **Team** | One team list for the agency. Each team member sees only the projects that you choose |
 | **Scope** | One agreed feature list, with each item planned, in progress or done |
@@ -97,7 +98,7 @@ The complete first version has these features:
 | **Public link** | Your client opens the project from a link, with no sign-in. It is on for each new project, and you can turn it off |
 | **Sign-in by email** | A one-time code to comment, open documents or pay, with no password to forget |
 
-Dayline leaves out chat, task boards, time tracking, invoices and card processing. A feature belongs here only if it helps a client see where the project stands.
+Dayline leaves out chat, task boards, timers, timesheets, hourly rates, invoices and card processing. A feature belongs here only if it helps a client see where the project stands.
 
 ## How it works
 
@@ -162,7 +163,7 @@ erDiagram
 
 Client work is confidential, so these rules come first:
 
-- **The public link only reads.** It has a random part that nobody can guess, but anyone who gets the link can read the project, with its updates, comments, dates, features and demos. Documents and the payment stay behind the sign-in. You can replace the link or turn it off for each project, and the earlier link stops at once. A project that moves to another client gets a new link.
+- **The public link only reads.** It has a random part that nobody can guess, but anyone who gets the link can read the project, with its updates, comments, dates, features and demos. Documents, the payment and the hours stay behind the sign-in. You can replace the link or turn it off for each project, and the earlier link stops at once. A project that moves to another client gets a new link.
 - **Signed-in clients see only their own projects.** Each project belongs to one company. The server checks access on every request, and [automated tests](test/access.test.ts) prove that one client cannot reach another client's project.
 - **Clients can comment and approve, and nothing else.** A comment can contain images, with limits on size and number. Only the agency can change a project.
 - **Nobody approves without a sign-in.** Neither the public link nor an email can approve anything, and the agency can never approve for a client. The text cannot change after you ask. The record cannot change either, and it stays when the project or the client is deleted. It shows who approved what and when. It is not a qualified electronic signature, so use a signed contract where the law asks for one.
@@ -195,6 +196,7 @@ Did you find a security problem? Please [report it in private](SECURITY.md).
 - [x] Add a team, images and videos, reminders, invitations and the archive
 - [x] Let a client pay in full or in parts
 - [x] Add languages, answers by email, approvals, email choices and drafts
+- [x] Show the hours of projects that a client pays by the hour
 - [ ] Install it on a real Cloudflare account and make the first release
 
 ## Run it on your computer

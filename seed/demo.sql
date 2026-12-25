@@ -35,6 +35,10 @@ INSERT INTO projects (id, name, summary, start_date, day_count, customer_id, cre
 UPDATE projects SET share_token = lower(hex(randomblob(16)))
   WHERE id LIKE '00000000-0000-4000-8000-%';
 
+-- Harbor Clinic pays by the hour.
+UPDATE projects SET show_hours = 1, agreed_hours = 20
+  WHERE id = '00000000-0000-4000-8000-0000000000b3';
+
 INSERT INTO project_team (project_id, user_id) VALUES
   ('00000000-0000-4000-8000-0000000000b1', '00000000-0000-4000-8000-0000000000a5'),
   ('00000000-0000-4000-8000-0000000000b3', '00000000-0000-4000-8000-0000000000a5');
@@ -45,9 +49,12 @@ INSERT INTO updates (id, project_id, title, body, created_at, published_at, publ
   ('00000000-0000-4000-8000-000000001005', '00000000-0000-4000-8000-0000000000b1', 'First demo is online', 'The demo link is on this page. Please look at the home page and tell me what you think of the photo sizes.', unixepoch('now', '-7 days'), unixepoch('now', '-7 days'), date('now', '-7 days')),
   ('00000000-0000-4000-8000-000000001007', '00000000-0000-4000-8000-0000000000b1', 'Order emails are ready', 'Customers now get an email when they order and when you ship.' || char(10) || 'Please send me the final logo for the email header.', unixepoch(), NULL, NULL),
   ('00000000-0000-4000-8000-000000001008', '00000000-0000-4000-8000-0000000000b3', 'The calendar shows free times', 'The calendar now reads the clinic opening hours.', unixepoch('now', '-1 days'), unixepoch('now', '-1 days'), date('now', '-1 days')),
+  ('00000000-0000-4000-8000-000000001060', '00000000-0000-4000-8000-0000000000b3', 'The booking form is agreed', 'We agreed which questions patients answer when they book.', unixepoch('now', '-3 days'), unixepoch('now', '-3 days'), date('now', '-3 days')),
   ('00000000-0000-4000-8000-000000001009', '00000000-0000-4000-8000-0000000000b4', 'Low stock alerts are on', 'You get an alert when fewer than three copies remain.', unixepoch('now', '-1 days'), unixepoch('now', '-1 days'), date('now', '-1 days'));
 
 UPDATE updates SET author_name = 'Maya Rao' WHERE id LIKE '00000000-0000-4000-8000-%';
+UPDATE updates SET hours = 4.5 WHERE id = '00000000-0000-4000-8000-000000001060';
+UPDATE updates SET hours = 7.5 WHERE id = '00000000-0000-4000-8000-000000001008';
 
 INSERT INTO comments (id, update_id, author_role, author_name, author_company, body, created_at, customer_id) VALUES
   ('00000000-0000-4000-8000-000000001002', '00000000-0000-4000-8000-000000001001', 'customer', 'Lina Haddad', 'Fern & Fold', 'This looks great. Can customers add a gift note?', unixepoch('now', '+0 days'), '00000000-0000-4000-8000-0000000000c1'),

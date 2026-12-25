@@ -19,7 +19,7 @@ import { UpdateList } from '../updates/views';
 import { Answers } from './answers';
 import { dayOfDate, describePosition, formatDate } from './days';
 import type { FailedForm } from './failed-form';
-import { MAX_DAYS, type ProjectField, type ProjectValues, REMINDERS } from './form';
+import { HOURS_PERIODS, MAX_DAYS, type ProjectField, type ProjectValues, REMINDERS } from './form';
 import { LineOfDays, MiniLine } from './line-of-days';
 import type { CardDetails, Project } from './repository';
 import { progressOf, Sky, Sun } from './sky';
@@ -327,6 +327,7 @@ export const ProjectDetail = (props: DetailProps) => {
             failed={failed}
             isSample={isSample}
             sharedPath={shared?.path}
+            today={today}
           />
           <aside class="stack" aria-label={t.projects.agreed}>
             {isAgency && <PublicLink project={project} origin={origin} isOwner={isOwner} />}
@@ -446,6 +447,31 @@ export const ProjectForm = ({ projectId, customers, values, errors = {} }: FormP
           checked={values.emailText === 'on'}
           hint="Your customer reads it without signing in, and so can anyone who gets the email from them."
         />
+        <Checkbox
+          label="Show the hours to your customer"
+          name="showHours"
+          checked={values.showHours === 'on'}
+          hint="For work that you bill by the hour. You can add the hours to each update."
+        />
+        <div class="agreed-hours">
+          <Field
+            label="Agreed hours (optional)"
+            name="agreedHours"
+            value={values.agreedHours}
+            error={errors.agreedHours}
+            inputmode="decimal"
+            maxlength={7}
+          />
+        </div>
+        <div class="agreed-hours">
+          <Field label="Count the hours for" name="hoursPeriod">
+            {Object.entries(HOURS_PERIODS).map(([period, label]) => (
+              <option value={period} selected={period === values.hoursPeriod}>
+                {label}
+              </option>
+            ))}
+          </Field>
+        </div>
         <div class="actions">
           <button type="submit" class="button">
             {projectId ? 'Save project' : 'Add project'}

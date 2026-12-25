@@ -77,6 +77,9 @@ projectAdminRoutes.get('/projects/new', (c) =>
     emailText: '',
     remind: '3',
     repository: '',
+    showHours: '',
+    agreedHours: '',
+    hoursPeriod: 'project',
   }),
 );
 
@@ -99,6 +102,9 @@ projectAdminRoutes.get(`/projects/${ID}/edit`, withProject, (c) => {
     emailText: project.emailText ? 'on' : '',
     remind: String(project.remindAfter),
     repository: project.repository ?? '',
+    showHours: project.showHours ? 'on' : '',
+    agreedHours: String(project.agreedHours ?? ''),
+    hoursPeriod: project.hoursMonthly ? 'month' : 'project',
   };
   return showForm(c, values, project.id);
 });
