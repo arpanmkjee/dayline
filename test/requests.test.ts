@@ -50,7 +50,7 @@ describe('what the agency needs from the customer', () => {
     const address = `${path}/requests/${(await listRequests(env.DB, project))[0]?.id}`;
     await owner.post(`${address}/received`, { received: 'yes' });
     expect(await html(lina)).toContain('We need nothing from you.');
-    expect(await html(lina)).toContain('Already received (1)');
+    expect(await html(lina)).not.toContain('Final logo');
     expect(await html(lina, '/projects')).not.toContain('Waiting for you');
     expect(await html(owner)).toContain('Received Tue, Jan 19');
     await owner.post(`${address}/received`, { received: 'no' });

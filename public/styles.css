@@ -869,6 +869,7 @@ body:has(.sky) .tab[aria-current] {
   display: flex;
   flex-direction: column;
   gap: 40px;
+  width: 100%;
   padding-block: 32px 64px;
 }
 .made-with {
@@ -1708,4 +1709,35 @@ summary {
 }
 details[open] > form {
   margin-top: 10px;
+}
+
+/* The top of the page of a customer stays short on a phone. The same is in the settings. */
+.phone-only {
+  display: none;
+}
+@media (max-width: 700px) {
+  .top-person {
+    display: none;
+  }
+  .phone-only {
+    display: flex;
+  }
+}
+
+/* A project without updates has nothing for the wide column. */
+.columns-short {
+  grid-template-columns: minmax(0, 1fr);
+}
+.columns-short > div:empty {
+  display: none;
+}
+.columns-short > aside {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  align-items: start;
+}
+
+/* One link, when the customer reported nothing yet. */
+.report > .ask > summary {
+  text-decoration: underline;
 }

@@ -3,9 +3,11 @@
 // also when a finger or the mouse slides along the line.
 for (const panel of document.querySelectorAll('.line-panel')) {
   const line = panel.querySelector('.line ol');
-  const [title, text] = panel.querySelector('.line-detail').children;
+  const detail = panel.querySelector('.line-detail');
+  const [title, text] = detail.children;
 
   function pick(day) {
+    detail.hidden = false;
     const picked = line.querySelector('[aria-current]');
     if (day === picked) return;
     picked?.removeAttribute('aria-current');

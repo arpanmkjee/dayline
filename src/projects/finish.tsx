@@ -1,8 +1,8 @@
 import type { Approval } from '../approvals/repository';
 import { useWords } from '../i18n';
+import { askedPayments } from '../plan/payments';
 import type { Plan } from '../plan/repository';
 import type { Request } from '../requests/repository';
-import type { Update } from '../updates/repository';
 import { Needs } from './answers';
 import { daysTaken, formatDate } from './days';
 import type { Project } from './repository';
@@ -11,11 +11,11 @@ import { type Result, resultOf } from './status';
 interface FinishProps {
   project: Project;
   plan: Plan;
-  updates: Update[];
   requests: Request[];
   approvals: Approval[];
   approver?: string;
   answerPath?: string;
+  payPath?: string;
   today: string;
   isAgency: boolean;
 }
@@ -26,16 +26,18 @@ export const Finish = (props: FinishProps) => {
   const t = useWords();
   const { startDate, dayCount, finishedOn, archivedOn } = project;
   if (!finishedOn) return null;
-  const updateCount = props.updates.filter(({ publishedOn }) => publishedOn).length;
   const { milestones } = plan;
   const results = milestones.map(resultOf);
   const count = (result: Result) => results.filter((item) => item === result).length;
   const others = (['moved', 'late', 'open'] as const)
     .filter((result) => count(result) > 0)
     .map((result) => t.finish[result](count(result)));
-  // The customer can still owe something, such as an approval.
+  // The customer can still owe something, such as an approval or a payment.
   const isNeeded =
-    approvals.some(({ approved }) => !approved) || requests.some(({ receivedOn }) => !receivedOn);
+    props.payPath !== undefined ||
+    askedPayments(plan.payments).length > 0 ||
+    approvals.some(({ approved }) => !approved) ||
+    requests.some(({ receivedOn }) => !receivedOn);
   return (
     <div class="answers">
       <section class="answer" aria-labelledby="finish-days">
@@ -46,16 +48,6 @@ export const Finish = (props: FinishProps) => {
             ? t.finish.started(formatDate(startDate, t, today))
             : t.finish.planned(dayCount)}
         </strong>
-      </section>
-      <section class="answer" aria-labelledby="finish-updates">
-        <h2 id="finish-updates">{t.finish.news}</h2>
-        <p class="answer-text">
-          {updateCount > 0 ? (
-            <a href="#updates">{t.finish.updates(updateCount)}</a>
-          ) : (
-            t.projects.noUpdates
-          )}
-        </p>
       </section>
       {milestones.length > 0 && (
         <section class="answer" aria-labelledby="finish-dates">

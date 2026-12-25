@@ -31,16 +31,18 @@ export const projectRoutes = new Hono<AppEnv>();
 
 projectRoutes.get('/projects', async (c) => {
   const today = todayIn(c.env.TIME_ZONE);
-  const projects = await listVisibleProjects(c.env.DB, c.var.viewer);
+  const { viewer } = c.var;
+  const projects = await listVisibleProjects(c.env.DB, viewer);
   const details = await readCardDetails(
     c.env.DB,
     projects.filter(({ archivedOn }) => !archivedOn),
     today,
+    viewer.role === 'customer' || viewer.isOwner,
   );
   return showInProjects(
     c,
-    wordsFor(c.var.viewer.language).frame.projects,
-    <ProjectList projects={projects} details={details} today={today} viewer={c.var.viewer} />,
+    wordsFor(viewer.language).frame.projects,
+    <ProjectList projects={projects} details={details} today={today} viewer={viewer} />,
   );
 });
 

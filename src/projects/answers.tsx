@@ -1,14 +1,14 @@
 import type { Approval } from '../approvals/repository';
 import { OpenApproval } from '../approvals/views';
 import { lowerFirst, useWords } from '../i18n';
-import { nextPhase } from '../plan/phases';
-import type { Plan } from '../plan/repository';
-import { describeMilestone } from '../plan/views';
+import { askedPayments, paymentTitle } from '../plan/payments';
+import type { Payment, Plan } from '../plan/repository';
+import { describeMilestone, PayButton } from '../plan/views';
 import type { Request } from '../requests/repository';
 import type { Update } from '../updates/repository';
 import { formatDate } from './days';
 import type { Project } from './repository';
-import { nextMilestone } from './status';
+import { nextStep } from './status';
 
 interface AnswersProps {
   project: Project;
@@ -21,6 +21,8 @@ interface AnswersProps {
   today: string;
   /** Where the customer answers, or nothing when nobody can write. */
   answerPath?: string;
+  /** For a visitor, when the agency asks for a payment: where they sign in to pay. */
+  payPath?: string;
 }
 
 const News = ({ updates, today }: Pick<AnswersProps, 'updates' | 'today'>) => {
@@ -47,10 +49,7 @@ const News = ({ updates, today }: Pick<AnswersProps, 'updates' | 'today'>) => {
 
 const Next = ({ plan, today }: Pick<AnswersProps, 'plan' | 'today'>) => {
   const t = useWords();
-  const milestone = nextMilestone(plan.milestones, today);
-  const phase = milestone ? undefined : nextPhase(plan, today);
-  const next =
-    milestone ?? (phase?.endsOn ? { title: phase.title, date: phase.endsOn } : undefined);
+  const next = nextStep(plan, today);
   const when = next && describeMilestone({ status: 'planned', ...next }, today, t);
   return (
     <section class="answer" aria-labelledby="answer-next">
@@ -84,15 +83,48 @@ const Needed = ({ request, today }: { request: Request; today: string }) => {
   );
 };
 
-export const Needs = (props: Omit<AnswersProps, 'plan' | 'updates'>) => {
-  const { project, today, answerPath, approver } = props;
+const OpenPayment = ({ projectPath, payment }: { projectPath: string; payment: Payment }) => {
+  const t = useWords();
+  return (
+    <div class="stack-small approval">
+      <p class="answer-text" dir="auto">
+        {paymentTitle(payment.label, t)}
+      </p>
+      {payment.amount && (
+        <strong>
+          <bdi>{payment.amount}</bdi>
+        </strong>
+      )}
+      <PayButton projectPath={projectPath} payment={payment} />
+    </div>
+  );
+};
+
+/** A visitor learns that there is a payment, but not for what or how much. */
+const ClosedPayment = ({ path }: { path: string }) => {
+  const t = useWords().plan;
+  return (
+    <div class="stack-small approval">
+      <p class="answer-text">{t.payment}</p>
+      <div class="actions">
+        <a href={path} class="button">
+          {t.openWithEmail}
+        </a>
+      </div>
+    </div>
+  );
+};
+
+export const Needs = (props: Omit<AnswersProps, 'updates'>) => {
+  const { project, plan, today, answerPath, approver, payPath } = props;
   const t = useWords();
   const approvals = props.approvals.filter(({ approved }) => !approved);
   const requests = props.requests.filter(({ receivedOn }) => !receivedOn);
-  const received = props.requests.filter(({ receivedOn }) => receivedOn);
-  const isNeeded = approvals.length + requests.length > 0;
-  // The most important thing is large. An approval takes one click, so it comes first.
-  const first = approvals.length > 0 ? undefined : requests[0];
+  const payments = askedPayments(plan.payments);
+  const hasButton = approvals.length + payments.length > 0 || payPath !== undefined;
+  const isNeeded = hasButton || requests.length > 0;
+  // The most important thing is large. An approval or a payment takes one click, so it comes first.
+  const first = hasButton ? undefined : requests[0];
   const others = requests.filter((request) => request !== first);
   return (
     <section
@@ -107,6 +139,10 @@ export const Needs = (props: Omit<AnswersProps, 'plan' | 'updates'>) => {
           {answerPath && approver !== undefined && <a href={answerPath}>{t.updates.question}</a>}
         </OpenApproval>
       ))}
+      {payments.map((payment) => (
+        <OpenPayment projectPath={`/projects/${project.id}`} payment={payment} />
+      ))}
+      {payPath && <ClosedPayment path={payPath} />}
       {first && (
         <>
           <p class="answer-text" dir="auto">
@@ -128,22 +164,11 @@ export const Needs = (props: Omit<AnswersProps, 'plan' | 'updates'>) => {
             <li>
               <bdi>{request.title}</bdi>
               <br />
-              <Needed request={request} today={today} />
+              <Needed request={request} today={today} />{' '}
+              {answerPath && approvals.length === 0 && <a href={answerPath}>{t.answers.answer}</a>}
             </li>
           ))}
         </ul>
-      )}
-      {received.length > 0 && (
-        <details class="small">
-          <summary>
-            {t.waiting.allReceived} ({received.length})
-          </summary>
-          <ul class="plain-list">
-            {received.map(({ title }) => (
-              <li dir="auto">{title}</li>
-            ))}
-          </ul>
-        </details>
       )}
     </section>
   );

@@ -87,6 +87,7 @@ const ROUTES: Record<string, 'everyone' | 'signed in' | 'agency' | 'owner'> = {
   'POST /projects/:id/files/:fileId/remove': 'agency',
   'POST /projects/:id/payments': 'owner',
   'POST /projects/:id/payments/:paymentId/status': 'owner',
+  'POST /projects/:id/payments/:paymentId/asked': 'owner',
   'POST /projects/:id/payments/:paymentId/remove': 'owner',
   'POST /projects/:id/requests': 'agency',
   'POST /projects/:id/requests/:requestId/received': 'agency',

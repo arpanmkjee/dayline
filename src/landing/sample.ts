@@ -88,6 +88,7 @@ export function sampleProject(today: string): Sample {
           amount: '$2,400',
           url: 'https://example.com/',
           status: 'paid',
+          asked: 0,
         },
         {
           id: 'second',
@@ -96,6 +97,7 @@ export function sampleProject(today: string): Sample {
           amount: '$2,400',
           url: 'https://example.com/',
           status: 'due',
+          asked: 0,
         },
       ],
       files: [],

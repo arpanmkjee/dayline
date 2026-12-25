@@ -39,7 +39,7 @@ describe('a finished project', () => {
     lina = await signInPerson(LINA);
   });
 
-  it('shows the days, the updates and the dates, to everyone who can read it', async () => {
+  it('shows the days and the dates, to everyone who can read it', async () => {
     await setDate('done');
     expect(await html(lina)).toContain('What is next?');
     await finish();
@@ -48,20 +48,12 @@ describe('a finished project', () => {
     for (const page of pages) {
       expect(page).toContain('19 days');
       expect(page).toContain('Planned: 21 days');
-      expect(page).toContain('1 update<');
       expect(page).toContain('1 of 1 kept');
       expect(page).not.toContain('What is next?');
     }
     await owner.post(`${path}/finished`, { status: 'open' });
     expect(await html(lina)).toContain('What is next?');
     expect(await html(lina)).not.toContain('How long did it take?');
-  });
-
-  it('does not count a draft as an update', async () => {
-    await env.DB.prepare('UPDATE updates SET published_at = NULL, published_on = NULL').run();
-    await finish();
-    expect(await html(owner)).not.toContain('1 update<');
-    expect(await html(owner)).toContain('No updates yet');
   });
 
   it('counts no day that did not happen, when it finished before its start', async () => {

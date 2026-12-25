@@ -19,6 +19,8 @@ const NOTICES = {
   'payment-removed': 'Payment removed.',
   'payment-paid': 'Marked as paid.',
   'payment-due': 'Marked as not paid.',
+  'payment-asked': 'Your customer sees this payment at the top of the page now.',
+  'payment-not-asked': 'The payment is no longer at the top of the page of your customer.',
   'file-added': 'File uploaded.',
   'file-removed': 'File removed.',
   'update-saved': 'Update saved.',
