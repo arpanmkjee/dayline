@@ -35,7 +35,7 @@ export const PublicLink = ({ project, origin, isOwner }: PanelProps) => {
               value={`${origin}${sharePath(shareToken)}`}
               readonly
             />
-            <button type="button" class="button" data-copy hidden>
+            <button type="button" class="button" data-copy="" hidden>
               Copy link
             </button>
           </div>

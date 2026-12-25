@@ -124,6 +124,73 @@ function drawWords() {
 
   setFont(400, 24, SANS);
   context.fillText(facts.note, EDGE, 566);
+}
+
+/** The lines of a text in the font that is set now. */
+function wrap(text, width) {
+  const lines = [''];
+  for (const word of text.split(/\s+/)) {
+    const line = `${lines.at(-1)} ${word}`.trim();
+    if (lines.at(-1) && context.measureText(line).width > width) lines.push(word);
+    else lines[lines.length - 1] = line;
+  }
+  return lines.map((line) => fit(line, width));
+}
+
+/** The words of a customer, on a card like the one on the page. */
+function drawQuote() {
+  const top = 48;
+  const height = 350;
+  const inner = WIDTH - 2 * EDGE - 96;
+  context.save();
+  context.shadowColor = 'rgb(27 33 64 / 25%)';
+  context.shadowBlur = 80;
+  context.shadowOffsetY = 24;
+  context.fillStyle = '#fff';
+  context.beginPath();
+  context.roundRect(EDGE, top, WIDTH - 2 * EDGE, height, 24);
+  context.fill();
+  context.restore();
+
+  let size = 60;
+  let lines;
+  do {
+    size -= 2;
+    setFont(600, size, SERIF);
+    lines = wrap(facts.quote, inner);
+  } while (lines.length * size * 1.2 > height - 140 && size > 18);
+  context.fillStyle = INK;
+  context.textBaseline = 'alphabetic';
+  // Arabic starts at the right side.
+  const isRightToLeft = facts.quote.startsWith('«');
+  context.direction = isRightToLeft ? 'rtl' : 'ltr';
+  context.textAlign = 'start';
+  const start = isRightToLeft ? EDGE + 48 + inner : EDGE + 48;
+  lines.forEach((line, index) => {
+    context.fillText(line, start, top + 40 + size + index * size * 1.2);
+  });
+  context.direction = 'ltr';
+  setFont(700, 26, SANS);
+  const person = fit(facts.person, inner);
+  context.fillText(person, EDGE + 48, top + height - 40);
+  const personWidth = context.measureText(`${person}  `).width;
+  setFont(400, 26, SANS);
+  if (facts.company && inner - personWidth > 40) {
+    context.fillText(
+      fit(facts.company, inner - personWidth),
+      EDGE + 48 + personWidth,
+      top + height - 40,
+    );
+  }
+
+  context.fillStyle = '#fff';
+  setFont(700, 28, SANS);
+  context.fillText(fit(facts.agency, 760), EDGE, 528);
+  setFont(400, 26, SANS);
+  context.fillText(facts.facts, EDGE, 568);
+}
+
+function drawName() {
   context.textAlign = 'right';
   setFont(600, 32, SERIF);
   context.fillStyle = '#ff7a3d';
@@ -138,7 +205,9 @@ function draw() {
   const xOf = (dot) => EDGE + ((dot + 0.5) / facts.dots) * (WIDTH - 2 * EDGE);
   drawSky(xOf(Math.min(facts.past, facts.dots - 1)));
   drawLine(xOf);
-  drawWords();
+  if (facts.quote) drawQuote();
+  else drawWords();
+  drawName();
 }
 
 // The name of the file says nothing about the customer either.

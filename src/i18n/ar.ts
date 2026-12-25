@@ -245,6 +245,31 @@ export const ar: Words = {
     thanks: 'تمت الموافقة. شكرًا لك.',
   },
 
+  testimonials: {
+    question: 'كيف كان العمل معنا؟',
+    hint: 'تكفي جملة أو جملتان.',
+    enter: 'اكتب جملة أو جملتين.',
+    signIn: 'سجّل الدخول للإجابة',
+    mayPublish: (agency) => `هل تسمح لـ ${agency} بنشر كلامك؟`,
+    full: 'نعم، مع اسمي واسم شركتي',
+    first: 'نعم، مع اسمي الأول فقط',
+    private: (agency) => `لا، لـ ${agency} فقط`,
+    facts: 'إذا وافقت، يظهر أيضًا عدد أيام المشروع وعدد المواعيد التي تم الالتزام بها.',
+    send: 'إرسال',
+    skip: 'لا، شكرًا',
+    yours: 'كلامك عنا',
+    publishedAs: (agency, name) => `يمكن لـ ${agency} نشره باسم: ${name}`,
+    onlyFor: (agency) => `لا يقرؤه إلا ${agency}.`,
+    change: 'تعديله أو سحبه',
+    save: 'حفظ',
+    remove: 'حذف كلامي',
+    shorter: (agency) => `يرغب ${agency} في استخدام هذا النص الأقصر:`,
+    useShorter: 'استخدام النص الأقصر',
+    keep: 'لا، لا تستخدموه',
+    thanks: 'شكرًا على كلامك.',
+    saved: 'تم الحفظ.',
+    removed: 'تم حذف كلامك.',
+  },
   email: {
     replyAbove: 'اكتب ردك فوق هذا السطر',
     canReply: 'يمكنك الرد على هذه الرسالة. سيظهر ردك أسفل التحديث.',
@@ -296,6 +321,10 @@ export const ar: Words = {
     notAddedFiles:
       'ردك موجود على صفحة المشروع، لكن الملفات المرفقة برسالتك غير موجودة. يمكنك إضافة الصور هنا:',
     notAddedFilesSubject: (project) => `${project}: لم تتم إضافة ملفاتك`,
+
+    shorterSubject: (agency) => `سؤال من ${agency} عن كلامك`,
+    shorter: (agency) => `يرغب ${agency} في استخدام نص أقصر مما كتبته:`,
+    shorterLink: 'سجّل الدخول وأجب بنعم أو لا:',
 
     summarySubject: (agency) => `أسبوعك مع ${agency}`,
     summaryNew: 'الجديد منذ آخر ملخص:',

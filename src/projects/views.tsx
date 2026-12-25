@@ -20,6 +20,8 @@ import { SharePicture } from '../share/picture';
 import { PublicLink } from '../share/views';
 import type { TeamMember } from '../team/repository';
 import { ProjectTeam } from '../team/views';
+import type { TestimonialView } from '../testimonials/repository';
+import { TestimonialSection } from '../testimonials/views';
 import { describeType, type ProjectType } from '../types/types';
 import { SaveType } from '../types/views';
 import { Checkbox, Field } from '../ui/field';
@@ -215,6 +217,8 @@ interface DetailProps {
   updates: Update[];
   /** Never for a visitor. Nothing for a project without the switch. */
   problems?: Problem[];
+  /** The question to the customer at the end, or their answer. */
+  testimonial?: TestimonialView | null;
   viewer: Viewer;
   today: string;
   pickedDay: number | null;
@@ -327,6 +331,15 @@ export const ProjectDetail = (props: DetailProps) => {
           <Finish {...answers} isAgency={isAgency} />
         ) : (
           !isAgency && <Answers {...answers} />
+        )}
+        {props.testimonial && (
+          <TestimonialSection
+            view={props.testimonial}
+            projectId={project.id}
+            agencyName={agencyName}
+            person={{ personName: viewer.name, company: customerName(project) }}
+            failed={failed}
+          />
         )}
         {project.archivedOn && <p class="notice">{t.projects.closed}</p>}
         {isOwner && project.archivedOn && <ArchivedTools project={project} />}

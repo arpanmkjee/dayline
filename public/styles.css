@@ -183,6 +183,7 @@ summary {
 }
 nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 .tab {
@@ -1269,6 +1270,48 @@ ol.prose {
 .field small {
   font-size: 15px;
   font-weight: 400;
+}
+
+/* What a customer says after the project */
+.testimonial > h2 {
+  font-size: 30px;
+}
+.testimonial blockquote {
+  max-width: 34em;
+  margin: 0;
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1.42;
+  overflow-wrap: anywhere;
+}
+[dir="ltr"] .testimonial blockquote {
+  text-align: left;
+}
+[dir="rtl"] .testimonial blockquote {
+  text-align: right;
+}
+.testimonial-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr));
+  gap: 18px 56px;
+}
+.testimonial-form .actions {
+  grid-column: 1 / -1;
+}
+.testimonial > a,
+.testimonial .tool-link {
+  width: fit-content;
+}
+.testimonial-form .check + .check {
+  margin-top: 8px;
+}
+/* Each paragraph follows the direction of its own language. */
+.testimonial-form textarea {
+  unicode-bidi: plaintext;
+}
+/* Takes back the gap until there is something to say. */
+.testimonial > [data-copied]:empty {
+  margin-top: -10px;
 }
 
 /* The problems that a customer reported */

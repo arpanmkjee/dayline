@@ -14,6 +14,7 @@ export interface FailedForm {
     | 'request'
     | 'approval'
     | 'problem'
+    | 'testimonial'
     | `problem-${string}`
     | `scope-${string}`
     | `invoice-${string}`
