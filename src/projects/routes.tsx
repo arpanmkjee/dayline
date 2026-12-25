@@ -95,6 +95,7 @@ projectAdminRoutes.get('/projects/new', (c) =>
     showHours: '',
     agreedHours: '',
     hoursPeriod: 'project',
+    showProblems: '',
   }),
 );
 
@@ -122,6 +123,7 @@ projectAdminRoutes.get(`/projects/${ID}/edit`, withProject, (c) => {
     showHours: project.showHours ? 'on' : '',
     agreedHours: String(project.agreedHours ?? ''),
     hoursPeriod: project.hoursMonthly ? 'month' : 'project',
+    showProblems: project.showProblems ? 'on' : '',
   };
   return showForm(c, values, project.id);
 });

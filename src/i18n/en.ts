@@ -180,6 +180,30 @@ export const en = {
     short: (hours: string) => `${hours} h`,
     signIn: 'Sign in to see the hours',
   },
+  /** Only on projects where the customer can report problems. */
+  problems: {
+    title: 'Problems',
+    report: 'Report a problem',
+    signIn: 'Sign in to report a problem',
+    what: 'What is wrong?',
+    enter: 'Enter a few words about the problem.',
+    count: (open: number, fixed: number) =>
+      `${open === 0 ? 'None' : open} open${fixed > 0 ? `, ${fixed} fixed` : ''}`,
+    none: 'No problems reported.',
+    all: 'Show all',
+    states: {
+      received: 'Received',
+      in_progress: 'In progress',
+      fixed: 'Fixed',
+      out_of_scope: 'Not in the scope',
+    },
+    reported: (person: string, date: string) => `Reported by ${person}, ${date}`,
+    comment: 'Add a comment',
+    yourComment: 'Your comment',
+    still: 'Still a problem',
+    thanks: 'Thank you. We got your report. This page shows what happens to it.',
+    reopened: 'The problem is open again.',
+  },
   editor: {
     images: 'Images',
     bold: 'Bold',
@@ -206,7 +230,7 @@ export const en = {
     emails: 'Email me about',
     events: {
       updates: 'New updates',
-      answers: 'Answers to comments',
+      answers: 'Answers to comments, and fixed problems',
       needs: 'What you need from me',
       weekly: 'A summary of the week, on Monday',
     },
@@ -270,6 +294,13 @@ export const en = {
     approvedWrong: 'Is this not correct? Answer this email today.',
     approvedRecord: (id: string) => `Record: ${id}`,
 
+    problemFixedSubject: (project: string) => `${project}: a problem is fixed`,
+    problemFixed: (person: string, date: string, project: string) =>
+      `The problem in "${project}" that ${person} reported (${date}) is fixed.`,
+    problemFixedLink: 'See it here. If it is not fixed, click "Still a problem":',
+    problemComment: (person: string, project: string) =>
+      `${person} wrote a comment on a problem in "${project}".`,
+
     notAddedFiles:
       'Your answer is on the project page, but the files from your email are not. You can add images here:',
     notAddedFilesSubject: (project: string) => `${project}: your files were not added`,
@@ -278,6 +309,7 @@ export const en = {
     summaryNew: 'New since the last summary:',
     summaryQuiet: 'There were no new updates.',
     summaryAnswers: (count: number) => (count === 1 ? '1 new answer' : `${count} new answers`),
+    summaryFixed: (count: number) => (count === 1 ? '1 problem fixed' : `${count} problems fixed`),
     summaryNext: (title: string, date: string) => `Next: ${title}, ${date}`,
     summaryWaiting: 'Waiting for you:',
   },

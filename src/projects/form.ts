@@ -18,6 +18,7 @@ export const PROJECT_FIELDS = [
   'showHours',
   'agreedHours',
   'hoursPeriod',
+  'showProblems',
 ] as const;
 export const MAX_DAYS = 730;
 
@@ -64,6 +65,7 @@ export function parseProject(
         showHours: values.showHours === 'on',
         agreedHours: parseHours(values.agreedHours),
         hoursMonthly: values.hoursPeriod === 'month',
+        showProblems: values.showProblems === 'on',
       },
       customerId: values.customer || null,
     },

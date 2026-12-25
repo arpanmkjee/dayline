@@ -43,6 +43,21 @@ UPDATE projects SET show_hours = 1, agreed_hours = 20
 INSERT INTO projects (id, name, summary, start_date, day_count, customer_id, created_at, share_token, show_hours, agreed_hours, hours_monthly) VALUES
   ('00000000-0000-4000-8000-0000000000b5', 'Website care', 'Ten hours each month for updates, backups and small changes.', date('now', '-200 days'), NULL, '00000000-0000-4000-8000-0000000000c2', unixepoch(), lower(hex(randomblob(16))), 1, 10, 1);
 
+-- Fern & Fold can report problems.
+UPDATE projects SET show_problems = 1 WHERE id = '00000000-0000-4000-8000-0000000000b1';
+INSERT INTO problems (id, project_id, state, reported_on, state_on, state_at) VALUES
+  ('00000000-0000-4000-8000-000000001070', '00000000-0000-4000-8000-0000000000b1', 'fixed', date('now', '-6 days'), date('now', '-5 days'), unixepoch('now', '-5 days')),
+  ('00000000-0000-4000-8000-000000001071', '00000000-0000-4000-8000-0000000000b1', 'out_of_scope', date('now', '-4 days'), date('now', '-4 days'), unixepoch('now', '-4 days')),
+  ('00000000-0000-4000-8000-000000001072', '00000000-0000-4000-8000-0000000000b1', 'in_progress', date('now', '-2 days'), date('now', '-1 days'), unixepoch('now', '-1 days')),
+  ('00000000-0000-4000-8000-000000001073', '00000000-0000-4000-8000-0000000000b1', 'received', date('now'), date('now'), unixepoch());
+INSERT INTO problem_messages (id, problem_id, is_report, author_role, author_name, author_company, body, created_at, user_id, customer_id) VALUES
+  ('00000000-0000-4000-8000-000000001074', '00000000-0000-4000-8000-000000001070', 1, 'customer', 'Lina Haddad', 'Fern & Fold', 'The menu covers the logo on my phone.', unixepoch('now', '-6 days'), '00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000c1'),
+  ('00000000-0000-4000-8000-000000001075', '00000000-0000-4000-8000-000000001071', 1, 'customer', 'Jonas Weber', 'Fern & Fold', 'Customers cannot pay with a voucher.', unixepoch('now', '-4 days'), '00000000-0000-4000-8000-0000000000a2', '00000000-0000-4000-8000-0000000000c1'),
+  ('00000000-0000-4000-8000-000000001076', '00000000-0000-4000-8000-000000001071', 0, 'agency', 'Maya Rao', 'Northlight Studio', 'Vouchers are not part of this project. I can add them after the launch, and I will send you a price.', unixepoch('now', '-4 days'), NULL, NULL),
+  ('00000000-0000-4000-8000-000000001077', '00000000-0000-4000-8000-000000001072', 1, 'customer', 'Lina Haddad', 'Fern & Fold', 'The cart is empty when I load the page again.' || char(10) || 'I use Safari on an iPhone.', unixepoch('now', '-2 days'), '00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000c1'),
+  ('00000000-0000-4000-8000-000000001078', '00000000-0000-4000-8000-000000001072', 0, 'agency', 'Sam Lee', 'Northlight Studio', 'Thank you, I can see it too. It will work in the next demo.', unixepoch('now', '-1 days'), NULL, NULL),
+  ('00000000-0000-4000-8000-000000001079', '00000000-0000-4000-8000-000000001073', 1, 'customer', 'Lina Haddad', 'Fern & Fold', 'The search does not find "teapot".', unixepoch(), '00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000c1');
+
 -- A long project with phases.
 INSERT INTO projects (id, name, summary, start_date, day_count, customer_id, created_at, share_token) VALUES
   ('00000000-0000-4000-8000-0000000000b6', 'Patient portal', 'Patients see their visits, results and letters in one place.', date('now', '-50 days'), 120, '00000000-0000-4000-8000-0000000000c2', unixepoch(), lower(hex(randomblob(16))));

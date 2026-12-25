@@ -91,6 +91,7 @@ The complete first version has these features:
 | **Emails that your client chooses** | Updates, answers, what you need from them, or one summary each Monday. They change it from the link in any of these emails, with no sign-in |
 | **Languages** | Each client reads the pages and emails in English, German or Arabic, with the page from right to left for Arabic. What you write stays in your language |
 | **Hours** | For work that your client pays by the hour. Turn it on for a project, and add the hours when you write an update. Your client sees one line, such as "12 of 20 hours used", and a click shows the hours of each update. The hours can count for the full project, or start again each month |
+| **Problems** | Turn it on for a project, and your client can report a problem in a few words, with a picture. They see one line, such as "2 open, 5 fixed", and each problem is received, in progress or fixed. They get an email when you fix it, and one click opens it again. A report that is extra work gets "Not in the scope" with your answer |
 | **Reminders** | You get an email when a project had no update for some days. You choose how many |
 | **Team** | One team list for the agency. Each team member sees only the projects that you choose |
 | **Scope** | One agreed feature list, with each item planned, in progress or done |
@@ -153,6 +154,8 @@ erDiagram
   projects ||--o{ files : "has uploaded"
   projects ||--o{ requests : "waits for"
   projects ||--o{ approvals : "asks for"
+  projects ||--o{ problems : "has reported"
+  problems ||--o{ problem_messages : "has"
   projects ||--o{ updates : "has"
   projects ||--o{ images : "shows in messages"
   projects ||--o{ project_team : "is assigned to"
@@ -170,13 +173,13 @@ erDiagram
 
 Client work is confidential, so these rules come first:
 
-- **The public link only reads.** It has a random part that nobody can guess, but anyone who gets the link can read the project, with its updates, comments, dates, features and demos. Documents, the payment and the hours stay behind the sign-in. You can replace the link or turn it off for each project, and the earlier link stops at once. A project that moves to another client gets a new link.
+- **The public link only reads.** It has a random part that nobody can guess, but anyone who gets the link can read the project, with its updates, comments, dates, features and demos. Documents, the payment, the hours and reported problems stay behind the sign-in. You can replace the link or turn it off for each project, and the earlier link stops at once. A project that moves to another client gets a new link.
 - **Signed-in clients see only their own projects.** Each project belongs to one company. The server checks access on every request, and [automated tests](test/access.test.ts) prove that one client cannot reach another client's project.
-- **Clients can comment and approve, and nothing else.** A comment can contain images, with limits on size and number. Only the agency can change a project.
+- **Clients can comment, approve and report problems, and nothing else.** A comment or a report can contain images, with limits on size and number. Only the agency can change a project.
 - **Nobody approves without a sign-in.** Neither the public link nor an email can approve anything, and the agency can never approve for a client. The text cannot change after you ask. The record cannot change either, and it stays when the project or the client is deleted. It shows who approved what and when. It is not a qualified electronic signature, so use a signed contract where the law asks for one.
 - **An answer by email needs two things.** Each email has its own secret answer address for one person and one update, and the answer must come from the address of that person. Anything else is sent back. These secrets, and the link to the email settings, open no page of a project.
 - **Team members see only their projects.** On these, they write updates, answer comments, and change features, dates and files. Only the owner sees customers and payments, and only the owner manages the team.
-- **Emails say little.** They name the project, the update and the person who wrote, with a link. The text of an update or a comment is not in them. For each project, you can choose to put the text of updates in the email. The copy of an approval has the full text, because it is the proof.
+- **Emails say little.** They name the project, the update and the person who wrote, with a link. The text of an update, a comment or a problem is not in them. For each project, you can choose to put the text of updates in the email. The copy of an approval has the full text, because it is the proof.
 - **Videos load only after a click.** Until then, the browser of your client does not contact YouTube or Loom. Dayline gets the preview picture itself.
 - **Photos lose their hidden data.** A JPEG photo is written again before the upload, so the place where it was taken does not go with it.
 - **Drafts leave out private things.** For a draft, the model gets the name of the project, your note and the titles of new commits and finished Linear issues. It runs on Workers AI in your own Cloudflare account. Clients never see a draft.
@@ -205,6 +208,7 @@ Did you find a security problem? Please [report it in private](SECURITY.md).
 - [x] Add languages, answers by email, approvals, email choices and drafts
 - [x] Show the hours of projects that a client pays by the hour
 - [x] Support long projects and projects without an end date
+- [x] Let clients report problems and see when they are fixed
 - [ ] Install it on a real Cloudflare account and make the first release
 
 ## Run it on your computer

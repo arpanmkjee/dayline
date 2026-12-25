@@ -14,6 +14,7 @@ import {
   addPhase,
   readPlan,
 } from '../src/plan/repository';
+import { addProblem } from '../src/problems/repository';
 import { createProject } from '../src/projects/repository';
 import { addRequest, listRequests } from '../src/requests/repository';
 import { addTeamMember, listTeam, setProjectTeam } from '../src/team/repository';
@@ -155,6 +156,7 @@ export const addProject = (name: string, customerId: string | null = null) =>
       showHours: false,
       agreedHours: null,
       hoursMonthly: false,
+      showProblems: false,
     },
     customerId,
   );
@@ -175,6 +177,20 @@ export async function addPicture(projectId: string, updateId: string): Promise<s
     .bind(id, projectId, updateId)
     .run();
   return id;
+}
+
+/** Turns the reports on, and adds one from the agency, so that the project can still move. */
+export async function reportProblem(projectId: string) {
+  await env.DB.prepare('UPDATE projects SET show_problems = 1 WHERE id = ?').bind(projectId).run();
+  const user = await env.DB.prepare('SELECT id FROM users LIMIT 1').first<{ id: string }>();
+  const report = {
+    authorRole: 'agency',
+    authorName: 'Maya Rao',
+    authorCompany: 'Northlight Studio',
+    userId: user?.id as string,
+    body: 'The cart is empty after a reload',
+  } as const;
+  return addProblem(env.DB, projectId, report, '2027-01-15');
 }
 
 /** Adds one of everything to a project, and returns the ids. */
@@ -224,6 +240,7 @@ export async function fillProject(projectId: string) {
     fileId: files[0]?.id as string,
     paymentId: payments[0]?.id as string,
     approvalId: await addApproval(env.DB, projectId, { title: 'Second demo', details: '' }),
+    problemId: (await reportProblem(projectId)).id,
     requestId: (await listRequests(env.DB, projectId))[0]?.id as string,
   };
 }

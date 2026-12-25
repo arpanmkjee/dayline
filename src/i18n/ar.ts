@@ -174,6 +174,28 @@ export const ar: Words = {
     short: (hours) => `${hours} س`,
     signIn: 'سجّل الدخول لرؤية الساعات',
   },
+  problems: {
+    title: 'المشكلات',
+    report: 'أبلغ عن مشكلة',
+    signIn: 'سجّل الدخول للإبلاغ عن مشكلة',
+    what: 'ما المشكلة؟',
+    enter: 'اكتب بضع كلمات عن المشكلة.',
+    count: (open, fixed) => `المفتوحة: ${open}${fixed > 0 ? `، التي تم حلها: ${fixed}` : ''}`,
+    none: 'لم يتم الإبلاغ عن أي مشكلة.',
+    all: 'عرض الكل',
+    states: {
+      received: 'تم الاستلام',
+      in_progress: 'قيد العمل',
+      fixed: 'تم الحل',
+      out_of_scope: 'خارج ما اتفقنا عليه',
+    },
+    reported: (person, date) => `بلاغ من ${person}، ${date}`,
+    comment: 'أضف تعليقًا',
+    yourComment: 'تعليقك',
+    still: 'المشكلة ما زالت موجودة',
+    thanks: 'شكرًا لك. وصلنا بلاغك. يمكنك متابعته في هذه الصفحة.',
+    reopened: 'تم فتح المشكلة من جديد.',
+  },
   editor: {
     images: 'الصور',
     bold: 'عريض',
@@ -200,7 +222,7 @@ export const ar: Words = {
     emails: 'أرسلوا إليّ رسالة عن',
     events: {
       updates: 'التحديثات الجديدة',
-      answers: 'الردود على التعليقات',
+      answers: 'الردود على التعليقات والمشكلات التي تم حلها',
       needs: 'ما تحتاجون إليه مني',
       weekly: 'ملخص الأسبوع، يوم الاثنين',
     },
@@ -258,6 +280,12 @@ export const ar: Words = {
     approvedWrong: 'هل هذا غير صحيح؟ قم بالرد على هذه الرسالة اليوم.',
     approvedRecord: (id) => `السجل: ${id}`,
 
+    problemFixedSubject: (project) => `${project}: تم حل مشكلة`,
+    problemFixed: (person, date, project) =>
+      `تم حل المشكلة التي وصلت من ${person} (${date}) في «${project}».`,
+    problemFixedLink: 'يمكنك رؤيتها هنا. إذا لم يتم حلها، فانقر على «المشكلة ما زالت موجودة»:',
+    problemComment: (person, project) => `تعليق جديد من ${person} على مشكلة في «${project}».`,
+
     notAddedFiles:
       'ردك موجود على صفحة المشروع، لكن الملفات المرفقة برسالتك غير موجودة. يمكنك إضافة الصور هنا:',
     notAddedFilesSubject: (project) => `${project}: لم تتم إضافة ملفاتك`,
@@ -266,6 +294,7 @@ export const ar: Words = {
     summaryNew: 'الجديد منذ آخر ملخص:',
     summaryQuiet: 'لا توجد تحديثات جديدة.',
     summaryAnswers: (count) => `الردود الجديدة: ${count}`,
+    summaryFixed: (count) => `المشكلات التي تم حلها: ${count}`,
     summaryNext: (title, date) => `التالي: ${title}، ${date}`,
     summaryWaiting: 'في انتظارك:',
   },

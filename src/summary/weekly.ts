@@ -27,6 +27,7 @@ interface Person {
 interface News {
   updates: { title: string; body: string }[];
   answers: number;
+  fixed: number;
   waiting: string[];
 }
 
@@ -42,8 +43,12 @@ async function findPeople(env: Bindings, now: Date, today: string): Promise<Pers
   );
 }
 
-async function readNews(db: D1Database, { id }: Project, since: number): Promise<News> {
-  const [updates, answers, waiting] = (await db.batch([
+async function readNews(
+  db: D1Database,
+  { id, showProblems }: Project,
+  since: number,
+): Promise<News> {
+  const [updates, answers, waiting, fixed] = (await db.batch([
     db
       .prepare(
         `SELECT title, body FROM updates WHERE project_id = ? AND published_at > ?
@@ -52,24 +57,36 @@ async function readNews(db: D1Database, { id }: Project, since: number): Promise
       .bind(id, since),
     db
       .prepare(
-        `SELECT COUNT(*) AS count FROM comments JOIN updates ON updates.id = comments.update_id
-         WHERE project_id = ? AND author_role = 'agency' AND comments.created_at > ?`,
+        `SELECT (SELECT COUNT(*) FROM comments JOIN updates ON updates.id = comments.update_id
+                 WHERE project_id = ?1 AND author_role = 'agency' AND comments.created_at > ?2)
+              + (SELECT COUNT(*) FROM problem_messages
+                 JOIN problems ON problems.id = problem_messages.problem_id
+                 WHERE project_id = ?1 AND author_role = 'agency' AND is_report = 0
+                   AND created_at > ?2 AND ?3 = 1) AS count`,
       )
-      .bind(id, since),
+      .bind(id, since, Number(showProblems)),
     db
       .prepare(
         `SELECT title FROM approvals WHERE project_id = ?1 AND approved_on IS NULL
          UNION ALL SELECT title FROM requests WHERE project_id = ?1 AND received_on IS NULL`,
       )
       .bind(id),
+    db
+      .prepare(
+        `SELECT COUNT(*) AS count FROM problems
+         WHERE project_id = ? AND state = 'fixed' AND state_at > ? AND ? = 1`,
+      )
+      .bind(id, since, Number(showProblems)),
   ])) as [
     D1Result<{ title: string; body: string }>,
     D1Result<{ count: number }>,
     D1Result<{ title: string }>,
+    D1Result<{ count: number }>,
   ];
   return {
     updates: updates.results,
     answers: answers.results[0]?.count ?? 0,
+    fixed: fixed.results[0]?.count ?? 0,
     waiting: waiting.results.map(({ title }) => title),
   };
 }
@@ -91,7 +108,7 @@ async function writeSummary(env: Bindings, person: Person, origin: string, today
     ...projects.map((project) => readNews(env.DB, project, person.since)),
   ]);
   const parts = projects.map((project, index) => {
-    const { updates, answers, waiting } = news[index] as News;
+    const { updates, answers, fixed, waiting } = news[index] as News;
     const next = details.get(project.id)?.nextDate;
     // The text of an update is only in an email when the agency chose that.
     const titles = updates.map(({ title, body }) =>
@@ -101,6 +118,7 @@ async function writeSummary(env: Bindings, person: Person, origin: string, today
       `${project.name}: ${describePosition(project, today, words)}`,
       updates.length > 0 ? `${t.summaryNew}\n${list(titles)}` : t.summaryQuiet,
       answers > 0 && t.summaryAnswers(answers),
+      fixed > 0 && t.summaryFixed(fixed),
       next && t.summaryNext(next.title, formatDate(next.date, words)),
       waiting.length > 0 && `${t.summaryWaiting}\n${list(waiting)}`,
       customerLink(origin, project),

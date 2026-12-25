@@ -1,4 +1,4 @@
-import type { Words } from '../i18n';
+import { en, type Words } from '../i18n';
 
 /** The address carries only the key, so a link cannot put its own words on the page. */
 const NOTICES = {
@@ -48,6 +48,16 @@ const NOTICES = {
   'approval-added-no-email':
     'Added, but the email was not sent. Your customer sees it at the top of the page.',
   'approval-removed': 'Removed. Your customer cannot approve it any more.',
+  'problem-added': 'Added. Your customer sees it on the page.',
+  'problem-received': 'Marked as received.',
+  'problem-in-progress': 'Marked as in progress.',
+  'problem-fixed': 'Marked as fixed. Your customer gets an email.',
+  'problem-fixed-quiet':
+    'Marked as fixed. Nobody gets an email about it, so please tell your customer.',
+  'problem-fixed-no-email':
+    'Marked as fixed, but the email was not sent. Please tell your customer yourself.',
+  'problem-out-of-scope':
+    'Marked as not in the scope. If it becomes extra work, ask for an approval on this page.',
   'link-added': 'Link added.',
   'link-removed': 'Link removed.',
   'public-link-on': 'The public link is on.',
@@ -79,6 +89,8 @@ const NOTICES = {
 const customerNotices = (t: Words) => ({
   'settings-saved': t.settings.saved,
   approved: t.approvals.thanks,
+  'problem-reported': t.problems.thanks,
+  'problem-reopened': t.problems.reopened,
 });
 
 type AgencyKey = keyof typeof NOTICES;
@@ -87,7 +99,9 @@ export type NoticeKey = AgencyKey | keyof ReturnType<typeof customerNotices>;
 export const noticeText = (key: NoticeKey, t: Words) =>
   ({ ...NOTICES, ...customerNotices(t) })[key];
 
+const CUSTOMER_KEYS = customerNotices(en);
+
 export const readNotice = (value: string | undefined): NoticeKey | undefined =>
-  value && (Object.hasOwn(NOTICES, value) || value === 'settings-saved' || value === 'approved')
+  value && (Object.hasOwn(NOTICES, value) || Object.hasOwn(CUSTOMER_KEYS, value))
     ? (value as NoticeKey)
     : undefined;
