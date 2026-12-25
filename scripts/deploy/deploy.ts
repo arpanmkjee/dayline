@@ -32,7 +32,7 @@ export interface Tools {
   withFile(name: string, contents: string, use: (path: string) => Promise<void>): Promise<void>;
 }
 
-type Secrets = Partial<Record<'AUTH_SECRET' | 'RESEND_API_KEY', string>>;
+type Secrets = Partial<Record<'AUTH_SECRET' | 'RESEND_API_KEY' | 'GITHUB_TOKEN', string>>;
 
 /** A problem that the person can correct. It needs no stack trace. */
 export class Stop extends Error {}
@@ -133,11 +133,19 @@ async function askSettings(tools: Tools, config: Config, isNew: boolean): Promis
       'Enter only the name, such as portal.your-domain.com.',
   });
 
-  const { routes: _, ...rest } = config;
+  const reply = await tools.ask({
+    text: 'Address that turns answers by email into comments, or "none" (it needs Email Routing, see docs/install.md)',
+    initial: known(vars.REPLY_ADDRESS) || 'none',
+    check: (value) => value !== 'none' && address(value),
+  });
+
+  const { routes: _, addresses, ...rest } = config;
   return {
     ...rest,
     name,
     workers_dev: domain === 'none',
+    // An empty list removes the rule of an earlier answer.
+    ...(reply !== 'none' ? { addresses: [reply] } : addresses && { addresses: [] }),
     ...(domain !== 'none' && { routes: [{ pattern: domain, custom_domain: true }] }),
     vars: {
       ...vars,
@@ -146,6 +154,7 @@ async function askSettings(tools: Tools, config: Config, isNew: boolean): Promis
       OWNER_EMAIL: ownerEmail,
       TIME_ZONE: timeZone,
       EMAIL_FROM: sender(agency, from),
+      REPLY_ADDRESS: reply === 'none' ? '' : reply,
     },
     d1_databases: config.d1_databases.map((database) => ({ ...database, database_name: name })),
   };
@@ -241,6 +250,18 @@ async function chooseSecrets(tools: Tools, existing: string[], edit: boolean): P
         'A key of Resend starts with "re_".',
     });
     if (key) secrets.RESEND_API_KEY = key;
+    const hasToken = existing.includes('GITHUB_TOKEN');
+    const token = await tools.ask({
+      text: hasToken
+        ? 'GitHub token for drafts (press Enter to keep the current one)'
+        : 'GitHub token for drafts from private repositories (press Enter for none)',
+      secret: true,
+      check: (value) =>
+        value !== '' &&
+        !/^(github_pat_|ghp_)/.test(value) &&
+        'A token of GitHub starts with "github_pat_".',
+    });
+    if (token) secrets.GITHUB_TOKEN = token;
   }
   return secrets;
 }

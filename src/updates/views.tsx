@@ -1,19 +1,21 @@
+import { DraftForm, type DraftState } from '../drafts/views';
 import type { Viewer } from '../env';
+import { en, useWords, type Words } from '../i18n';
 import type { Image } from '../images/repository';
 import type { Errors } from '../lib/form';
 import { Editor, MessageContent, MessageScripts } from '../messages/views';
 import { dayOfDate, formatDate } from '../projects/days';
 import type { FailedForm } from '../projects/failed-form';
-import type { Project } from '../projects/repository';
+import type { Project, Reader } from '../projects/repository';
 import { Field } from '../ui/field';
 import { joinNames } from '../ui/names';
 import { MAX_BODY, MAX_COMMENT, MAX_TITLE, type UpdateField, type UpdateValues } from './form';
 import type { Update } from './repository';
 
-export function describeDay(project: Project, date: string): string {
+export function describeDay(project: Project, date: string, t: Words = en): string {
   const day = dayOfDate(project.startDate, date);
   const inProject = day >= 1 && day <= project.dayCount;
-  return inProject ? `Day ${day}, ${formatDate(date)}` : formatDate(date);
+  return inProject ? `${t.days.day(day)}${t.comma}${formatDate(date, t)}` : formatDate(date, t);
 }
 
 interface CardProps {
@@ -29,6 +31,7 @@ interface CardProps {
 }
 
 const UpdateCard = (props: CardProps) => {
+  const t = useWords();
   const { project, update, viewer, failed, isClosed, sharedPath, isOpen } = props;
   const path = `/projects/${project.id}/updates/${update.id}`;
   const contentPaths = sharedPath
@@ -44,15 +47,15 @@ const UpdateCard = (props: CardProps) => {
           <span class="update-meta">
             {update.publishedOn ? (
               <span>
-                {describeDay(project, update.publishedOn)}
-                {update.authorName && `, by ${update.authorName}`}
-                {count > 0 && `, ${count === 1 ? '1 comment' : `${count} comments`}`}
+                {describeDay(project, update.publishedOn, t)}
+                {update.authorName && `${t.comma}${t.updates.by(update.authorName)}`}
+                {count > 0 && `${t.comma}${t.updates.commentCount(count)}`}
               </span>
             ) : (
               <strong class="pill">Draft, hidden from your customer</strong>
             )}
           </span>
-          <h3>{update.title}</h3>
+          <h3 dir="auto">{update.title}</h3>
         </summary>
         <div class="update-body" id={`update-${update.id}`}>
           <MessageContent {...contentPaths} message={update} />
@@ -62,10 +65,10 @@ const UpdateCard = (props: CardProps) => {
             </a>
           )}
           {count > 0 && (
-            <ul class="comments" aria-label="Comments">
+            <ul class="comments" aria-label={t.updates.comments}>
               {update.comments.map((comment) => (
                 <li class={`comment comment-${comment.authorRole}`}>
-                  <strong>{comment.authorName}</strong> <span>{comment.authorCompany}</span>
+                  <strong>{comment.authorName}</strong> <bdi>{comment.authorCompany}</bdi>
                   <MessageContent {...contentPaths} message={comment} />
                 </li>
               ))}
@@ -73,13 +76,14 @@ const UpdateCard = (props: CardProps) => {
           )}
           {sharedPath && !isClosed && (
             <a href={path} class="button button-light">
-              Sign in to comment<span class="visually-hidden"> on {update.title}</span>
+              {t.updates.signIn}
+              <span class="visually-hidden">: {update.title}</span>
             </a>
           )}
           {update.publishedOn && !isClosed && !sharedPath && (
             <details class="ask" open={failedHere !== undefined}>
               <summary class="button button-light">
-                {isAgency ? 'Write an answer' : 'Ask a question'}
+                {isAgency ? 'Write an answer' : t.updates.question}
               </summary>
               <form
                 method="post"
@@ -90,7 +94,7 @@ const UpdateCard = (props: CardProps) => {
                 <Editor
                   projectPath={contentPaths.projectPath}
                   images={failedHere?.images}
-                  label={isAgency ? 'Your answer' : 'Your question or comment'}
+                  label={isAgency ? 'Your answer' : t.updates.ask}
                   name="comment"
                   rows={3}
                   maxlength={MAX_COMMENT}
@@ -98,7 +102,7 @@ const UpdateCard = (props: CardProps) => {
                   error={failedHere?.errors.comment}
                 />
                 <button type="submit" class="button">
-                  Send
+                  {t.updates.send}
                 </button>
               </form>
             </details>
@@ -125,35 +129,36 @@ export const UpdateList = ({
   failed,
   isSample = false,
   sharedPath,
-}: ListProps) => (
-  <section class="stack" aria-labelledby="updates">
-    <div class="heading-row">
-      <h2 id="updates">Updates</h2>
-      {viewer.role === 'agency' && !project.archivedOn && (
-        <a href={`/projects/${project.id}/updates/new`} class="button">
-          Write an update
-        </a>
-      )}
-    </div>
-    {isSample && <p>In your own projects, clients can ask a question under each update.</p>}
-    {updates.length === 0 && (
-      <p class="card">There are no updates yet. The first one appears here.</p>
-    )}
-    {updates.map((update) => (
-      <UpdateCard
-        project={project}
-        update={update}
-        viewer={viewer}
-        failed={failed}
-        isClosed={isSample || project.archivedOn !== null}
-        sharedPath={sharedPath}
-        isOpen={!update.publishedOn || update === updates.find(({ publishedOn }) => publishedOn)}
-      />
-    ))}
-    <script type="module" src="/open.js" />
-    <MessageScripts canWrite={!isSample && !sharedPath && !project.archivedOn} />
-  </section>
-);
+}: ListProps) => {
+  const t = useWords();
+  return (
+    <section class="stack" aria-labelledby="updates">
+      <div class="heading-row">
+        <h2 id="updates">{t.updates.title}</h2>
+        {viewer.role === 'agency' && !project.archivedOn && (
+          <a href={`/projects/${project.id}/updates/new`} class="button">
+            Write an update
+          </a>
+        )}
+      </div>
+      {isSample && <p>In your own projects, clients can ask a question under each update.</p>}
+      {updates.length === 0 && <p class="card">{t.updates.none}</p>}
+      {updates.map((update) => (
+        <UpdateCard
+          project={project}
+          update={update}
+          viewer={viewer}
+          failed={failed}
+          isClosed={isSample || project.archivedOn !== null}
+          sharedPath={sharedPath}
+          isOpen={!update.publishedOn || update === updates.find(({ publishedOn }) => publishedOn)}
+        />
+      ))}
+      <script type="module" src="/open.js" />
+      <MessageScripts canWrite={!isSample && !sharedPath && !project.archivedOn} />
+    </section>
+  );
+};
 
 interface FormProps {
   project: Project;
@@ -162,13 +167,17 @@ interface FormProps {
   values: UpdateValues;
   images: Image[];
   errors?: Errors<UpdateField>;
-  /** The names of the people who get an email when the update is published. */
-  readers: string[];
+  /** Only after somebody asked for a draft. */
+  draft?: DraftState;
+  /** The people at the customer. */
+  readers: Reader[];
   today: string;
 }
 
 export const UpdateForm = (props: FormProps) => {
-  const { project, update, values, images, errors = {}, readers, today } = props;
+  const { project, update, values, images, errors = {}, draft, readers, today } = props;
+  const now = readers.filter(({ emails }) => emails.updates).map(({ name }) => name);
+  const quiet = readers.filter(({ emails }) => !emails.updates).map(({ name }) => name);
   const projectPath = `/projects/${project.id}`;
   const path = update ? `${projectPath}/updates/${update.id}` : undefined;
   const isPublished = Boolean(update?.publishedOn);
@@ -178,6 +187,7 @@ export const UpdateForm = (props: FormProps) => {
         <a href={projectPath}>Back to {project.name}</a>
         <h1>{update ? 'Edit update' : 'Write an update'}</h1>
       </div>
+      {!update && <DraftForm project={project} state={draft} />}
       <div class="columns">
         <form
           method="post"
@@ -209,16 +219,18 @@ export const UpdateForm = (props: FormProps) => {
           </p>
           {!isPublished && (
             <p>
-              {readers.length > 0
-                ? `When you publish, ${joinNames(readers)} ${readers.length > 1 ? 'get' : 'gets'} an email with ${project.emailText ? 'the text of' : 'a link to'} this update.`
-                : 'No customer can see this project yet, so nobody can read this update.'}
+              {now.length > 0 &&
+                `When you publish, ${joinNames(now)} ${now.length > 1 ? 'get' : 'gets'} an email with ${project.emailText ? 'the text of' : 'a link to'} this update. `}
+              {quiet.length > 0 && `${joinNames(quiet)} chose no email about updates.`}
+              {readers.length === 0 &&
+                'No customer can see this project yet, so nobody can read this update.'}
             </p>
           )}
           <div class="actions">
             <button type="submit" name="action" value="publish" class="button">
               {isPublished
                 ? 'Save update'
-                : readers.length > 0
+                : now.length > 0
                   ? 'Publish and email customer'
                   : 'Publish'}
             </button>

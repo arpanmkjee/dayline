@@ -6,7 +6,7 @@ document.addEventListener('click', (event) => {
   event.preventDefault();
   const player = document.createElement('iframe');
   player.className = 'video';
-  player.title = link.textContent.trim().replace(/^Play video/, 'Video');
+  player.title = link.dataset.title;
   player.allow = 'autoplay; fullscreen; picture-in-picture; encrypted-media';
   // YouTube refuses to play when it does not know which website shows the video.
   player.referrerPolicy = 'strict-origin-when-cross-origin';

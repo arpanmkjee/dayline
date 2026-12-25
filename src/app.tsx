@@ -3,11 +3,13 @@ import { bodyLimit } from 'hono/body-limit';
 import { csrf } from 'hono/csrf';
 import { HTTPException } from 'hono/http-exception';
 import { secureHeaders } from 'hono/secure-headers';
+import { approvalAdminRoutes, approvalRecordRoutes, approvalRoutes } from './approvals/routes';
 import { requireAgency, requireOwner, requireViewer } from './auth/middleware';
 import { authRoutes } from './auth/routes';
 import { customerRoutes } from './customers/routes';
 import type { AppEnv } from './env';
 import { fileAdminRoutes, fileRoutes, isUpload } from './files/routes';
+import { languageOf, wordsFor } from './i18n';
 import { imageRoutes } from './images/routes';
 import { landingRoutes } from './landing/routes';
 import { isLocal, secretProblems, settingProblems } from './lib/settings';
@@ -16,6 +18,7 @@ import { PLAYER_HOSTS } from './messages/video';
 import { paymentRoutes, planRoutes } from './plan/routes';
 import { projectAdminRoutes, projectRoutes } from './projects/routes';
 import { requestRoutes } from './requests/routes';
+import { emailSettingsRoutes, settingsRoutes } from './settings/routes';
 import { shareAdminRoutes, shareRoutes } from './share/routes';
 import { teamRoutes } from './team/routes';
 import { MessagePage } from './ui/layout';
@@ -68,25 +71,18 @@ app.use(csrf());
 const formLimit = bodyLimit({ maxSize: 64 * 1024 });
 app.use((c, next) => (isUpload(c.req) ? next() : formLimit(c, next)));
 
-app.notFound((c) =>
-  render(
-    c,
-    <MessagePage
-      title="Page not found"
-      text="This page does not exist, or you do not have access to it."
-    />,
-    404,
-  ),
-);
+app.notFound((c) => {
+  const language = languageOf(c);
+  const { notFound, notFoundText } = wordsFor(language).messages;
+  return render(c, <MessagePage title={notFound} text={notFoundText} language={language} />, 404);
+});
 
 app.onError((error, c) => {
   if (error instanceof HTTPException) return error.getResponse();
   console.error(error);
-  return render(
-    c,
-    <MessagePage title="Something went wrong" text="Please try again in a few minutes." />,
-    500,
-  );
+  const language = languageOf(c);
+  const { failed, failedText } = wordsFor(language).messages;
+  return render(c, <MessagePage title={failed} text={failedText} language={language} />, 500);
 });
 
 // The order below is the access rule. A route is for the owner only, unless
@@ -97,6 +93,8 @@ app.route('/', landingRoutes);
 app.route('/', authRoutes);
 // The secret in a public link is the access. These routes only read.
 app.route('/', shareRoutes);
+// The secret in an email opens only the email settings of one person.
+app.route('/', emailSettingsRoutes);
 
 // 2. Signed-in people. Each query limits customers to their own projects, and
 // team members to the projects that the owner chose for them.
@@ -106,12 +104,15 @@ app.route('/', commentRoutes);
 app.route('/', fileRoutes);
 app.route('/', imageRoutes);
 app.route('/', messageRoutes);
+app.route('/', approvalRoutes);
+app.route('/', settingsRoutes);
 
 // 3. The owner and the team.
 app.use(requireAgency);
 app.route('/', updateRoutes);
 app.route('/', planRoutes);
 app.route('/', requestRoutes);
+app.route('/', approvalAdminRoutes);
 app.route('/', fileAdminRoutes);
 
 // 4. The owner.
@@ -119,5 +120,6 @@ app.use(requireOwner);
 app.route('/', projectAdminRoutes);
 app.route('/', shareAdminRoutes);
 app.route('/', paymentRoutes);
+app.route('/', approvalRecordRoutes);
 app.route('/', customerRoutes);
 app.route('/', teamRoutes);

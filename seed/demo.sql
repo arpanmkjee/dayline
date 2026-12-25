@@ -93,6 +93,14 @@ INSERT INTO requests (id, project_id, title, needed_by, created_at, received_on)
   ('00000000-0000-4000-8000-000000001041', '00000000-0000-4000-8000-0000000000b1', 'Approval of the photo sizes', NULL, unixepoch(), date('now', '-7 days')),
   ('00000000-0000-4000-8000-000000001042', '00000000-0000-4000-8000-0000000000b3', 'Opening hours for the holidays', date('now', '+5 days'), unixepoch(), NULL);
 
+INSERT INTO approvals (id, project_id, title, details, created_at) VALUES
+  ('00000000-0000-4000-8000-000000001050', '00000000-0000-4000-8000-0000000000b1', 'Add gift notes to the shop', 'Customers can write a short note at the checkout. The launch date stays the same.', unixepoch('now', '-1 days')),
+  ('00000000-0000-4000-8000-000000001051', '00000000-0000-4000-8000-0000000000b3', 'Reminders by text message', 'This adds one day of work. Launch moves by one day.', unixepoch());
+UPDATE approvals SET approved_on = date('now'), approved_by = 'Lina Haddad', approved_company = 'Fern & Fold'
+  WHERE id = '00000000-0000-4000-8000-000000001050';
+INSERT INTO approval_records (id, title, details, asked_at, approved_at, person_name, person_email, company, project_name) VALUES
+  ('00000000-0000-4000-8000-000000001050', 'Add gift notes to the shop', 'Customers can write a short note at the checkout. The launch date stays the same.', unixepoch('now', '-1 days'), unixepoch(), 'Lina Haddad', 'lina@fernfold.example', 'Fern & Fold', 'Online shop relaunch');
+
 INSERT INTO links (id, project_id, kind, title, url, created_at) VALUES
   ('00000000-0000-4000-8000-000000001034', '00000000-0000-4000-8000-0000000000b1', 'demo', 'Shop demo', 'https://example.com/', unixepoch()),
   ('00000000-0000-4000-8000-000000001035', '00000000-0000-4000-8000-0000000000b1', 'document', 'Agreed scope', 'https://example.com/', unixepoch()),

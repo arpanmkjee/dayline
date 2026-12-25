@@ -79,10 +79,15 @@ The complete first version has these features:
 | --- | --- |
 | **Line of days** | The whole project at a glance, with today lit and key dates marked. You say if a date was done, is late or moved. Nothing turns to "done" on its own |
 | **Updates** | Short posts, newest first, with drafts and a preview |
+| **Written for you** | Type a short note, or name the GitHub repository of the project. Dayline writes a draft, and you check it before you publish. It reads the titles of new commits and never the code |
 | **Text, images and videos** | Bold text, lists, links and images in updates and comments. YouTube and Loom links play on the page |
 | **Comments** | Questions and answers stay under the update they belong to |
-| **What do you need from me?** | A short list of what you need from your client, such as a logo or an approval |
+| **Answer from the email** | Your client answers the email, and the text appears as a comment. No sign-in |
+| **Approvals** | Your client signs in and approves a demo or a change with one click. A fixed record keeps the name, the email address, the company, the time and the exact text, and both sides get a copy by email |
+| **What do you need from me?** | A short list of what you need from your client, such as a logo, a text or an approval |
 | **Email notices** | New people get an invitation. Your client hears about each update and answer, and you hear about each comment |
+| **Emails that your client chooses** | Updates, answers, what you need from them, or one summary each Monday. They change it from the link in any of these emails, with no sign-in |
+| **Languages** | Each client reads the pages and emails in English, German or Arabic, with the page from right to left for Arabic. What you write stays in your language |
 | **Reminders** | You get an email when a project had no update for some days. You choose how many |
 | **Team** | One team list for the agency. Each team member sees only the projects that you choose |
 | **Scope** | One agreed feature list, with each item planned, in progress or done |
@@ -104,6 +109,8 @@ flowchart LR
   end
   app --> mail["Resend"]
   mail -. "sign-in codes and notices" .-> people
+  people -. "answers by email" .-> app
+  github["GitHub"] -. "titles of new work" .-> app
 ```
 
 | Part | Choice | Why |
@@ -114,6 +121,8 @@ flowchart LR
 | Database | [Cloudflare D1](https://developers.cloudflare.com/d1/) | SQL, in the same account as the app |
 | Files | [Workers KV](https://developers.cloudflare.com/kv/) | 1 GB free, in the same account as the app |
 | Email | [Resend](https://resend.com/) | Sends to your clients from your own domain |
+| Answers by email | [Cloudflare Email Routing](https://developers.cloudflare.com/email-routing/) | Optional, and free |
+| Drafts | [Workers AI](https://developers.cloudflare.com/workers-ai/) | Stays in your Cloudflare account. The free part is enough for the drafts of a small agency |
 
 The design target is to run a small agency within the free plans of these services.
 
@@ -135,6 +144,7 @@ erDiagram
   projects ||--o{ links : "has documents and demos"
   projects ||--o{ files : "has uploaded"
   projects ||--o{ requests : "waits for"
+  projects ||--o{ approvals : "asks for"
   projects ||--o{ updates : "has"
   projects ||--o{ images : "shows in messages"
   projects ||--o{ project_team : "is assigned to"
@@ -143,6 +153,7 @@ erDiagram
   updates ||--o{ comments : "has"
   users ||--o{ login_codes : "signs in with"
   users ||--o{ sessions : "has"
+  users ||--o{ personal_links : "answers through"
 ```
 
 </details>
@@ -153,11 +164,14 @@ Client work is confidential, so these rules come first:
 
 - **The public link only reads.** It has a random part that nobody can guess, but anyone who gets the link can read the project, with its updates, comments, dates, features and demos. Documents and the payment stay behind the sign-in. You can replace the link or turn it off for each project, and the earlier link stops at once. A project that moves to another client gets a new link.
 - **Signed-in clients see only their own projects.** Each project belongs to one company. The server checks access on every request, and [automated tests](test/access.test.ts) prove that one client cannot reach another client's project.
-- **Clients can comment, and nothing else.** A comment can contain images, with limits on size and number. Only the agency can change a project.
+- **Clients can comment and approve, and nothing else.** A comment can contain images, with limits on size and number. Only the agency can change a project.
+- **Nobody approves without a sign-in.** Neither the public link nor an email can approve anything, and the agency can never approve for a client. The text cannot change after you ask. The record cannot change either, and it stays when the project or the client is deleted. It shows who approved what and when. It is not a qualified electronic signature, so use a signed contract where the law asks for one.
+- **An answer by email needs two things.** Each email has its own secret answer address for one person and one update, and the answer must come from the address of that person. Anything else is sent back. These secrets, and the link to the email settings, open no page of a project.
 - **Team members see only their projects.** On these, they write updates, answer comments, and change features, dates and files. Only the owner sees customers and payments, and only the owner manages the team.
-- **Emails say little.** They name the project, the update and the person who wrote, with a link. The text of an update or a comment is not in them. For each project, you can choose to put the text of updates in the email.
+- **Emails say little.** They name the project, the update and the person who wrote, with a link. The text of an update or a comment is not in them. For each project, you can choose to put the text of updates in the email. The copy of an approval has the full text, because it is the proof.
 - **Videos load only after a click.** Until then, the browser of your client does not contact YouTube or Loom. Dayline gets the preview picture itself.
 - **Photos lose their hidden data.** A JPEG photo is written again before the upload, so the place where it was taken does not go with it.
+- **Drafts leave out private things.** For a draft, the model gets the name of the project, your note and the titles of new commits. It runs on Workers AI in your own Cloudflare account. Clients never see a draft.
 - **Test settings stay on your computer.** A live site with test or example settings shows no pages until you correct them.
 - **No passwords are stored.** Sign-in codes expire quickly, work once and allow few attempts. The database keeps only hashes of codes and session tokens.
 - **Nobody can lock a client out.** Limits on sign-in codes count each network on its own, and the database keeps only a hash of the network address.
@@ -180,9 +194,8 @@ Did you find a security problem? Please [report it in private](SECURITY.md).
 - [x] Add one command that installs and updates Dayline
 - [x] Add a team, images and videos, reminders, invitations and the archive
 - [x] Let a client pay in full or in parts
+- [x] Add languages, answers by email, approvals, email choices and drafts
 - [ ] Install it on a real Cloudflare account and make the first release
-
-**Later:** formal approvals.
 
 ## Run it on your computer
 

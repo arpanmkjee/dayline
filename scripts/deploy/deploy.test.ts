@@ -157,6 +157,32 @@ describe('npm run deploy', () => {
     assert.equal(account.secrets?.RESEND_API_KEY, 're_test_key');
   });
 
+  it('takes answers by email and a GitHub token only when the person gives them', async () => {
+    const account = new Account();
+    await account.deploy();
+    assert.deepEqual(account.saved?.ai, { binding: 'AI' });
+    assert.equal(account.saved?.vars.REPLY_ADDRESS, '');
+    assert.equal(account.saved?.addresses, undefined);
+    assert.equal(account.secrets?.GITHUB_TOKEN, undefined);
+
+    const reply = 'reply@updates.northlight.test';
+    Object.assign(account.answers, {
+      'Address that turns answers': reply,
+      'GitHub token': 'github_pat_test',
+    });
+    await account.deploy(true);
+    assert.equal(account.saved?.vars.REPLY_ADDRESS, reply);
+    assert.deepEqual(account.saved?.addresses, [reply]);
+    assert.equal(account.secrets?.GITHUB_TOKEN, 'github_pat_test');
+    assert.ok(!JSON.stringify(account.saved).includes('github_pat_test'));
+
+    // An empty list removes the rule in Email Routing.
+    account.answers['Address that turns answers'] = 'none';
+    await account.deploy(true);
+    assert.equal(account.saved?.vars.REPLY_ADDRESS, '');
+    assert.deepEqual(account.saved?.addresses, []);
+  });
+
   it('changes nothing when the person says no', async () => {
     const account = new Account();
     account.refuse = ['Put Dayline online'];

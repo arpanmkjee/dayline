@@ -15,7 +15,7 @@ const milestone = (title: string, date: string, more: Partial<Milestone> = {}): 
 });
 const demo = milestone('First demo', '2027-01-12', { status: 'done' });
 const launch = milestone('Launch', '2027-01-26');
-const logo = { id: 'logo', title: 'Final logo', neededBy: null, receivedOn: null };
+const logo = { title: 'Final logo' };
 
 const status = (
   milestones: Milestone[],
@@ -24,7 +24,7 @@ const status = (
   describeStatus({
     project: { ...project, ...more },
     milestones,
-    requests: requests as (typeof logo)[],
+    waiting: (requests as (typeof logo)[]).map(({ title }) => title),
     today: today as string,
   });
 

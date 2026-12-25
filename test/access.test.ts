@@ -32,6 +32,17 @@ const ROUTES: Record<string, 'everyone' | 'signed in' | 'agency' | 'owner'> = {
   'GET /p/:token/updates/:updateId': 'everyone',
   'GET /p/:token/images/:imageId': 'everyone',
   'GET /p/:token/videos/:provider/:videoId': 'everyone',
+  // The secret opens the email settings of one person. See links.test.ts.
+  'GET /emails/:token': 'everyone',
+  'POST /emails/:token': 'everyone',
+  'GET /settings': 'signed in',
+  'POST /settings': 'signed in',
+  'GET /projects/:id/approvals/:approvalId': 'signed in',
+  'POST /projects/:id/approvals/:approvalId/approve': 'signed in',
+  'POST /projects/:id/approvals': 'agency',
+  'POST /projects/:id/approvals/:approvalId/remove': 'agency',
+  'GET /approvals': 'owner',
+  'POST /projects/:id/updates/draft': 'agency',
   'POST /projects/:id/link': 'owner',
   'GET /projects': 'signed in',
   'GET /projects/:id': 'signed in',
@@ -108,15 +119,19 @@ const TABLES = [
   'images',
   'team_members',
   'project_team',
+  'approvals',
+  'approval_records',
+  'personal_links',
 ];
 
 /** Routes with an item of a project, such as an update, in the address. */
 const ITEM_ROUTES = Object.keys(ROUTES).filter(
   (route) =>
     !route.includes('/p/:token') &&
-    /:(updateId|dateId|linkId|fileId|requestId|imageId|paymentId)/.test(route) &&
+    /:(updateId|dateId|linkId|fileId|requestId|imageId|approvalId|paymentId)/.test(route) &&
     // This one only leads to the project page, and shows nothing of the update.
-    route !== 'GET /projects/:id/updates/:updateId',
+    route !== 'GET /projects/:id/updates/:updateId' &&
+    route !== 'GET /projects/:id/approvals/:approvalId',
 );
 
 const routesFor = (access: string) =>
@@ -166,6 +181,7 @@ describe('access rules', () => {
       .replace(':requestId', items.requestId)
       .replace(':imageId', items.imageId)
       .replace(':paymentId', items.paymentId)
+      .replace(':approvalId', items.approvalId)
       .replace(
         ':id',
         pattern.startsWith('/customers') ? fern : pattern.startsWith('/team') ? sam : project,
@@ -191,6 +207,7 @@ describe('access rules', () => {
       ['body', 'Changed'],
       ['action', 'publish'],
       ['comment', 'Changed'],
+      ['note', 'Changed'],
       ['kind', KINDS[pattern.split('/').at(-1) ?? ''] ?? 'demo'],
       ['date', '2027-01-20'],
       ['url', 'https://example.com/changed'],
@@ -309,9 +326,7 @@ describe('access rules', () => {
       (await send(lina, 'POST /projects/:id/updates/:updateId/comments', booking, others)).status,
     ).toBe(303);
     const page = await (await lina.get(`/projects/${booking}`)).text();
-    expect(page).toContain(
-      '<strong>Contact at Fern &amp; Fold</strong> <span>Harbor Clinic</span>',
-    );
+    expect(page).toContain('<strong>Contact at Fern &amp; Fold</strong> <bdi>Harbor Clinic</bdi>');
 
     // Leaving one company keeps the other one, and the session.
     const { id } = (await env.DB.prepare("SELECT id FROM users WHERE email LIKE 'lina%'").first<{

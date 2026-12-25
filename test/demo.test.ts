@@ -23,6 +23,7 @@ it('starts empty, and removes only the demo data', async () => {
   await run(clearDemo);
   expect(await count('projects')).toBe(0);
   expect(await count('updates')).toBe(0);
+  expect(await count('approval_records')).toBe(0);
   expect(await count('customers')).toBe(1);
   expect(await count('users')).toBe(1);
 });

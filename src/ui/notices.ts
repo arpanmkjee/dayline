@@ -1,10 +1,13 @@
+import type { Words } from '../i18n';
+
 /** The address carries only the key, so a link cannot put its own words on the page. */
-export const NOTICES = {
+const NOTICES = {
   'project-added': 'Project added.',
   'project-finished': 'Project finished.',
   'project-reopened': 'Project open again.',
   'project-saved': 'Project saved.',
   'update-published': 'Update published. Your customer gets an email.',
+  'update-published-quiet': 'Update published. Your customer chose to get no email about updates.',
   'update-published-unseen': 'Update published. This project has no customer who can read it yet.',
   'update-published-no-email':
     'Update published, but the email was not sent. Please tell your customer yourself.',
@@ -29,6 +32,13 @@ export const NOTICES = {
   'request-received': 'Marked as received.',
   'request-open': 'Waiting for your customer again.',
   'request-removed': 'Removed from the list.',
+  'approval-added': 'Added. Your customer gets an email.',
+  'approval-added-unseen': 'Added. This project has no customer who can approve it yet.',
+  'approval-added-quiet':
+    'Added. Your customer chose to get no email about this, so please tell them.',
+  'approval-added-no-email':
+    'Added, but the email was not sent. Your customer sees it at the top of the page.',
+  'approval-removed': 'Removed. Your customer cannot approve it any more.',
   'link-added': 'Link added.',
   'link-removed': 'Link removed.',
   'public-link-on': 'The public link is on.',
@@ -56,7 +66,19 @@ export const NOTICES = {
     'Person removed. They can no longer sign in to the projects of this company. If they know a public link, make a new one on the page of that project.',
 } as const;
 
-export type NoticeKey = keyof typeof NOTICES;
+/** The notices for customers, in their language. The others are for the agency. */
+const customerNotices = (t: Words) => ({
+  'settings-saved': t.settings.saved,
+  approved: t.approvals.thanks,
+});
+
+type AgencyKey = keyof typeof NOTICES;
+export type NoticeKey = AgencyKey | keyof ReturnType<typeof customerNotices>;
+
+export const noticeText = (key: NoticeKey, t: Words) =>
+  ({ ...NOTICES, ...customerNotices(t) })[key];
 
 export const readNotice = (value: string | undefined): NoticeKey | undefined =>
-  value && Object.hasOwn(NOTICES, value) ? (value as NoticeKey) : undefined;
+  value && (Object.hasOwn(NOTICES, value) || value === 'settings-saved' || value === 'approved')
+    ? (value as NoticeKey)
+    : undefined;

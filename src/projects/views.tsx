@@ -1,5 +1,8 @@
+import type { Approval } from '../approvals/repository';
+import { ApprovalRequests, ApprovedList } from '../approvals/views';
 import type { CustomerName } from '../customers/repository';
 import type { Viewer } from '../env';
+import { useWords } from '../i18n';
 import type { Errors } from '../lib/form';
 import type { Plan } from '../plan/repository';
 import { ClosedParts, Features, KeyDates, Links, Payment } from '../plan/views';
@@ -41,11 +44,7 @@ interface DateWarningProps {
 /** The customer sees what is late. Only the agency can answer what is not confirmed. */
 const DateWarning = ({ lateDates = 0, unconfirmedDates = 0, isAgency }: DateWarningProps) => (
   <>
-    {lateDates > 0 && (
-      <small class="date-late">
-        {lateDates === 1 ? '1 date is late' : `${lateDates} dates are late`}
-      </small>
-    )}
+    {lateDates > 0 && <small class="date-late">{useWords().projects.lateDates(lateDates)}</small>}
     {isAgency && unconfirmedDates > 0 && (
       <small class="date-late">
         {unconfirmedDates === 1
@@ -56,43 +55,49 @@ const DateWarning = ({ lateDates = 0, unconfirmedDates = 0, isAgency }: DateWarn
   </>
 );
 
-const ProjectCard = ({ project, details, today, isAgency, showCustomer }: CardProps) => (
-  <article class="card project-card">
-    <div class="card-meta">
-      {showCustomer && <span>{customerName(project)}</span>}
-      <span>{describePosition(project, today)}</span>
-    </div>
-    <h2>{project.name}</h2>
-    <MiniLine {...project} today={today} />
-    <p class="latest">
-      Latest update
-      <strong>{details?.latestUpdate ?? 'No updates yet'}</strong>
-    </p>
-    {Boolean(details?.waiting) && (
-      <p class="waiting-count">
-        {isAgency ? 'Waiting for your customer' : 'Waiting for you'}: {details?.waiting}
+const ProjectCard = ({ project, details, today, isAgency, showCustomer }: CardProps) => {
+  const t = useWords();
+  return (
+    <article class="card project-card">
+      <div class="card-meta">
+        {showCustomer && <bdi>{customerName(project)}</bdi>}
+        <span>{describePosition(project, today, t)}</span>
+      </div>
+      <h2 dir="auto">{project.name}</h2>
+      <MiniLine {...project} today={today} />
+      <p class="latest">
+        {t.projects.latest}
+        <strong dir="auto">{details?.latestUpdate ?? t.projects.noUpdates}</strong>
       </p>
-    )}
-    <div class="card-foot">
-      <span>
-        {details?.nextDate ? (
-          <>
-            Next:{' '}
-            <strong>
-              {details.nextDate.title}, {formatDate(details.nextDate.date)}
-            </strong>
-          </>
-        ) : (
-          'No dates left'
-        )}
-        <DateWarning {...details} isAgency={isAgency} />
-      </span>
-      <a href={`/projects/${project.id}`} class="button button-light">
-        Open project<span class="visually-hidden"> {project.name}</span>
-      </a>
-    </div>
-  </article>
-);
+      {Boolean(details?.waiting) && (
+        <p class="waiting-count">
+          {isAgency ? 'Waiting for your customer' : t.waiting.title}: {details?.waiting}
+        </p>
+      )}
+      <div class="card-foot">
+        <span>
+          {details?.nextDate ? (
+            <>
+              {t.projects.next}{' '}
+              <strong>
+                <bdi>{details.nextDate.title}</bdi>
+                {t.comma}
+                {formatDate(details.nextDate.date, t)}
+              </strong>
+            </>
+          ) : (
+            t.projects.noDates
+          )}
+          <DateWarning {...details} isAgency={isAgency} />
+        </span>
+        <a href={`/projects/${project.id}`} class="button button-light">
+          {t.projects.open}
+          <span class="visually-hidden"> {project.name}</span>
+        </a>
+      </div>
+    </article>
+  );
+};
 
 interface ListProps {
   projects: Project[];
@@ -102,6 +107,7 @@ interface ListProps {
 }
 
 export const ProjectList = ({ projects, details, today, viewer }: ListProps) => {
+  const t = useWords();
   const isAgency = viewer.role === 'agency';
   const isOwner = viewer.role === 'agency' && viewer.isOwner;
   const open = projects.filter(({ archivedOn }) => !archivedOn);
@@ -109,7 +115,7 @@ export const ProjectList = ({ projects, details, today, viewer }: ListProps) => 
   return (
     <>
       <div class="heading-row">
-        <h1>{isOwner ? 'All projects' : 'Your projects'}</h1>
+        <h1>{isOwner ? t.projects.all : t.projects.yours}</h1>
         {isOwner && (
           <a href="/projects/new" class="button">
             New project
@@ -122,7 +128,7 @@ export const ProjectList = ({ projects, details, today, viewer }: ListProps) => 
             ? 'There are no projects yet. Add the first one.'
             : isAgency
               ? 'No project is assigned to you yet.'
-              : 'There are no projects here yet. You see a project as soon as your agency opens it.'}
+              : t.projects.none}
         </p>
       )}
       <div class="project-grid">
@@ -136,14 +142,23 @@ export const ProjectList = ({ projects, details, today, viewer }: ListProps) => 
           />
         ))}
       </div>
+      {isOwner && (
+        <p>
+          <a href="/approvals">Approval records</a>
+        </p>
+      )}
       {archived.length > 0 && (
         <details>
-          <summary>Archived projects ({archived.length})</summary>
+          <summary>
+            {t.projects.archived} ({archived.length})
+          </summary>
           <ul class="card rows">
             {archived.map((project) => (
               <li class="row">
-                <a href={`/projects/${project.id}`}>{project.name}</a>
-                <span class="row-end">{customerName(project)}</span>
+                <a href={`/projects/${project.id}`} dir="auto">
+                  {project.name}
+                </a>
+                <bdi class="row-end">{customerName(project)}</bdi>
               </li>
             ))}
           </ul>
@@ -175,6 +190,7 @@ interface DetailProps {
   project: Project;
   plan: Plan;
   requests: Request[];
+  approvals: Approval[];
   /** The names of the people who work on it. Customers see them too. */
   people: string[];
   /** For the owner: everyone in the team, and those who are on this project. */
@@ -194,21 +210,24 @@ interface DetailProps {
 }
 
 const Position = ({ project, today }: Pick<DetailProps, 'project' | 'today'>) => {
+  const t = useWords();
   const day = dayOfDate(project.startDate, today);
   const isRunning = !project.finishedOn && day >= 1 && day <= project.dayCount;
   return isRunning ? (
     <p class="position">
-      Day {day}
-      <small> of {project.dayCount}</small>
+      {t.days.day(day)}
+      <small> {t.days.ofDays(project.dayCount)}</small>
     </p>
   ) : (
-    <p class="position position-long">{describePosition(project, today)}</p>
+    <p class="position position-long">{describePosition(project, today, t)}</p>
   );
 };
 
 export const ProjectDetail = (props: DetailProps) => {
-  const { project, plan, requests, people, updates, viewer, today, pickedDay, failed } = props;
+  const { project, plan, requests, approvals, people, updates, viewer, today, pickedDay, failed } =
+    props;
   const { agencyName, isSample, shared, origin = '' } = props;
+  const t = useWords();
   const isAgency = viewer.role === 'agency';
   const isOwner = viewer.role === 'agency' && viewer.isOwner;
   const canChange = isAgency && !project.archivedOn;
@@ -220,13 +239,17 @@ export const ProjectDetail = (props: DetailProps) => {
     failed,
   };
   const progress = progressOf(project, today);
+  const waiting = [
+    ...approvals.filter(({ approved }) => !approved),
+    ...requests.filter(({ receivedOn }) => !receivedOn),
+  ].map(({ title }) => title);
   const newest = updates.find(({ publishedOn }) => publishedOn);
   const answerPath = shared
     ? `/projects/${project.id}${newest ? `/updates/${newest.id}` : ''}`
     : newest && `#ask-${newest.id}`;
   return (
     <>
-      <section class="sky" aria-label="Where the project stands">
+      <section class="sky" aria-label={t.projects.where}>
         <Sky progress={progress} />
         <div class="wrap sky-inner">
           <Sun progress={progress} dayCount={project.dayCount} />
@@ -234,15 +257,15 @@ export const ProjectDetail = (props: DetailProps) => {
             <div class="heading-row">
               <span>
                 <strong>{agencyName}</strong>
-                {project.customer && ` for ${project.customer.name}`}
+                {project.customer && ` ${t.projects.forCustomer(project.customer.name)}`}
               </span>
               {isSample && <a href="/">Back to Dayline</a>}
-              {!isSample && !shared && <a href="/projects">All projects</a>}
+              {!isSample && !shared && <a href="/projects">{t.projects.all}</a>}
             </div>
-            <h1>{project.name}</h1>
+            <h1 dir="auto">{project.name}</h1>
             <Position project={project} today={today} />
             <p class="status-line">
-              {describeStatus({ project, milestones: plan.milestones, requests, today })}
+              {describeStatus({ project, milestones: plan.milestones, waiting, today }, t)}
             </p>
           </div>
         </div>
@@ -261,14 +284,14 @@ export const ProjectDetail = (props: DetailProps) => {
             project={project}
             milestones={plan.milestones}
             requests={requests}
+            approvals={approvals}
+            approver={isSample || shared ? undefined : viewer.name}
             updates={updates}
             today={today}
             answerPath={isSample ? undefined : answerPath}
           />
         )}
-        {project.archivedOn && (
-          <p class="notice">This project is archived. You can read it, but nobody can change it.</p>
-        )}
+        {project.archivedOn && <p class="notice">{t.projects.closed}</p>}
         {isOwner && project.archivedOn && <ArchivedTools project={project} />}
         {canChange && (
           <div class="heading-row">
@@ -295,6 +318,7 @@ export const ProjectDetail = (props: DetailProps) => {
           </div>
         )}
         {canChange && <WaitingList {...planProps} requests={requests} />}
+        {isAgency && <ApprovalRequests {...planProps} approvals={approvals} />}
         <div class="columns">
           <UpdateList
             project={project}
@@ -304,18 +328,19 @@ export const ProjectDetail = (props: DetailProps) => {
             isSample={isSample}
             sharedPath={shared?.path}
           />
-          <aside class="stack" aria-label="What we agreed">
+          <aside class="stack" aria-label={t.projects.agreed}>
             {isAgency && <PublicLink project={project} origin={origin} isOwner={isOwner} />}
             <Features {...planProps} />
             <KeyDates {...planProps} />
             <Links {...planProps} isShared={shared !== undefined} />
+            {!isAgency && <ApprovedList approvals={approvals} />}
             {(isOwner || !isAgency) && <Payment {...planProps} />}
             {shared && <ClosedParts {...planProps} hasPayment={shared.hasPayment} />}
             <section class="card stack-small" aria-labelledby="about">
-              <h2 id="about">About this project</h2>
-              <p>{project.summary}</p>
+              <h2 id="about">{t.projects.about}</h2>
+              <p dir="auto">{project.summary}</p>
               <p>
-                Working on this project: <strong>{joinNames(people)}</strong>
+                {t.projects.team} <strong>{joinNames(people, t)}</strong>
               </p>
             </section>
             {isOwner && canChange && (
@@ -332,7 +357,7 @@ export const ProjectDetail = (props: DetailProps) => {
         <footer class="made-with">
           <div class="wrap heading-row">
             <Logo light href={REPOSITORY} />
-            <a href={REPOSITORY}>Make a page like this for your clients</a>
+            <a href={REPOSITORY}>{t.projects.madeWith}</a>
           </div>
         </footer>
       )}
@@ -408,6 +433,13 @@ export const ProjectForm = ({ projectId, customers, values, errors = {} }: FormP
             </option>
           ))}
         </Field>
+        <Field
+          label="GitHub repository, to write drafts from your work (optional)"
+          name="repository"
+          value={values.repository}
+          error={errors.repository}
+          maxlength={200}
+        />
         <Checkbox
           label="Put the text of each update in the email"
           name="emailText"

@@ -1,3 +1,5 @@
+import { en, type Words } from '../i18n';
+
 const DAY = 86_400_000;
 
 const parse = (date: string) => Date.parse(`${date}T00:00:00Z`);
@@ -28,6 +30,9 @@ export const hourIn = (timeZone: string, now: Date) =>
     new Intl.DateTimeFormat('en-US', { timeZone, hour: '2-digit', hourCycle: 'h23' }).format(now),
   );
 
+/** The day of the week, from 0 for Sunday to 6. */
+export const weekdayOf = (date: string) => new Date(parse(date)).getUTCDay();
+
 /** The date of a project day. Day 1 is the start date. */
 export const dateOfDay = (startDate: string, day: number) =>
   format(parse(startDate) + (day - 1) * DAY);
@@ -36,8 +41,8 @@ export const dateOfDay = (startDate: string, day: number) =>
 export const dayOfDate = (startDate: string, date: string) =>
   Math.round((parse(date) - parse(startDate)) / DAY) + 1;
 
-export const formatDate = (date: string) =>
-  new Date(parse(date)).toLocaleDateString('en-US', {
+export const formatDate = (date: string, { locale }: Pick<Words, 'locale'> = en) =>
+  new Date(parse(date)).toLocaleDateString(locale, {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -51,10 +56,10 @@ interface Schedule {
 }
 
 /** Only the agency can finish a project. After the last day, the count goes on. */
-export function describePosition(schedule: Schedule, today: string): string {
+export function describePosition(schedule: Schedule, today: string, t: Words = en): string {
   const { startDate, dayCount, finishedOn } = schedule;
-  if (finishedOn) return `Finished ${formatDate(finishedOn)}`;
+  if (finishedOn) return t.days.finished(formatDate(finishedOn, t));
   const day = dayOfDate(startDate, today);
-  if (day < 1) return `Starts ${formatDate(startDate)}`;
-  return day > dayCount ? `Day ${day}, planned ${dayCount}` : `Day ${day} of ${dayCount}`;
+  if (day < 1) return t.days.starts(formatDate(startDate, t));
+  return day > dayCount ? t.days.overtime(day, dayCount) : t.days.position(day, dayCount);
 }

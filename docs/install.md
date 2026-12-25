@@ -41,8 +41,10 @@ The command opens Cloudflare in your browser to sign you in, and then asks these
 | Address for emails | The sender. It must use the domain that you verified in step 1. |
 | Time zone | Decides when a new project day starts. Use a [time zone name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones). |
 | Web address | Such as `portal.example.com`. It must not have a DNS record yet, because Cloudflare creates it. |
+| Address for answers | Turns answers by email into comments. Type `none` for now, and add it later with [Answers by email](#answers-by-email). |
 | Demo data | Adds made-up customers and projects. The answer is no unless you type `y`. |
 | API key of Resend | The key from step 1. The terminal does not show it. |
+| GitHub token | Only for drafts from private repositories. See [Drafts from GitHub](#drafts-from-github). |
 | European Union | Stores the database and the files only there. You cannot change this later. Cloudflare can still keep short-lived copies of uploaded files [in other places](https://developers.cloudflare.com/kv/reference/data-location/). |
 
 Then the command creates the database and the file storage, makes a secret for the sign-in codes, and puts the app online. If it stops in the middle, run it again: it continues with what is already there.
@@ -77,6 +79,27 @@ npm run deploy -- --edit
 
 The current values are the suggestions, so press Enter to keep one. To show the page about Dayline and a sample project to everyone, set `PUBLIC_PAGES` to `on` in `wrangler.live.json` and deploy again. Agencies usually want `off`.
 
+## Answers by email
+
+Without this, an answer to an email from Dayline goes to your own inbox. With it, the answer appears as a comment under the update. It is free, but the domain of the address must use the DNS of Cloudflare.
+
+Use a subdomain that has no email yet, such as `answers.example.com`. Email Routing changes the records for incoming email, so do not use a domain where you already get email.
+
+1. In Cloudflare, open your domain, then **Email Routing**. Turn it on, and add the subdomain under **Settings**. Cloudflare adds the DNS records.
+2. In the same **Settings**, turn on **Subaddressing**. Each email has its own answer address, such as `reply+1a2b@answers.example.com`, and all of them must arrive.
+3. Run `npm run deploy -- --edit`, and type `reply@answers.example.com` when it asks for the address.
+4. Publish an update for a test customer, and answer the email. The answer appears on the page.
+
+A person must answer from the address that got the email. If they do not, or if the project is archived, they get the email back with the reason. Files in an answer are not added, and Dayline tells the person.
+
+## Drafts from GitHub
+
+Open **Edit project** and enter the repository, such as `northlight/shop`. Then **Write an update** offers a draft from the titles of the commits since your last update. When a project had no update for some days, the reminder already contains a link to a draft.
+
+A public repository needs nothing else. For private ones, make a [fine-grained token](https://github.com/settings/personal-access-tokens/new) that can only read **Contents** of the repositories you choose. Then run `npm run deploy -- --edit` and paste it when it asks. A token ends after some time, and Dayline then says that it cannot read the repository.
+
+Workers AI writes the drafts. Its free part has a limit for each day, and on the free plan it stops there and costs nothing. Dayline then puts your note and the titles in the form instead. On the paid plan of Workers, use above the free part costs money.
+
 ## Demo data
 
 The question about demo data comes only at the first installation, and only an empty database gets it. The people in the demo data have addresses that cannot receive email, so Dayline sends them nothing and nobody can sign in as them. To see the page of a customer, add yourself to a demo customer with a second email address.
@@ -106,9 +129,10 @@ npx wrangler d1 export DB --remote --config wrangler.live.json --output=backup.s
 ## Good to know
 
 - **Public link:** each new project has one, and the emails to your customer contain it. Anyone who has the link can read the project. For a confidential project, turn it off on the page of the project before you publish the first update.
-- **Email limit:** the free plan of Resend sends 100 emails each day and 3,000 each month. Sign-in codes, invitations and reminders count too.
+- **Email limit:** the free plan of Resend sends 100 emails each day and 3,000 each month. Sign-in codes, invitations, reminders and copies of approvals count too. Customers who choose the weekly summary use fewer.
 - **Reminders:** Dayline looks once an hour for projects without a recent update, and writes to you from 9:00 in your time zone. You set the number of days for each project, or turn it off there.
 - **Team:** add people under **Team**, and choose their projects. When you remove somebody, they lose access at once.
+- **Approvals:** the page **Approval records** keeps every approval, also after you delete the project or the customer. To delete a record for good, for example because a person asks for it, use the database: `DELETE FROM approval_records WHERE id = '...'`.
 - **File limit:** one file can have 20 MB. The free plan of Cloudflare stores 1 GB for your whole account. Images in messages count too, with at most 5 MB each. When it is full, uploads fail until you remove files.
 - **Payment status:** you set it yourself. Dayline does not ask the payment provider.
 - **New owner:** when you change the email address of the owner with `--edit`, the earlier owner loses access at once.

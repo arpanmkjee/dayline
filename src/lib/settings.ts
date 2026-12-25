@@ -11,6 +11,7 @@ export interface Settings {
   TIME_ZONE?: string;
   EMAIL_MODE?: string;
   EMAIL_FROM?: string;
+  REPLY_ADDRESS?: string;
 }
 
 export interface Secrets {
@@ -50,6 +51,8 @@ export function settingProblems(settings: Settings): string[] {
     problems.push('EMAIL_MODE must be "resend". Other values are for local work only.');
   if (!isRealAddress(addressIn(settings.EMAIL_FROM?.trim() ?? '')))
     problems.push('EMAIL_FROM must have a real email address.');
+  if (settings.REPLY_ADDRESS && !isRealAddress(settings.REPLY_ADDRESS.trim()))
+    problems.push('REPLY_ADDRESS must be empty or a real email address.');
   return problems;
 }
 

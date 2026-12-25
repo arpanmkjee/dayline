@@ -6,6 +6,9 @@ export interface Config {
   account_id?: string;
   workers_dev?: boolean;
   routes?: { pattern: string; custom_domain: boolean }[];
+  /** The addresses whose emails go to the app. */
+  addresses?: string[];
+  ai?: { binding: string };
   vars: Settings & Record<string, string>;
   d1_databases: { binding: string; database_name: string; database_id?: string }[];
   kv_namespaces: { binding: string; id?: string }[];
@@ -16,19 +19,28 @@ export const parseJsonc = (text: string) =>
   JSON.parse(text.replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '$1'));
 
 /**
+ * Writes drafts in the free part of Workers AI. On the free plan it stops at
+ * the daily limit, so it never costs money. It is not in `wrangler.jsonc`,
+ * because local work and the tests would then need a Cloudflare account.
+ */
+const AI = { binding: 'AI' };
+
+/**
  * Puts the choices of an earlier run on top of the current `wrangler.jsonc`.
  * Everything else comes from the code, so an update can change it.
  */
 export function mergeConfig(base: Config, saved: Config | null): Config {
-  if (!saved) return structuredClone(base);
+  if (!saved) return { ...structuredClone(base), ai: AI };
   const databaseId = saved.d1_databases[0]?.database_id;
   const filesId = saved.kv_namespaces[0]?.id;
   return {
     ...structuredClone(base),
+    ai: AI,
     name: saved.name,
     ...(saved.account_id && { account_id: saved.account_id }),
     ...(saved.workers_dev !== undefined && { workers_dev: saved.workers_dev }),
     ...(saved.routes && { routes: saved.routes }),
+    ...(saved.addresses && { addresses: saved.addresses }),
     vars: { ...base.vars, ...saved.vars },
     d1_databases: base.d1_databases.map((database) => ({
       ...database,

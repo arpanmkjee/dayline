@@ -1,6 +1,7 @@
 import { createExecutionContext, env, waitOnExecutionContext } from 'cloudflare:test';
 import { vi } from 'vitest';
 import { app } from '../src/app';
+import { addApproval } from '../src/approvals/repository';
 import { createSession } from '../src/auth/sessions';
 import { createCustomer } from '../src/customers/repository';
 import type { Bindings } from '../src/env';
@@ -69,7 +70,13 @@ export class Browser {
 
 /** Catches emails instead of sending them. */
 export function catchEmails() {
-  const emails: { from: string; to: string; subject: string; text: string }[] = [];
+  const emails: {
+    from: string;
+    to: string;
+    reply_to?: string;
+    subject: string;
+    text: string;
+  }[] = [];
   const keys: (string | null)[] = [];
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
     if (String(url) !== 'https://api.resend.com/emails/batch') throw new Error(`Wrong URL ${url}`);
@@ -136,6 +143,7 @@ export const addProject = (name: string, customerId: string | null = null) =>
       dayCount: 21,
       emailText: false,
       remindAfter: 3,
+      repository: null,
     },
     customerId,
   );
@@ -195,6 +203,7 @@ export async function fillProject(projectId: string) {
     linkId: links[0]?.id as string,
     fileId: files[0]?.id as string,
     paymentId: payments[0]?.id as string,
+    approvalId: await addApproval(env.DB, projectId, { title: 'Second demo', details: '' }),
     requestId: (await listRequests(env.DB, projectId))[0]?.id as string,
   };
 }

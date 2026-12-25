@@ -183,14 +183,17 @@ export async function addComment(
   projectId: string,
   updateId: string,
   comment: NewComment,
+  /** The id of the email that the comment came from. */
+  emailId: string | null = null,
 ): Promise<{ id: string; updateTitle: string } | null> {
   const id = crypto.randomUUID();
   const added = await db
     .prepare(
       `INSERT INTO comments
-         (id, update_id, author_role, author_name, author_company, body, created_at, customer_id)
+         (id, update_id, author_role, author_name, author_company, body, created_at, customer_id,
+          email_id)
        SELECT ?1, updates.id, ?2, ?3, ?4, ?5, ?6,
-              CASE ?2 WHEN 'customer' THEN projects.customer_id END
+              CASE ?2 WHEN 'customer' THEN projects.customer_id END, ?9
        FROM updates JOIN projects ON projects.id = updates.project_id
        WHERE updates.id = ?7 AND projects.id = ?8 AND published_at IS NOT NULL
        RETURNING (SELECT title FROM updates WHERE id = update_id) AS title`,
@@ -204,6 +207,7 @@ export async function addComment(
       nowInSeconds(),
       updateId,
       projectId,
+      emailId,
     )
     .first<{ title: string }>();
   return added && { id, updateTitle: added.title };
@@ -224,3 +228,7 @@ export async function isFirstOfBurst(db: D1Database, commentId: string): Promise
     .first();
   return earlier === null;
 }
+
+/** True when this email already became a comment. */
+export const isKnownEmail = async (db: D1Database, emailId: string) =>
+  (await db.prepare('SELECT 1 FROM comments WHERE email_id = ?').bind(emailId).first()) !== null;

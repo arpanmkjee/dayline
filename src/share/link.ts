@@ -1,3 +1,4 @@
+import { en, type Words } from '../i18n';
 import type { Project } from '../projects/repository';
 
 export const sharePath = (token: string) => `/p/${token}`;
@@ -12,5 +13,5 @@ export function customerLink(origin: string, project: Project, updateId?: string
 }
 
 /** For the end of an email that contains the public link. */
-export const linkWarning = ({ shareToken }: Project) =>
-  shareToken ? ' Anyone who has the link in this email can read the project.' : '';
+export const linkWarning = ({ shareToken }: Project, { email }: Words = en) =>
+  shareToken ? ` ${email.linkWarning}` : '';

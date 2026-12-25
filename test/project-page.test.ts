@@ -48,7 +48,9 @@ describe('the project page', () => {
       const page = await html(lina);
       expect(page).toContain('Day 14, Tue, Jan 19');
       expect(page).toContain('Day 15, Wed, Jan 20');
-      expect(page.indexOf('<h3>Checkout works')).toBeLessThan(page.indexOf('<h3>First demo'));
+      expect(page.indexOf('<h3 dir="auto">Checkout works')).toBeLessThan(
+        page.indexOf('<h3 dir="auto">First demo'),
+      );
     });
 
     it.each(['draft', '', 'something else'])(
@@ -128,7 +130,7 @@ describe('the project page', () => {
       const page = await html(lina);
       expect(page.indexOf('gift note?')).toBeLessThan(page.indexOf('Yes, before launch.'));
       expect(page).toContain('<strong>Contact at Fern &amp; Fold</strong>');
-      expect(page).toContain('<strong>Maya Rao</strong> <span>Northlight Studio</span>');
+      expect(page).toContain('<strong>Maya Rao</strong> <bdi>Northlight Studio</bdi>');
     });
 
     it('take no comment from the agency as a comment of a company', async () => {
@@ -216,7 +218,7 @@ describe('the project page', () => {
         'in 1 day',
         'in 7 days',
       ]);
-      expect(await html(lina, '/projects')).toContain('Review, Tue, Jan 19');
+      expect(await html(lina, '/projects')).toContain('<bdi>Review</bdi>, Tue, Jan 19');
     });
 
     describe('for a date in the past', () => {
@@ -332,7 +334,7 @@ describe('the project page', () => {
       await add('full', 'Whole project', '$4,800');
       const page = await html(lina);
       expect(page).toContain(`href="${PAY}"`);
-      expect(page).toContain('Whole project<small>$4,800</small>');
+      expect(page).toContain('<bdi>Whole project</bdi><small><bdi>$4,800</bdi></small>');
       expect(page).toContain('The payment page is on pay.example.');
       expect(page).not.toContain('Or pay everything at once');
       expect(page).not.toContain('Add a payment');

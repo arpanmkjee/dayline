@@ -1,8 +1,10 @@
 import { type Context, Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
+import { listApprovals } from '../approvals/repository';
 import { readCookie } from '../auth/cookies';
 import { findViewer } from '../auth/sessions';
 import type { AppEnv } from '../env';
+import { languageOf, wordsFor } from '../i18n';
 import { sendImage } from '../images/routes';
 import { randomKey } from '../lib/crypto';
 import { readFields } from '../lib/form';
@@ -28,14 +30,9 @@ const LINK = '/p/:token{[0-9a-f]{32}}' as const;
 const withSharedProject = createMiddleware<AppEnv>(async (c, next) => {
   const project = await findSharedProject(c.env.DB, c.req.param('token') ?? '');
   if (!project) {
-    return render(
-      c,
-      <MessagePage
-        title="This link does not work"
-        text="It may have been replaced or turned off. Sign in to see your projects, or ask for a new link."
-      />,
-      404,
-    );
+    const language = languageOf(c);
+    const { deadLink, deadLinkText } = wordsFor(language).messages;
+    return render(c, <MessagePage title={deadLink} text={deadLinkText} language={language} />, 404);
   }
   c.set('project', project);
   await next();
@@ -56,20 +53,24 @@ shareRoutes.get(LINK, withSharedProject, async (c) => {
   const { project } = c.var;
   const signInPath = `/projects/${project.id}`;
   if (await isSignedInCustomer(c)) return c.redirect(signInPath, 303);
-  const [plan, requests, members, updates] = await Promise.all([
+  const [plan, requests, approvals, members, updates] = await Promise.all([
     readPlan(c.env.DB, project.id),
     listRequests(c.env.DB, project.id),
+    listApprovals(c.env.DB, project.id),
     listProjectTeam(c.env, project.id),
     listUpdates(c.env.DB, VISITOR, project.id),
   ]);
+  const language = languageOf(c);
+  const end = <a href={signInPath}>{wordsFor(language).frame.signIn}</a>;
   return render(
     c,
-    <VisitorPage title={project.name} end={<a href={signInPath}>Sign in</a>}>
+    <VisitorPage title={project.name} language={language} end={end}>
       <ProjectDetail
         agencyName={c.env.AGENCY_NAME}
         project={project}
         plan={{ ...plan, payments: [] }}
         requests={requests}
+        approvals={approvals}
         people={[c.env.OWNER_NAME, ...members.map(({ name }) => name)]}
         updates={updates}
         viewer={VISITOR}
