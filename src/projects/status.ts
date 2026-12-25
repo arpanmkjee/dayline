@@ -3,6 +3,16 @@ import type { Milestone } from '../plan/repository';
 import { dayOfDate, formatDate } from './days';
 import type { Project } from './repository';
 
+export type Result = 'kept' | 'moved' | 'late' | 'open';
+
+/** What became of an agreed date. Only the agency can say that a date was kept. */
+export function resultOf({ status, movedFrom, wasLate }: Milestone): Result {
+  if (status === 'planned') return 'open';
+  if (status === 'late') return 'late';
+  if (movedFrom) return 'moved';
+  return wasLate ? 'late' : 'kept';
+}
+
 interface StatusProps {
   project: Pick<Project, 'startDate' | 'dayCount' | 'finishedOn' | 'archivedOn'>;
   milestones: Milestone[];
@@ -43,8 +53,7 @@ export function describeStatus(
   const { startDate, dayCount, finishedOn, archivedOn } = project;
   if (finishedOn) {
     const allKept =
-      milestones.length > 0 &&
-      milestones.every(({ status, movedFrom }) => status === 'done' && !movedFrom);
+      milestones.length > 0 && milestones.every((milestone) => resultOf(milestone) === 'kept');
     return allKept ? `${t.done} ${t.allKept}` : t.done;
   }
   if (archivedOn) return '';

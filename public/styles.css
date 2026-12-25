@@ -1185,6 +1185,15 @@ ol.prose {
   width: auto;
   min-width: 0;
 }
+.picture[hidden] {
+  display: none;
+}
+.picture canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+}
 .tool-link {
   min-height: 44px;
   align-content: center;

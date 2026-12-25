@@ -44,13 +44,9 @@ const News = ({ updates, today }: Pick<AnswersProps, 'updates' | 'today'>) => {
   );
 };
 
-const Next = ({
-  project,
-  milestones,
-  today,
-}: Pick<AnswersProps, 'project' | 'milestones' | 'today'>) => {
+const Next = ({ milestones, today }: Pick<AnswersProps, 'milestones' | 'today'>) => {
   const t = useWords();
-  const next = project.finishedOn ? undefined : nextMilestone(milestones, today);
+  const next = nextMilestone(milestones, today);
   const when = next && describeMilestone(next, today, t);
   return (
     <section class="answer" aria-labelledby="answer-next">
@@ -67,7 +63,7 @@ const Next = ({
           </strong>
         </>
       ) : (
-        <p class="answer-text">{project.finishedOn ? t.answers.done : t.projects.noDates}</p>
+        <p class="answer-text">{t.projects.noDates}</p>
       )}
     </section>
   );
@@ -84,7 +80,7 @@ const Needed = ({ request, today }: { request: Request; today: string }) => {
   );
 };
 
-const Needs = (props: Omit<AnswersProps, 'milestones' | 'updates'>) => {
+export const Needs = (props: Omit<AnswersProps, 'milestones' | 'updates'>) => {
   const { project, today, answerPath, approver } = props;
   const t = useWords();
   const approvals = props.approvals.filter(({ approved }) => !approved);
@@ -149,7 +145,7 @@ const Needs = (props: Omit<AnswersProps, 'milestones' | 'updates'>) => {
   );
 };
 
-/** The three questions of a customer, answered before they scroll. */
+/** The three questions of a customer, answered before they scroll. A finished project has `Finish`. */
 export const Answers = (props: AnswersProps) => (
   <div class="answers">
     <News {...props} />

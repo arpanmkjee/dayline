@@ -41,6 +41,10 @@ export const dateOfDay = (startDate: string, day: number) =>
 export const dayOfDate = (startDate: string, date: string) =>
   Math.round((parse(date) - parse(startDate)) / DAY) + 1;
 
+/** The days that the project took, with the first and the last one. */
+export const daysTaken = (startDate: string, finishedOn: string) =>
+  Math.max(1, dayOfDate(startDate, finishedOn));
+
 /** The month of a date, such as "2027-01". */
 export const monthOf = (date: string) => date.slice(0, 7);
 

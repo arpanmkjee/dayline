@@ -8,6 +8,7 @@ import type { Plan } from '../plan/repository';
 import { ClosedParts, Features, KeyDates, Links, Payment } from '../plan/views';
 import type { Request } from '../requests/repository';
 import { WaitingList } from '../requests/views';
+import { SharePicture } from '../share/picture';
 import { PublicLink } from '../share/views';
 import type { TeamMember } from '../team/repository';
 import { ProjectTeam } from '../team/views';
@@ -19,6 +20,7 @@ import { UpdateList } from '../updates/views';
 import { Answers } from './answers';
 import { dayOfDate, describePosition, formatDate } from './days';
 import type { FailedForm } from './failed-form';
+import { Finish } from './finish';
 import { HOURS_PERIODS, MAX_DAYS, type ProjectField, type ProjectValues, REMINDERS } from './form';
 import { LineOfDays, MiniLine } from './line-of-days';
 import { viewLine } from './line-view';
@@ -250,6 +252,18 @@ export const ProjectDetail = (props: DetailProps) => {
   const answerPath = shared
     ? `/projects/${project.id}${newest ? `/updates/${newest.id}` : ''}`
     : newest && `#ask-${newest.id}`;
+  const answers = {
+    project,
+    milestones: plan.milestones,
+    requests,
+    approvals,
+    approver: isSample || shared ? undefined : viewer.name,
+    updates,
+    today,
+    answerPath: isSample ? undefined : answerPath,
+  };
+  // An archived project that never finished has no day to show.
+  const hasPicture = isAgency && (project.finishedOn !== null || project.archivedOn === null);
   return (
     <>
       <section class="sky" aria-label={t.projects.where}>
@@ -282,17 +296,10 @@ export const ProjectDetail = (props: DetailProps) => {
         progress={progress}
       />
       <div class="wrap project-parts">
-        {!isAgency && (
-          <Answers
-            project={project}
-            milestones={plan.milestones}
-            requests={requests}
-            approvals={approvals}
-            approver={isSample || shared ? undefined : viewer.name}
-            updates={updates}
-            today={today}
-            answerPath={isSample ? undefined : answerPath}
-          />
+        {project.finishedOn ? (
+          <Finish {...answers} isAgency={isAgency} />
+        ) : (
+          !isAgency && <Answers {...answers} />
         )}
         {project.archivedOn && <p class="notice">{t.projects.closed}</p>}
         {isOwner && project.archivedOn && <ArchivedTools project={project} />}
@@ -334,6 +341,7 @@ export const ProjectDetail = (props: DetailProps) => {
           />
           <aside class="stack" aria-label={t.projects.agreed}>
             {isAgency && <PublicLink project={project} origin={origin} isOwner={isOwner} />}
+            {hasPicture && <SharePicture project={project} agencyName={agencyName} today={today} />}
             <Features {...planProps} />
             <KeyDates {...planProps} />
             <Links {...planProps} isShared={shared !== undefined} />

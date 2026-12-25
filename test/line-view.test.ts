@@ -24,6 +24,11 @@ describe('the days on the line', () => {
     });
   });
 
+  it('start with the day when the project finished, with the sun on the last day', () => {
+    const finished = project({ dayCount: 21, finishedOn: '2027-02-07' });
+    expect(viewLine(finished, '2027-03-01')).toMatchObject({ picked: 19, current: 21 });
+  });
+
   it('are one month of a longer project, cut at its first and last day', () => {
     // January 20 to April 19.
     const long = project({ dayCount: 90 });

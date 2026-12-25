@@ -43,6 +43,10 @@ UPDATE projects SET show_hours = 1, agreed_hours = 20
 INSERT INTO projects (id, name, summary, start_date, day_count, customer_id, created_at, share_token, show_hours, agreed_hours, hours_monthly) VALUES
   ('00000000-0000-4000-8000-0000000000b5', 'Website care', 'Ten hours each month for updates, backups and small changes.', date('now', '-200 days'), NULL, '00000000-0000-4000-8000-0000000000c2', unixepoch(), lower(hex(randomblob(16))), 1, 10, 1);
 
+-- A finished project, with one date that moved.
+INSERT INTO projects (id, name, summary, start_date, day_count, finished_on, customer_id, created_at, share_token) VALUES
+  ('00000000-0000-4000-8000-0000000000b6', 'Gift card page', 'Customers buy a gift card and send it by email.', date('now', '-40 days'), 21, date('now', '-21 days'), '00000000-0000-4000-8000-0000000000c1', unixepoch(), lower(hex(randomblob(16))));
+
 INSERT INTO project_team (project_id, user_id) VALUES
   ('00000000-0000-4000-8000-0000000000b1', '00000000-0000-4000-8000-0000000000a5'),
   ('00000000-0000-4000-8000-0000000000b3', '00000000-0000-4000-8000-0000000000a5');
@@ -59,6 +63,11 @@ INSERT INTO updates (id, project_id, title, body, created_at, published_at, publ
 INSERT INTO updates (id, project_id, title, body, created_at, published_at, published_on) VALUES
   ('00000000-0000-4000-8000-000000001061', '00000000-0000-4000-8000-0000000000b5', 'The contact page has a map', 'Patients now see the way to the clinic on a map.', unixepoch('now', '-0 days'), unixepoch('now', '-0 days'), date('now', '-0 days')),
   ('00000000-0000-4000-8000-000000001062', '00000000-0000-4000-8000-0000000000b5', 'Backups run each night', 'The website is saved each night, and one copy stays for 30 days.', unixepoch('now', '-32 days'), unixepoch('now', '-32 days'), date('now', '-32 days'));
+
+INSERT INTO updates (id, project_id, title, body, created_at, published_at, published_on) VALUES
+  ('00000000-0000-4000-8000-000000001070', '00000000-0000-4000-8000-0000000000b6', 'Gift cards are live', 'Your customers can buy a gift card now. The first two are sold.', unixepoch('now', '-21 days'), unixepoch('now', '-21 days'), date('now', '-21 days')),
+  ('00000000-0000-4000-8000-000000001071', '00000000-0000-4000-8000-0000000000b6', 'You can send a test card', 'Write your own address, and the card arrives in a minute.', unixepoch('now', '-28 days'), unixepoch('now', '-28 days'), date('now', '-28 days')),
+  ('00000000-0000-4000-8000-000000001072', '00000000-0000-4000-8000-0000000000b6', 'The design of the card is ready', 'It uses the green of your shop.', unixepoch('now', '-35 days'), unixepoch('now', '-35 days'), date('now', '-35 days'));
 
 UPDATE updates SET author_name = 'Maya Rao' WHERE id LIKE '00000000-0000-4000-8000-%';
 UPDATE updates SET hours = 4.5 WHERE id = '00000000-0000-4000-8000-000000001060';
@@ -83,7 +92,9 @@ INSERT INTO features (id, project_id, title, status, created_at) VALUES
   ('00000000-0000-4000-8000-000000001018', '00000000-0000-4000-8000-0000000000b3', 'Reminders', 'planned', unixepoch()),
   ('00000000-0000-4000-8000-000000001019', '00000000-0000-4000-8000-0000000000b4', 'Stock list', 'done', unixepoch()),
   ('00000000-0000-4000-8000-000000001020', '00000000-0000-4000-8000-0000000000b4', 'Low stock alerts', 'done', unixepoch()),
-  ('00000000-0000-4000-8000-000000001021', '00000000-0000-4000-8000-0000000000b4', 'Export', 'in_progress', unixepoch());
+  ('00000000-0000-4000-8000-000000001021', '00000000-0000-4000-8000-0000000000b4', 'Export', 'in_progress', unixepoch()),
+  ('00000000-0000-4000-8000-000000001077', '00000000-0000-4000-8000-0000000000b6', 'Gift card page', 'done', unixepoch()),
+  ('00000000-0000-4000-8000-000000001078', '00000000-0000-4000-8000-0000000000b6', 'Card by email', 'done', unixepoch());
 
 INSERT INTO milestones (id, project_id, title, kind, date) VALUES
   ('00000000-0000-4000-8000-000000001022', '00000000-0000-4000-8000-0000000000b1', 'Scope agreed', 'key_date', date('now', '-13 days')),
@@ -102,11 +113,20 @@ INSERT INTO milestones (id, project_id, title, kind, date) VALUES
   ('00000000-0000-4000-8000-000000001064', '00000000-0000-4000-8000-0000000000b5', 'New opening hours online', 'commitment', date('now', '+3 days')),
   ('00000000-0000-4000-8000-000000001065', '00000000-0000-4000-8000-0000000000b5', 'Next security check', 'commitment', date('now', '+27 days'));
 
+INSERT INTO milestones (id, project_id, title, kind, date) VALUES
+  ('00000000-0000-4000-8000-000000001073', '00000000-0000-4000-8000-0000000000b6', 'Scope agreed', 'key_date', date('now', '-40 days')),
+  ('00000000-0000-4000-8000-000000001074', '00000000-0000-4000-8000-0000000000b6', 'Card design', 'commitment', date('now', '-35 days')),
+  ('00000000-0000-4000-8000-000000001075', '00000000-0000-4000-8000-0000000000b6', 'Test card', 'commitment', date('now', '-28 days')),
+  ('00000000-0000-4000-8000-000000001076', '00000000-0000-4000-8000-0000000000b6', 'Launch', 'commitment', date('now', '-21 days'));
+
 -- What happened on the dates that are in the past.
 UPDATE milestones SET status = 'done'
   WHERE id LIKE '00000000-0000-4000-8000-%' AND date < date('now');
 UPDATE milestones SET moved_from = date('now', '-1 days')
   WHERE id = '00000000-0000-4000-8000-000000001033';
+
+UPDATE milestones SET moved_from = date('now', '-30 days')
+  WHERE id = '00000000-0000-4000-8000-000000001075';
 
 INSERT INTO requests (id, project_id, title, needed_by, created_at, received_on) VALUES
   ('00000000-0000-4000-8000-000000001040', '00000000-0000-4000-8000-0000000000b1', 'Final logo for the email header', date('now', '+2 days'), unixepoch(), NULL),
