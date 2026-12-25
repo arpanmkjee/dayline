@@ -12,6 +12,7 @@ interface FieldProps {
   min?: number;
   max?: number;
   rows?: number;
+  hint?: string;
   autocomplete?: string;
   inputmode?: 'numeric' | 'decimal';
   /** Options, for a select field. */
@@ -38,7 +39,7 @@ export const Checkbox = ({ label, name, checked, value = 'on', hint }: CheckboxP
 );
 
 /** A label, its control and its error, tied together for screen readers. */
-export const Field = ({ label, error, rows, children, value, ...control }: FieldProps) => {
+export const Field = ({ label, error, rows, hint, children, value, ...control }: FieldProps) => {
   const errorId = `${control.name}-error`;
   const shared = {
     ...control,
@@ -50,6 +51,7 @@ export const Field = ({ label, error, rows, children, value, ...control }: Field
       {/* biome-ignore lint/a11y/noLabelWithoutControl: the control is one of the three below. */}
       <label>
         <span>{label}</span>
+        {hint && <small>{hint}</small>}
         {children ? (
           <select {...shared}>{children}</select>
         ) : rows ? (

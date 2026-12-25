@@ -81,7 +81,7 @@ The complete first version has these features:
 | --- | --- |
 | **Line of days** | The whole project at a glance, with today lit and key dates marked. A project of more than 60 days, or with no end date, shows one month at a time. You say if a date was done, is late or moved. Nothing turns to "done" on its own |
 | **Updates** | Short posts, newest first, with drafts and a preview |
-| **Written for you** | Type a short note, or name the GitHub repository of the project. Dayline writes a draft, and you check it before you publish. It reads the titles of new commits and never the code |
+| **Written for you** | Type a short note, or name the GitHub repository or the Linear project. Dayline writes a draft, and you check it before you publish. It reads the titles of new commits and finished issues, and never the code |
 | **Text, images and videos** | Bold text, lists, links and images in updates and comments. YouTube and Loom links play on the page |
 | **Comments** | Questions and answers stay under the update they belong to |
 | **Answer from the email** | Your client answers the email, and the text appears as a comment. No sign-in |
@@ -97,6 +97,7 @@ The complete first version has these features:
 | **Team** | One team list for the agency. Each team member sees only the projects that you choose |
 | **Scope** | One agreed feature list, with each item planned, in progress or done |
 | **Phases** | For a longer project. Put the features in phases such as Design and Build, with a planned date if you want one. Your client sees them as a roadmap: finished, current and next phases, each with its features. Dayline finds the current phase from the features, so there is nothing more to update |
+| **Phases from Linear** | Optional, and not tested with a real Linear workspace yet. Name the Linear project, and its milestones become the phases, with a count such as "8 of 12 parts ready" that is read each hour. Your client never sees issue titles, people, comments or priorities |
 | **Documents and demos** | Upload files up to 20 MB, or link to what you already keep elsewhere. PDFs open in the browser |
 | **Payment** | Paste links from any payment provider: one for the full amount, one for each part, or both, so that your client can choose. You mark each one as paid |
 | **Archive** | Close a project or a customer without losing it, restore it later, or delete it for good |
@@ -117,6 +118,7 @@ flowchart LR
   mail -. "sign-in codes and notices" .-> people
   people -. "answers by email" .-> app
   github["GitHub"] -. "titles of new work" .-> app
+  linear["Linear"] -. "milestones and counts" .-> app
 ```
 
 | Part | Choice | Why |
@@ -179,7 +181,7 @@ Client work is confidential, so these rules come first:
 - **Emails say little.** They name the project, the update and the person who wrote, with a link. The text of an update or a comment is not in them. For each project, you can choose to put the text of updates in the email. The copy of an approval has the full text, because it is the proof.
 - **Videos load only after a click.** Until then, the browser of your client does not contact YouTube or Loom. Dayline gets the preview picture itself.
 - **Photos lose their hidden data.** A JPEG photo is written again before the upload, so the place where it was taken does not go with it.
-- **Drafts leave out private things.** For a draft, the model gets the name of the project, your note and the titles of new commits. It runs on Workers AI in your own Cloudflare account. Clients never see a draft.
+- **Drafts leave out private things.** For a draft, the model gets the name of the project, your note and the titles of new commits and finished Linear issues. It runs on Workers AI in your own Cloudflare account. Clients never see a draft.
 - **Test settings stay on your computer.** A live site with test or example settings shows no pages until you correct them.
 - **No passwords are stored.** Sign-in codes expire quickly, work once and allow few attempts. The database keeps only hashes of codes and session tokens.
 - **Nobody can lock a client out.** Limits on sign-in codes count each network on its own, and the database keeps only a hash of the network address.

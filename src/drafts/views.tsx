@@ -12,6 +12,10 @@ export interface DraftState {
   error?: string;
 }
 
+/** Dayline can read new work, so a note is optional. */
+export const hasSource = ({ repository, linearProject }: Project) =>
+  repository !== null || linearProject !== null;
+
 interface FormProps {
   project: Project;
   state?: DraftState;
@@ -26,18 +30,18 @@ export const DraftForm = ({ project, state }: FormProps) => (
   >
     <h2>Start with a draft</h2>
     <p>
-      {project.repository
-        ? `Dayline reads the new work in ${project.repository} since your last update. A note is optional.`
+      {hasSource(project)
+        ? `Dayline reads the new work in ${[project.repository, project.linearProject && 'Linear'].filter(Boolean).join(' and ')} since your last update. A note is optional.`
         : 'Type a few words, and Dayline writes the update. You check it before you publish.'}
     </p>
     <Field
-      label={project.repository ? 'Short note (optional)' : 'Short note'}
+      label={hasSource(project) ? 'Short note (optional)' : 'Short note'}
       name="note"
       value={state?.note}
       error={state?.error}
       maxlength={MAX_NOTE}
       rows={2}
-      required={!project.repository}
+      required={!hasSource(project)}
     />
     <div class="draft-row">
       <Field label="Language of the draft" name="language">

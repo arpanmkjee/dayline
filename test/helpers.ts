@@ -151,6 +151,7 @@ export const addProject = (name: string, customerId: string | null = null) =>
       emailText: false,
       remindAfter: 3,
       repository: null,
+      linearProject: null,
       showHours: false,
       agreedHours: null,
       hoursMonthly: false,

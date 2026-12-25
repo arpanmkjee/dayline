@@ -45,6 +45,8 @@ export function sampleProject(today: string): Sample {
       emailText: false,
       remindAfter: 0,
       repository: null,
+      linearProject: null,
+      sourceReadAt: null,
       showHours: false,
       agreedHours: null,
       hoursMonthly: false,

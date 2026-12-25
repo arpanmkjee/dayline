@@ -14,6 +14,7 @@ interface QuietProject {
   start_date: string;
   last_update: string | null;
   repository: string | null;
+  linearProject: string | null;
   /** A draft that waits for the agency. */
   draft_id: string | null;
   remind_after: number;
@@ -25,6 +26,7 @@ async function findQuietProjects(db: D1Database, today: string): Promise<QuietPr
   const { results } = await db
     .prepare(
       `SELECT id, name, start_date, remind_after, reminded_on, repository,
+              linear_project AS linearProject,
               (SELECT id FROM updates WHERE project_id = projects.id AND published_at IS NULL
                ORDER BY created_at DESC, rowid DESC LIMIT 1) AS draft_id,
               (SELECT MAX(published_on) FROM updates WHERE project_id = projects.id) AS last_update
@@ -54,17 +56,17 @@ const describe = (project: QuietProject, today: string, origin: string | null) =
     : `${line}\n${updates}/new`;
 };
 
-/** Each draft needs GitHub and the model. The others get a link to an empty form. */
+/** Each draft needs GitHub or Linear, and the model. The others get a link to an empty form. */
 const MAX_DRAFTS = 8;
 
 /**
- * Writes a draft for each project that has a repository with new work and no
+ * Writes a draft for each project that has new work on GitHub or in Linear and no
  * draft yet. The agency only checks it. A draft that fails must not stop the
  * reminder.
  */
 async function prepareDrafts(env: Bindings, projects: QuietProject[]): Promise<QuietProject[]> {
   const chosen = projects
-    .filter(({ repository, draft_id }) => repository && !draft_id)
+    .filter(({ repository, linearProject, draft_id }) => (repository || linearProject) && !draft_id)
     .slice(0, MAX_DRAFTS);
   const ids = new Map<string, string>();
   for (const project of chosen) {
