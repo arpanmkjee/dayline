@@ -25,7 +25,7 @@ export interface Bindings {
   RESEND_API_KEY?: string;
   /** Reads the repositories of the projects. Only private ones need it. */
   GITHUB_TOKEN?: string;
-  /** Reads the phases of the projects that name a project in Linear. */
+  /** Reads the phases of the projects that name a project in Linear, and sends the reported problems there. */
   LINEAR_API_KEY?: string;
   /** Writes the drafts. Without it, a draft is a plain list. */
   AI?: Ai;

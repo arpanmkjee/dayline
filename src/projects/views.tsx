@@ -480,7 +480,7 @@ export const ProjectForm = ({ projectId, customers, values, errors = {} }: FormP
           name="linear"
           value={values.linear}
           error={errors.linear}
-          hint="Paste the address of the project page in Linear. Your customer sees the names and dates of the milestones, and how many issues are finished. They see nothing else from Linear."
+          hint="Paste the address of the project page in Linear. Your customer sees the names and dates of the milestones, and how many issues are finished. They see nothing else from Linear. If they can report problems, each report becomes an issue there."
           maxlength={400}
         />
         <Checkbox

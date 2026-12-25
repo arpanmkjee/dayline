@@ -26,6 +26,8 @@ export interface Problem {
   reportedOn: string;
   /** The day of the last change of the state. */
   stateOn: string;
+  /** The issue in Linear. Only the agency may see it. */
+  issueUrl: string | null;
   /** The report comes first, then the comments. There is always a report. */
   messages: ProblemMessage[];
 }
@@ -34,7 +36,7 @@ export type NewProblemMessage = Omit<ProblemMessage, 'images'> & { userId: strin
 
 type ProblemRow = Omit<Problem, 'messages'>;
 
-const COLUMNS = 'id, state, reported_on AS reportedOn, state_on AS stateOn';
+const COLUMNS = 'id, state, reported_on AS reportedOn, state_on AS stateOn, issue_url AS issueUrl';
 
 /**
  * Open problems first, the newest at the top. Then those that changed last.

@@ -12,6 +12,7 @@ import { withProject } from '../projects/middleware';
 import { showProject } from '../projects/page';
 import type { NoticeKey } from '../ui/notices';
 import { MAX_COMMENT } from '../updates/form';
+import { reopenIssue, sendReports } from './linear';
 import { announceProblemMessage, announceReopened } from './notices';
 import {
   addProblem,
@@ -86,6 +87,12 @@ problemRoutes.post(PROBLEMS, withProject, withSwitch, async (c) => {
   const ids = images.map((image) => image.id);
   await setImages(c.env.DB, viewer, project.id, { problemMessageId: messageId }, ids);
   announce(c, messageId, id, true);
+  // The next hour tries again when Linear does not answer now.
+  c.executionCtx.waitUntil(
+    sendReports(c.env, new URL(c.req.url).origin, project).catch((cause) =>
+      console.error('A report did not arrive in Linear.', cause),
+    ),
+  );
   return back(c, id, viewer.role === 'agency' ? 'problem-added' : 'problem-reported');
 });
 
@@ -124,6 +131,11 @@ problemRoutes.post(`${PROBLEM}/reopen`, withProject, withSwitch, async (c) => {
       stateAt: changed.stateAt,
       person: viewer.name,
     }).catch((cause) => console.error('The email about a problem was not sent.', cause)),
+  );
+  c.executionCtx.waitUntil(
+    reopenIssue(c.env, id).catch((cause) =>
+      console.error('An issue in Linear was not opened again.', cause),
+    ),
   );
   return back(c, id, 'problem-reopened');
 });

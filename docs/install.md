@@ -44,7 +44,7 @@ The command opens Cloudflare in your browser to sign you in, and then asks these
 | Address for answers | Turns answers by email into comments. Type `none` for now, and add it later with [Answers by email](#answers-by-email). |
 | Demo data | Adds made-up customers and projects. The answer is no unless you type `y`. |
 | API key of Resend | The key from step 1. The terminal does not show it. |
-| Linear key | Only for phases from Linear. See [Phases from Linear](#phases-from-linear). |
+| Linear key | Only for [phases](#phases-from-linear) and [reported problems](#problems-in-linear) in Linear. |
 | GitHub token | Only for drafts from private repositories. See [Drafts from GitHub](#drafts-from-github). |
 | European Union | Stores the database and the files only there. You cannot change this later. Cloudflare can still keep short-lived copies of uploaded files [in other places](https://developers.cloudflare.com/kv/reference/data-location/). |
 
@@ -108,7 +108,7 @@ If you plan in [Linear](https://linear.app), Dayline can fill the phases of a pr
 > [!NOTE]
 > This connection has automated tests with made-up answers, but nobody has tested it with a real Linear workspace yet. Compare the first counts with Linear before you show them to a client.
 
-1. In Linear, make a [personal API key](https://linear.app/settings/account/security). Give it only the **Read** permission, and only the teams of your client projects. An admin may first have to allow keys for members.
+1. In Linear, make a [personal API key](https://linear.app/settings/account/security). Give it only the **Read** permission, or **Read** and **Write** if [reported problems](#problems-in-linear) become issues. Give it only the teams of your client projects. An admin may first have to allow keys for members.
 2. Run `npm run deploy -- --edit` and paste the key when it asks.
 3. In Dayline, open **Edit project** and paste the address of the project page in Linear.
 
@@ -118,6 +118,17 @@ Each milestone becomes a phase with its name, its target date and a count such a
 - Dayline does not ask Linear for issue titles, people, comments or priorities to make the phases. It reads the titles of finished issues only for the draft of an update, which only you see until you publish it.
 - When Linear does not answer, your client keeps the last numbers, and the project page tells you after some hours.
 - Without the address, the phases that have features stay as your own, and the others go away.
+
+## Problems in Linear
+
+In a project that names a Linear project, and where your client can report problems, each open report also becomes an issue in Linear. The key then needs the **Write** permission too. Like the phases, this has automated tests only.
+
+- The issue has the text of the report, the name of the person and a link to the report in Dayline. Pictures stay in Dayline.
+- Dayline reads the states every hour. An issue that is started shows "In progress" to your client. A completed issue shows "Fixed", and your client gets an email.
+- A canceled or duplicate issue changes nothing, because your client needs an answer from you. Write it in Dayline with "Not in the scope".
+- "Still a problem" moves the issue back to the first state that is not started.
+- Your client sees only what was reported in Dayline. Your other issues, and all comments in Linear, stay in Linear.
+- When Linear does not answer, the report is still in Dayline, and Dayline tries again every hour.
 
 ## Demo data
 
