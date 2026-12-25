@@ -1,9 +1,8 @@
 import type { Approval } from '../approvals/repository';
 import { useWords } from '../i18n';
-import { askedPayments } from '../plan/payments';
 import type { Plan } from '../plan/repository';
 import type { Request } from '../requests/repository';
-import { Needs } from './answers';
+import { isNeeded, Needs } from './answers';
 import { daysTaken, formatDate } from './days';
 import type { Project } from './repository';
 import { type Result, resultOf } from './status';
@@ -22,7 +21,7 @@ interface FinishProps {
 
 /** How a finished project went. It takes the place of the three answers. */
 export const Finish = (props: FinishProps) => {
-  const { project, plan, requests, approvals, today, isAgency } = props;
+  const { project, plan, today, isAgency } = props;
   const t = useWords();
   const { startDate, dayCount, finishedOn, archivedOn } = project;
   if (!finishedOn) return null;
@@ -32,14 +31,10 @@ export const Finish = (props: FinishProps) => {
   const others = (['moved', 'late', 'open'] as const)
     .filter((result) => count(result) > 0)
     .map((result) => t.finish[result](count(result)));
-  // The customer can still owe something, such as an approval or a payment.
-  const isNeeded =
-    props.payPath !== undefined ||
-    askedPayments(plan.payments).length > 0 ||
-    approvals.some(({ approved }) => !approved) ||
-    requests.some(({ receivedOn }) => !receivedOn);
   return (
     <div class="answers">
+      {/* The customer can still owe something, such as an approval or a payment. */}
+      {!isAgency && !archivedOn && isNeeded(props) && <Needs {...props} />}
       <section class="answer" aria-labelledby="finish-days">
         <h2 id="finish-days">{t.finish.time}</h2>
         <p class="answer-text">{t.finish.days(daysTaken(startDate, finishedOn))}</p>
@@ -61,7 +56,6 @@ export const Finish = (props: FinishProps) => {
           )}
         </section>
       )}
-      {!isAgency && !archivedOn && isNeeded && <Needs {...props} />}
     </div>
   );
 };

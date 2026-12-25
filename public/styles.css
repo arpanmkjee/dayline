@@ -900,6 +900,7 @@ body:has(.sky) .tab[aria-current] {
   }
 }
 .columns aside h2,
+.columns .card h2,
 .preview h2 {
   font-size: 30px;
 }
@@ -1059,6 +1060,13 @@ ol.prose {
 }
 .update {
   border-top: 1px solid #e3cdb9;
+}
+.older {
+  padding-top: 16px;
+  border-top: 1px solid #e3cdb9;
+}
+.older > .update:first-of-type {
+  margin-top: 16px;
 }
 .update > details > summary {
   position: relative;

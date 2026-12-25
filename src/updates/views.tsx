@@ -147,6 +147,9 @@ export const hasNews = ({
   updates.length > 0 ||
   (project.showHours && project.agreedHours !== null);
 
+/** The older ones open with a click, so that a long project keeps a short page. */
+const SHOWN = 5;
+
 export const UpdateList = ({
   project,
   updates,
@@ -158,6 +161,20 @@ export const UpdateList = ({
 }: ListProps) => {
   const t = useWords();
   if (!hasNews({ project, updates, viewer })) return null;
+  const newest = updates.find(({ publishedOn }) => publishedOn);
+  const older = updates.slice(SHOWN);
+  const card = (update: Update) => (
+    <UpdateCard
+      project={project}
+      update={update}
+      viewer={viewer}
+      failed={failed}
+      isClosed={isSample || project.archivedOn !== null}
+      sharedPath={sharedPath}
+      today={today}
+      isOpen={!update.publishedOn || update === newest}
+    />
+  );
   return (
     <section class="stack" aria-labelledby="updates">
       <div class="heading-row">
@@ -178,18 +195,13 @@ export const UpdateList = ({
       {updates.length === 0 && viewer.role === 'agency' && (
         <p class="card">There are no updates yet. {UNSEEN}</p>
       )}
-      {updates.map((update) => (
-        <UpdateCard
-          project={project}
-          update={update}
-          viewer={viewer}
-          failed={failed}
-          isClosed={isSample || project.archivedOn !== null}
-          sharedPath={sharedPath}
-          today={today}
-          isOpen={!update.publishedOn || update === updates.find(({ publishedOn }) => publishedOn)}
-        />
-      ))}
+      {updates.slice(0, SHOWN).map(card)}
+      {older.length > 0 && (
+        <details class="older" open={older.some(({ id }) => failed?.form === `comment-${id}`)}>
+          <summary>{t.updates.older(older.length)}</summary>
+          {older.map(card)}
+        </details>
+      )}
     </section>
   );
 };

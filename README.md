@@ -58,7 +58,7 @@ A project can also be long, or have no end date, such as monthly support. The li
 
 Three cards answer what clients ask most: What is new? What is next? What do you need from me?
 
-The newest update is open, and older ones open with a click. Clients can ask a question under each one, and the answer stays there instead of getting lost in email.
+The newest update is open, and older ones open with a click. A long project shows the newest five, with one link to the older ones. Clients can ask a question under each one, and the answer stays there instead of getting lost in email.
 
 ## What you see
 

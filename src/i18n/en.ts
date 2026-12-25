@@ -110,6 +110,8 @@ export const en = {
     late: (title: string) => `${title} is late.`,
     lateCount: (count: number) => `${count} dates are late.`,
     next: (title: string, when: string) => `Next: ${title}, ${when}`,
+    /** The date of a phase is its last day, so it is the phase that is ready then. */
+    phaseReady: (phase: string) => `${phase} ready`,
     nextMoved: (title: string, when: string, from: string) =>
       `Next: ${title}, ${when}, moved from ${from}`,
     needNothing: 'We need nothing from you.',
@@ -171,6 +173,7 @@ export const en = {
     comments: 'Comments',
     ask: 'Your question or comment',
     question: 'Ask a question',
+    older: (count: number) => `Show older updates (${count})`,
     commentCount: (count: number) => (count === 1 ? '1 comment' : `${count} comments`),
     send: 'Send',
     signIn: 'Sign in to comment',
