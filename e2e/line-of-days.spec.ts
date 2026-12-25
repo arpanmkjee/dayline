@@ -25,6 +25,8 @@ test('a picked day shows what happened, without a reload', async ({ page }) => {
   await form.getByRole('button', { name: 'Add a date' }).click();
   await expect(page.locator('.line-mark')).toHaveText('First demo');
 
+  // Before the script runs, the days are only links.
+  await page.waitForLoadState();
   const address = page.url();
   const detail = page.locator('.line-detail');
   await expect(detail).toContainText('Nothing is listed for this day.');
@@ -36,6 +38,8 @@ test('a picked day shows what happened, without a reload', async ({ page }) => {
 
 test('a finger or the mouse slides along the line', async ({ page }) => {
   await addProject(page, { start: daysFromToday(0), days: 10 });
+  // Before the script runs, the days are only links.
+  await page.waitForLoadState();
   const days = page.locator('.line-day');
   const middle = async (index: number) => {
     const box = await days.nth(index).boundingBox();
