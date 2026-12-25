@@ -62,8 +62,8 @@ INSERT INTO features (id, project_id, title, status, created_at, phase_id) VALUE
   ('00000000-0000-4000-8000-000000001081', '00000000-0000-4000-8000-0000000000b6', 'Trial with 20 patients', 'planned', unixepoch(), '00000000-0000-4000-8000-000000001072'),
   ('00000000-0000-4000-8000-000000001082', '00000000-0000-4000-8000-0000000000b6', 'Changes after the trial', 'planned', unixepoch(), '00000000-0000-4000-8000-000000001072'),
   ('00000000-0000-4000-8000-000000001083', '00000000-0000-4000-8000-0000000000b6', 'Move the patient data', 'planned', unixepoch(), '00000000-0000-4000-8000-000000001073');
-INSERT INTO updates (id, project_id, title, body, created_at, published_at, published_on, author_name) VALUES
-  ('00000000-0000-4000-8000-000000001084', '00000000-0000-4000-8000-0000000000b6', 'Patients can see their visits', 'The list shows past and coming visits. Test results are next.', unixepoch('now', '-2 days'), unixepoch('now', '-2 days'), date('now', '-2 days'), 'Maya Rao');
+INSERT INTO updates (id, project_id, title, body, created_at, published_at, published_on) VALUES
+  ('00000000-0000-4000-8000-000000001084', '00000000-0000-4000-8000-0000000000b6', 'Patients can see their visits', 'The list shows past and coming visits. Test results are next.', unixepoch('now', '-2 days'), unixepoch('now', '-2 days'), date('now', '-2 days'));
 
 INSERT INTO project_team (project_id, user_id) VALUES
   ('00000000-0000-4000-8000-0000000000b1', '00000000-0000-4000-8000-0000000000a5'),
