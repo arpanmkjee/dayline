@@ -1274,18 +1274,6 @@ ol.prose {
 .phase > .row {
   min-height: 44px;
 }
-.phase > details > summary {
-  width: auto;
-  list-style: none;
-  text-decoration: none;
-}
-.phase > details > summary::-webkit-details-marker {
-  display: none;
-}
-.phase > details > summary strong {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
 .phase .rows {
   margin: 6px 0 0;
   padding-inline-start: 14px;
@@ -1312,6 +1300,304 @@ ol.prose {
 }
 .save-features {
   margin-top: 16px;
+}
+
+/* The roadmap of a customer: the phases as parts of one sky, from night to daylight */
+.roadmap {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.road {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  box-shadow: 0 14px 40px rgb(27 33 64 / 14%);
+}
+.road ol {
+  display: flex;
+  min-height: 430px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.part {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  background: var(--part);
+  --mark: var(--ink);
+  transition: flex-grow 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.part:has(> [open]) {
+  flex-grow: 3.9;
+}
+.part-sunrise {
+  --part: #ffc08f;
+  background: linear-gradient(#ffc08f, #ffdcb8);
+}
+:is([class*="part-night-"], .part-day-0, .part-day-1, .part-day-2) {
+  color: #fff;
+  --mark: #ffd9a8;
+}
+.part-night-0,
+.part-day-0 {
+  --part: #1b2140;
+}
+.part-night-1 {
+  --part: #282b58;
+}
+.part-night-2 {
+  --part: #393468;
+}
+.part-night-3 {
+  --part: #4c4077;
+}
+.part-night-4 {
+  --part: #5f4c82;
+}
+.part-dawn-0 {
+  --part: #fff1e0;
+}
+.part-dawn-1 {
+  --part: #f9e9dc;
+}
+.part-dawn-2 {
+  --part: #eeebea;
+}
+.part-dawn-3 {
+  --part: #e0eaf0;
+}
+.part-dawn-4 {
+  --part: #cfe2ef;
+}
+.part-day-1 {
+  --part: #43396f;
+}
+.part-day-2 {
+  --part: #874a6b;
+}
+.part-day-3 {
+  --part: #ffb98a;
+}
+.part-day-4 {
+  --part: #ffdfbf;
+}
+.part-day-5 {
+  --part: #cfe4f2;
+}
+.part summary {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: auto;
+  padding-block: 24px 0;
+  padding-inline: 16px 8px;
+  list-style: none;
+  text-decoration: none;
+}
+.part summary::-webkit-details-marker {
+  display: none;
+}
+/* The full part opens with a click, not only its words. */
+.part summary::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+}
+.part [open] > summary::after {
+  pointer-events: none;
+}
+.part details:not([open]) > summary:hover::after {
+  background: rgb(255 122 61 / 10%);
+}
+.part summary:focus-visible {
+  outline: 0;
+}
+.part summary:focus-visible::after {
+  border-radius: 22px;
+  outline: 3px solid currentcolor;
+  outline-offset: -8px;
+}
+.part-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 20px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.part-now {
+  flex: none;
+  width: 18px;
+  aspect-ratio: 1;
+  margin-inline: 4px;
+  border: 2.5px solid #fff;
+  border-radius: 50%;
+  background: var(--sun);
+  box-shadow: 0 0 0 5px rgb(255 122 61 / 35%);
+}
+.part h3 {
+  display: -webkit-box;
+  overflow: hidden;
+  font-family: var(--serif);
+  font-size: 19.5px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 8;
+}
+:lang(ar) .part h3 {
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+.part [open] > summary {
+  padding-inline: 30px;
+}
+.part [open] > summary h3 {
+  display: block;
+  font-size: 38px;
+  hyphens: manual;
+}
+/* An open part has the full date below its name. */
+.part [open] .part-date {
+  display: none;
+}
+.part-body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 10px 30px 116px;
+  animation: part-body 0.4s ease-out;
+}
+@keyframes part-body {
+  from {
+    opacity: 0;
+  }
+}
+.part-when {
+  font-size: 19px;
+  font-weight: 500;
+}
+.part-progress svg {
+  display: block;
+  margin-bottom: 8px;
+  fill: var(--mark);
+}
+[dir="rtl"] .part-progress svg {
+  transform: scaleX(-1);
+}
+.part-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.part-items li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 7px;
+}
+.part-items bdi {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.part-items small {
+  flex: none;
+  font-size: 15px;
+  font-weight: 600;
+}
+.part-mark {
+  flex: none;
+  fill: none;
+  stroke: var(--mark, var(--ink));
+  stroke-width: 2;
+}
+.part-mark path {
+  stroke: var(--part, var(--ground));
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.part-mark-full,
+.part-mark .part-mark-half {
+  fill: var(--mark, var(--ink));
+}
+.part-mark .part-mark-half {
+  stroke: none;
+}
+.road-hills {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  width: 100%;
+  height: 112px;
+  pointer-events: none;
+}
+.road-others .part-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 32px;
+  margin-top: 6px;
+}
+@media (max-width: 1080px) {
+  .road ol {
+    flex-direction: column;
+    min-height: 0;
+  }
+  .part,
+  .part:has(> [open]) {
+    flex: none;
+  }
+  .part summary {
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 68px;
+    padding: 18px 20px;
+  }
+  .part-label {
+    flex: none;
+    max-width: 48%;
+    text-align: end;
+  }
+  .part [open] > summary {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 22px 20px 0;
+  }
+  .part [open] .part-label {
+    max-width: none;
+  }
+  .part [open] > summary h3 {
+    font-size: 32px;
+  }
+  .part-body {
+    padding: 10px 20px 28px;
+  }
+  .part:last-child {
+    padding-bottom: 50px;
+  }
+  .road-hills {
+    height: 58px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .part {
+    transition: none;
+  }
+  .part-body {
+    animation: none;
+  }
 }
 
 /* Customers */
