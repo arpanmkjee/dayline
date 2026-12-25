@@ -384,7 +384,7 @@ fieldset.choices {
 .form-grid > h2,
 .form-grid > .actions,
 .form-grid > .check,
-.form-grid > .field:has(textarea) {
+.form-grid > .field:has(textarea, small) {
   grid-column: 1 / -1;
 }
 /* These fields mean nothing while the hours are off. */

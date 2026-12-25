@@ -96,20 +96,21 @@ const PhaseTools = ({
             )}
           </div>
         </form>
+        {(phase.source || phase.isHidden) && (
+          <form method="post" action={`${path}/hidden`}>
+            <button
+              type="submit"
+              name="hidden"
+              value={phase.isHidden ? 'no' : 'yes'}
+              class="button button-light"
+            >
+              {phase.isHidden ? 'Show to customer' : 'Hide from customer'}
+              <span class="visually-hidden">: {phase.title}</span>
+            </button>
+          </form>
+        )}
       </details>
-      {phase.source || phase.isHidden ? (
-        <form method="post" action={`${path}/hidden`}>
-          <button
-            type="submit"
-            name="hidden"
-            value={phase.isHidden ? 'no' : 'yes'}
-            class="button button-light"
-          >
-            {phase.isHidden ? 'Show to customer' : 'Hide from customer'}
-            <span class="visually-hidden">: {phase.title}</span>
-          </button>
-        </form>
-      ) : (
+      {!phase.source && !phase.isHidden && (
         <RemoveForm action={`${path}/remove`} title={phase.title} />
       )}
     </div>
