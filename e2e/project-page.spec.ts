@@ -109,7 +109,7 @@ test('the agency changes features and links, and the customer sees them', async 
   await expect(visitor.getByText('Remove')).toHaveCount(0);
 });
 
-test('the customer sees the features of the current phase first', async ({ page, browser }) => {
+test('the customer sees the phases as a roadmap', async ({ page, browser }) => {
   const customer = await addCustomer(page);
   const project = await addProject(page, { start: daysFromToday(0), company: customer.company });
   for (const title of ['Design', 'Build']) {
@@ -135,11 +135,17 @@ test('the customer sees the features of the current phase first', async ({ page,
   const visitor = await newVisitor(browser);
   await signIn(visitor, customer.email);
   await visitor.goto(project.path);
-  const features = visitor.getByRole('region', { name: 'What you get' });
-  await expect(features.getByText('Checkout')).toBeVisible();
-  await expect(features.getByText('Sketches')).toBeHidden();
-  await features.getByText('Design').click();
-  await expect(features.getByText('Sketches')).toBeVisible();
+  const roadmap = visitor.getByRole('region', { name: 'Roadmap' });
+  await expect(roadmap.getByText('Phase 2 of 2')).toBeVisible();
+  await expect(roadmap.getByText('Checkout')).toBeVisible();
+  await expect(roadmap.getByText('Sketches')).toBeHidden();
+  expect((await new AxeBuilder({ page: visitor }).analyze()).violations).toEqual([]);
+  // The full part opens, also far below its name.
+  const design = roadmap.getByRole('listitem').filter({ hasText: 'Design' });
+  const box = await design.boundingBox();
+  await design.click({ position: { x: 30, y: (box?.height ?? 0) - 12 } });
+  await expect(roadmap.getByText('Sketches')).toBeVisible();
+  await expect(roadmap.getByText('Checkout')).toBeHidden();
   expect((await new AxeBuilder({ page: visitor }).analyze()).violations).toEqual([]);
 });
 

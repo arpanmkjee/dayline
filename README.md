@@ -95,7 +95,7 @@ The complete first version has these features:
 | **Reminders** | You get an email when a project had no update for some days. You choose how many |
 | **Team** | One team list for the agency. Each team member sees only the projects that you choose |
 | **Scope** | One agreed feature list, with each item planned, in progress or done |
-| **Phases** | For a longer project. Put the features in phases such as Design and Build, with a planned date if you want one. Your client sees the features of the current phase, and opens the others with a click. Dayline finds the current phase from the features, so there is nothing more to update |
+| **Phases** | For a longer project. Put the features in phases such as Design and Build, with a planned date if you want one. Your client sees them as a roadmap: finished, current and next phases, each with its features. Dayline finds the current phase from the features, so there is nothing more to update |
 | **Documents and demos** | Upload files up to 20 MB, or link to what you already keep elsewhere. PDFs open in the browser |
 | **Payment** | Paste links from any payment provider: one for the full amount, one for each part, or both, so that your client can choose. You mark each one as paid |
 | **Archive** | Close a project or a customer without losing it, restore it later, or delete it for good |
