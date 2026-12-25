@@ -1,4 +1,4 @@
-import { checkText, type Parsed, result } from '../lib/form';
+import { checkText, checkUrl, type Parsed, result } from '../lib/form';
 import { isDate } from '../projects/days';
 import {
   FEATURE_STATUSES,
@@ -18,7 +18,6 @@ import {
 } from './repository';
 
 const MAX_TITLE = 90;
-const MAX_URL = 2000;
 export const MAX_AMOUNT = 30;
 
 const isKeyOf = <Key extends string>(options: Record<Key, string>, value: string): value is Key =>
@@ -86,13 +85,6 @@ export const parseMilestoneStatus = (value: string): MilestoneStatus | null =>
 
 export const parseMove = (values: { date: string }): Parsed<string, 'date'> =>
   result(values.date, { date: isDate(values.date) ? undefined : 'Enter the new date.' });
-
-/** Only https, so a link can never run a script or open an unsafe page. */
-function checkUrl(value: string): string | undefined {
-  if (value.length > MAX_URL || !URL.canParse(value) || new URL(value).protocol !== 'https:') {
-    return 'Enter a full link that starts with https://.';
-  }
-}
 
 export function parseLink(values: {
   title: string;

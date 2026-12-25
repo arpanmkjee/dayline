@@ -189,3 +189,7 @@ INSERT INTO links (id, project_id, kind, title, url, created_at) VALUES
 INSERT INTO payments (id, project_id, kind, label, amount, url, status, created_at) VALUES
   ('00000000-0000-4000-8000-000000001051', '00000000-0000-4000-8000-0000000000b1', 'part', 'First half', '$2,400', 'https://example.com/pay', 'paid', unixepoch()),
   ('00000000-0000-4000-8000-000000001052', '00000000-0000-4000-8000-0000000000b1', 'part', 'Second half', '$2,400', 'https://example.com/pay', 'due', unixepoch());
+
+INSERT INTO invoices (payment_id, number, url, created_at) VALUES
+  ('00000000-0000-4000-8000-000000001051', '2027-014', 'https://example.com/invoice', unixepoch()),
+  ('00000000-0000-4000-8000-000000001052', '2027-021', 'https://example.com/invoice', unixepoch());

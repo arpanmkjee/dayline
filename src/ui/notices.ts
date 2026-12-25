@@ -23,6 +23,8 @@ const NOTICES = {
   'payment-due': 'Marked as not paid.',
   'payment-asked': 'Your customer sees this payment at the top of the page now.',
   'payment-not-asked': 'The payment is no longer at the top of the page of your customer.',
+  'invoice-added': 'Invoice saved. Your customer sees it next to the payment.',
+  'invoice-removed': 'Invoice removed.',
   'file-added': 'File uploaded.',
   'file-removed': 'File removed.',
   'update-saved': 'Update saved.',

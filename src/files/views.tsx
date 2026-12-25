@@ -39,7 +39,7 @@ export const UploadForm = ({ projectPath }: { projectPath: string }) => (
       method="post"
       action={`${projectPath}/files`}
       class="stack"
-      data-upload
+      data-upload={`${projectPath}/files`}
       data-max-size={MAX_FILE_SIZE}
     >
       <div class="field">

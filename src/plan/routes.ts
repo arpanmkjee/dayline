@@ -1,5 +1,6 @@
 import { type Context, Hono } from 'hono';
 import type { AppEnv } from '../env';
+import { emptyTrash } from '../files/trash';
 import { readFields, readForm } from '../lib/form';
 import { ID, idParam } from '../lib/id';
 import { withProject } from '../projects/middleware';
@@ -188,5 +189,7 @@ paymentRoutes.post(`${PAYMENT}/asked`, withProject, async (c) => {
 paymentRoutes.post(`${PAYMENT}/remove`, withProject, async (c) => {
   const id = c.req.param('paymentId');
   const removed = await removeFrom(c.env.DB, 'payments', c.var.project.id, id);
+  // Its invoice goes with it.
+  c.executionCtx.waitUntil(emptyTrash(c.env));
   return removed ? back(c, 'payment-removed') : c.notFound();
 });

@@ -16,6 +16,7 @@ export interface FailedForm {
     | 'problem'
     | `problem-${string}`
     | `scope-${string}`
+    | `invoice-${string}`
     | `phase-${string}`
     | `move-${string}`
     | `comment-${string}`;

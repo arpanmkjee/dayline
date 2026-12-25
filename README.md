@@ -104,11 +104,12 @@ The complete first version has these features:
 | **Problems in Linear** | Optional, and not tested with a real Linear workspace yet. In a project with a Linear project, each reported problem becomes an issue, and its state comes back every hour. When you complete the issue, your client sees "Fixed" and gets the email |
 | **Documents and demos** | Upload files up to 20 MB, or link to what you already keep elsewhere. PDFs open in the browser |
 | **Payment** | Paste links from any payment provider: one for the full amount, one for each part, or both, so that your client can choose. Ask for one when it is time to pay, and it moves to the top of the page. You mark each one as paid |
+| **Invoice** | Add your invoice to a payment, as a PDF up to 5 MB or as a link. Your client opens it next to the payment button, and it stays there after the payment. Dayline does not make invoices |
 | **Archive** | Close a project or a customer without losing it, restore it later, or delete it for good |
 | **Public link** | Your client opens the project from a link, with no sign-in. It is on for each new project, and you can turn it off |
 | **Sign-in by email** | A one-time code to comment, open documents or pay, with no password to forget |
 
-Dayline leaves out chat, task boards, timers, timesheets, hourly rates, invoices and card processing. A feature belongs here only if it helps a client see where the project stands.
+Dayline leaves out chat, task boards, timers, timesheets, hourly rates, making invoices and card processing. A feature belongs here only if it helps a client see where the project stands.
 
 ## How it works
 
@@ -154,6 +155,7 @@ erDiagram
   phases |o--o{ features : "groups"
   projects ||--o{ features : "has scope"
   projects ||--o{ payments : "asks for"
+  payments ||--o| invoices : "can have"
   projects ||--o{ milestones : "has dates"
   projects ||--o{ links : "has documents and demos"
   projects ||--o{ files : "has uploaded"
@@ -178,12 +180,12 @@ erDiagram
 
 Client work is confidential, so these rules come first:
 
-- **The public link only reads.** It has a random part that nobody can guess, but anyone who gets the link can read the project, with its updates, comments, dates, features and demos. Documents, the payment, the hours and reported problems stay behind the sign-in. You can replace the link or turn it off for each project, and the earlier link stops at once. A project that moves to another client gets a new link.
+- **The public link only reads.** It has a random part that nobody can guess, but anyone who gets the link can read the project, with its updates, comments, dates, features and demos. Documents, the payment and its invoice, the hours and reported problems stay behind the sign-in. You can replace the link or turn it off for each project, and the earlier link stops at once. A project that moves to another client gets a new link.
 - **Signed-in clients see only their own projects.** Each project belongs to one company. The server checks access on every request, and [automated tests](test/access.test.ts) prove that one client cannot reach another client's project.
 - **Clients can comment, approve and report problems, and nothing else.** A comment or a report can contain images, with limits on size and number. Only the agency can change a project.
 - **Nobody approves without a sign-in.** Neither the public link nor an email can approve anything, and the agency can never approve for a client. The text cannot change after you ask. The record cannot change either, and it stays when the project or the client is deleted. It shows who approved what and when. It is not a qualified electronic signature, so use a signed contract where the law asks for one.
 - **An answer by email needs two things.** Each email has its own secret answer address for one person and one update, and the answer must come from the address of that person. Anything else is sent back. These secrets, and the link to the email settings, open no page of a project.
-- **Team members see only their projects.** On these, they write updates, answer comments, and change features, dates and files. Only the owner sees customers and payments, and only the owner manages the team.
+- **Team members see only their projects.** On these, they write updates, answer comments, and change features, dates and files. Only the owner sees customers, payments and invoices, and only the owner manages the team.
 - **Emails say little.** They name the project, the update and the person who wrote, with a link. The text of an update, a comment or a problem is not in them. For each project, you can choose to put the text of updates in the email. The copy of an approval has the full text, because it is the proof.
 - **Videos load only after a click.** Until then, the browser of your client does not contact YouTube or Loom. Dayline gets the preview picture itself.
 - **Photos lose their hidden data.** A JPEG photo is written again before the upload, so the place where it was taken does not go with it.
@@ -210,6 +212,7 @@ Did you find a security problem? Please [report it in private](SECURITY.md).
 - [x] Add one command that installs and updates Dayline
 - [x] Add a team, images and videos, reminders, invitations and the archive
 - [x] Let a client pay in full or in parts
+- [x] Show the invoice next to each payment
 - [x] Add languages, answers by email, approvals, email choices and drafts
 - [x] Show the hours of projects that a client pays by the hour
 - [x] Support long projects and projects without an end date
