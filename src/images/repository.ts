@@ -9,6 +9,9 @@ export interface Image {
 
 const DAY = 24 * 60 * 60;
 
+/** A picture that belongs to no message yet. */
+const UNUSED = 'update_id IS NULL AND comment_id IS NULL AND problem_message_id IS NULL';
+
 /**
  * Adds the row first, because the daily limit is part of the insert, so
  * parallel uploads cannot pass it. Returns null when the limit is reached.
@@ -53,6 +56,7 @@ export async function addImage(
 /**
  * The pictures with these ids that the viewer can see. Customers do not get
  * the pictures of a draft, or those of a message that somebody else still writes.
+ * A visitor with the public link has no id, and gets no pictures of problems.
  * The caller must have checked that the viewer can see the project.
  */
 export async function findImages(
@@ -66,7 +70,7 @@ export async function findImages(
     viewer.role === 'agency'
       ? '?3 IS NOT NULL'
       : `(images.comment_id IS NOT NULL OR updates.published_at IS NOT NULL
-          OR images.uploaded_by = ?3)`;
+          OR images.uploaded_by = ?3 OR (images.problem_message_id IS NOT NULL AND ?3 <> ''))`;
   const { results } = await db
     .prepare(
       `SELECT images.id, images.name, images.type
@@ -81,7 +85,7 @@ export async function findImages(
 }
 
 /**
- * Makes these the pictures of an update or a comment, and deletes others that
+ * Makes these the pictures of an update, a comment or a problem, and deletes others that
  * it had. People can only use their own new pictures. The caller must empty the
  * file trash.
  */
@@ -89,18 +93,22 @@ export async function setImages(
   db: D1Database,
   viewer: Viewer,
   projectId: string,
-  message: { updateId: string } | { commentId: string },
+  message: { updateId: string } | { commentId: string } | { problemMessageId: string },
   ids: string[],
 ): Promise<void> {
   const [column, id] =
-    'updateId' in message ? ['update_id', message.updateId] : ['comment_id', message.commentId];
+    'updateId' in message
+      ? ['update_id', message.updateId]
+      : 'commentId' in message
+        ? ['comment_id', message.commentId]
+        : ['problem_message_id', message.problemMessageId];
   const list = JSON.stringify(ids);
   await db.batch([
     db
       .prepare(
         `UPDATE images SET ${column} = ?1
          WHERE id IN (SELECT value FROM json_each(?2)) AND project_id = ?3 AND uploaded_by = ?4
-           AND update_id IS NULL AND comment_id IS NULL`,
+           AND ${UNUSED}`,
       )
       .bind(id, list, projectId, viewer.userId),
     db
@@ -115,6 +123,6 @@ export async function setImages(
 /** Pictures of messages that were never sent. The caller must empty the file trash. */
 export const deleteUnusedImages = (db: D1Database) =>
   db
-    .prepare('DELETE FROM images WHERE update_id IS NULL AND comment_id IS NULL AND created_at < ?')
+    .prepare(`DELETE FROM images WHERE ${UNUSED} AND created_at < ?`)
     .bind(nowInSeconds() - DAY)
     .run();
