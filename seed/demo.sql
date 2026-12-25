@@ -201,13 +201,13 @@ INSERT INTO testimonials (id, project_id, user_id, person_name, company, words, 
 -- The home page of the freelancer. It is off, and the owner sees it under "Preview".
 UPDATE home_page SET
   title = 'Online shops that open on the day we agreed.',
-  intro = 'I am Maya Rao, a web developer in Lisbon. I design and build shops for small brands.',
+  intro = 'I am a web developer in Lisbon. I design and build shops for small brands.',
   about = 'I work alone, so you speak with the person who builds your shop. Each project has a fixed scope and a fixed end date, and you see every day where it stands.',
   contact = 'maya@northlight.example', place = 'Lisbon', spoken = 'English, Portuguese',
   work_from = '09:00', work_to = '17:00', links = 'https://northlight.example',
   tools = 'Shopify, WooCommerce, TypeScript, Figma, product photos',
   services = '[{"name":"Shop design","text":"Page layout, product photos and texts that answer questions before people ask them"},{"name":"Shop building","text":"A complete shop with payments and delivery that you can run without me"},{"name":"Faster shops","text":"The shop that you have, with pages that load fast on a phone"}]',
-  experience = '[{"year":"2014","name":"Designer at Studio Farol","text":"Packaging and first websites for food brands"},{"year":"2017","name":"Web developer at Mercado Sul","text":"A marketplace with 300 sellers"},{"year":"Since 2022","name":"Northlight Studio","text":"31 shops for small brands"}]'
+  experience = '[{"year":"2014","name":"Designer at Studio Farol","text":"Packaging and first websites for food brands"},{"year":"2017","name":"Web developer at Mercado Sul","text":"A marketplace with 300 sellers"},{"year":"Since 2022","name":"My own studio","text":"31 shops for small brands"}]'
 WHERE title = '';
 INSERT INTO home_projects (id, project_id, title, text, year, is_shown, is_first, show_client, created_at) VALUES
   ('00000000-0000-4000-8000-000000002090', '00000000-0000-4000-8000-0000000000b7', 'Gift cards that sold on the first day', 'Customers buy a gift card and send it by email. I designed the page and connected it to the shop.', '', 1, 1, 1, unixepoch()),
