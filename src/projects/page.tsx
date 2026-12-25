@@ -35,10 +35,13 @@ export const showInProjects = (
     status,
   );
 
+/** Far enough for any project without an end date. */
+const LAST_DAY = 36_500;
+
 /** The day that the person picked on the line, if any. */
 export function pickedDay(c: Context<AppEnv>, { dayCount }: Project): number | null {
   const day = Number(c.req.query('day'));
-  return Number.isInteger(day) && day >= 1 && day <= dayCount ? day : null;
+  return Number.isInteger(day) && day >= 1 && day <= (dayCount ?? LAST_DAY) ? day : null;
 }
 
 /** The project page, for a route that uses `withProject`. */

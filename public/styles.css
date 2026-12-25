@@ -769,6 +769,35 @@ body:has(.sky) .tab[aria-current] {
   min-height: 3em;
   padding-top: 14px;
 }
+/* The month stays in the middle, also when there is a link on one side only. */
+.line-months {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 8px;
+  align-items: center;
+}
+.line-months strong {
+  grid-column: 2;
+  text-align: center;
+}
+.line-months a {
+  grid-row: 1;
+  padding-block: 10px;
+  white-space: nowrap;
+}
+.line-months a:hover {
+  color: var(--sun-light);
+}
+.line-month-previous {
+  grid-column: 1;
+  justify-self: start;
+}
+.line-month-next {
+  grid-column: 3;
+  justify-self: end;
+  text-align: end;
+}
 
 /* The three questions of a customer */
 .answers {

@@ -21,6 +21,7 @@ import { dayOfDate, describePosition, formatDate } from './days';
 import type { FailedForm } from './failed-form';
 import { HOURS_PERIODS, MAX_DAYS, type ProjectField, type ProjectValues, REMINDERS } from './form';
 import { LineOfDays, MiniLine } from './line-of-days';
+import { viewLine } from './line-view';
 import type { CardDetails, Project } from './repository';
 import { progressOf, Sky, Sun } from './sky';
 import { describeStatus } from './status';
@@ -64,7 +65,7 @@ const ProjectCard = ({ project, details, today, isAgency, showCustomer }: CardPr
         <span>{describePosition(project, today, t)}</span>
       </div>
       <h2 dir="auto">{project.name}</h2>
-      <MiniLine {...project} today={today} />
+      <MiniLine project={project} today={today} />
       <p class="latest">
         {t.projects.latest}
         <strong dir="auto">{details?.latestUpdate ?? t.projects.noUpdates}</strong>
@@ -82,7 +83,7 @@ const ProjectCard = ({ project, details, today, isAgency, showCustomer }: CardPr
               <strong>
                 <bdi>{details.nextDate.title}</bdi>
                 {t.comma}
-                {formatDate(details.nextDate.date, t)}
+                {formatDate(details.nextDate.date, t, today)}
               </strong>
             </>
           ) : (
@@ -212,11 +213,11 @@ interface DetailProps {
 const Position = ({ project, today }: Pick<DetailProps, 'project' | 'today'>) => {
   const t = useWords();
   const day = dayOfDate(project.startDate, today);
-  const isRunning = !project.finishedOn && day >= 1 && day <= project.dayCount;
-  return isRunning ? (
+  const { dayCount, finishedOn } = project;
+  return dayCount !== null && !finishedOn && day >= 1 && day <= dayCount ? (
     <p class="position">
       {t.days.day(day)}
-      <small> {t.days.ofDays(project.dayCount)}</small>
+      <small> {t.days.ofDays(dayCount)}</small>
     </p>
   ) : (
     <p class="position position-long">{describePosition(project, today, t)}</p>
@@ -239,6 +240,8 @@ export const ProjectDetail = (props: DetailProps) => {
     failed,
   };
   const progress = progressOf(project, today);
+  const dates = plan.milestones.map(({ date }) => date);
+  const view = viewLine(project, today, { picked: pickedDay, dates });
   const waiting = [
     ...approvals.filter(({ approved }) => !approved),
     ...requests.filter(({ receivedOn }) => !receivedOn),
@@ -252,7 +255,7 @@ export const ProjectDetail = (props: DetailProps) => {
       <section class="sky" aria-label={t.projects.where}>
         <Sky progress={progress} />
         <div class="wrap sky-inner">
-          <Sun progress={progress} dayCount={project.dayCount} />
+          <Sun progress={progress} view={view} />
           <div class="sky-words">
             <div class="heading-row">
               <span>
@@ -271,11 +274,11 @@ export const ProjectDetail = (props: DetailProps) => {
         </div>
       </section>
       <LineOfDays
-        {...project}
+        project={project}
+        view={view}
         today={today}
         milestones={plan.milestones}
         updates={updates}
-        picked={pickedDay}
         progress={progress}
       />
       <div class="wrap project-parts">
@@ -409,14 +412,13 @@ export const ProjectForm = ({ projectId, customers, values, errors = {} }: FormP
           required
         />
         <Field
-          label="Number of days"
+          label="Number of days (leave this empty for no end date)"
           name="days"
           type="number"
           value={values.days}
           error={errors.days}
           min={1}
           max={MAX_DAYS}
-          required
         />
         <Field
           label="Short summary for your customer"

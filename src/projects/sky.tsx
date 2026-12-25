@@ -1,4 +1,5 @@
-import { dayOfDate } from './days';
+import { dayOfDate, lastDateOfMonth } from './days';
+import type { LineView } from './line-view';
 import type { Project } from './repository';
 
 interface Colors {
@@ -44,10 +45,18 @@ function mix(from: string, to: string, share: number): string {
   return `#${channel(1)}${channel(3)}${channel(5)}`;
 }
 
-/** How far the project is, from 0 on the first day to 1 on the last day. */
+/**
+ * How far the project is, from 0 on the first day to 1 on the last day. Without
+ * an end date, each month has its own sunrise.
+ */
 export function progressOf(project: Project, today: string): number {
   const { startDate, dayCount, finishedOn } = project;
   if (finishedOn || dayCount === 1) return 1;
+  if (dayCount === null) {
+    const date = project.archivedOn ?? today;
+    const dayOfMonth = Number(date.slice(8));
+    return date < startDate ? 0 : (dayOfMonth - 1) / (Number(lastDateOfMonth(date).slice(8)) - 1);
+  }
   const day = Math.min(Math.max(dayOfDate(startDate, today), 1), dayCount);
   return (day - 1) / (dayCount - 1);
 }
@@ -105,9 +114,14 @@ export const Sky = ({ progress }: { progress: number }) => {
   );
 };
 
-/** The sun stands above today on the line, and it climbs faster near the end. */
-export const Sun = ({ progress, dayCount }: { progress: number; dayCount: number }) => {
-  const x = ((progress * (dayCount - 1) + 0.5) / dayCount) * 100;
+/**
+ * The sun stands above today on the line, and it climbs faster near the end.
+ * When the line shows another month, there is no sun.
+ */
+export const Sun = ({ progress, view }: { progress: number; view: LineView }) => {
+  const { first, last, current } = view;
+  if (current < first || current > last) return null;
+  const x = ((current - first + 0.5) / (last - first + 1)) * 100;
   const y = 107 - 34 * progress ** 3;
   return (
     <svg class="sky-sun" aria-hidden="true">

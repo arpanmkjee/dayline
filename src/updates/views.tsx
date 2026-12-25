@@ -13,10 +13,18 @@ import { MAX_BODY, MAX_COMMENT, MAX_TITLE, type UpdateField, type UpdateValues }
 import { HoursUsed } from './hours';
 import type { Update } from './repository';
 
-export function describeDay(project: Project, date: string, t: Words = en): string {
-  const day = dayOfDate(project.startDate, date);
-  const inProject = day >= 1 && day <= project.dayCount;
-  return inProject ? `${t.days.day(day)}${t.comma}${formatDate(date, t)}` : formatDate(date, t);
+/** The day of the project, if it counts its days, and the date. */
+export function describeDay(
+  { startDate, dayCount }: Project,
+  date: string,
+  today: string,
+  t: Words = en,
+): string {
+  const day = dayOfDate(startDate, date);
+  const text = formatDate(date, t, today);
+  return dayCount !== null && day >= 1 && day <= dayCount
+    ? `${t.days.day(day)}${t.comma}${text}`
+    : text;
 }
 
 interface CardProps {
@@ -29,11 +37,12 @@ interface CardProps {
   /** The address of the public link, for a visitor who uses it. */
   sharedPath?: string;
   isOpen: boolean;
+  today: string;
 }
 
 const UpdateCard = (props: CardProps) => {
   const t = useWords();
-  const { project, update, viewer, failed, isClosed, sharedPath, isOpen } = props;
+  const { project, update, viewer, failed, isClosed, sharedPath, isOpen, today } = props;
   const path = `/projects/${project.id}/updates/${update.id}`;
   const contentPaths = sharedPath
     ? { projectPath: sharedPath, videoPath: `${sharedPath}/videos` }
@@ -48,7 +57,7 @@ const UpdateCard = (props: CardProps) => {
           <span class="update-meta">
             {update.publishedOn ? (
               <span>
-                {describeDay(project, update.publishedOn, t)}
+                {describeDay(project, update.publishedOn, today, t)}
                 {update.authorName && `${t.comma}${t.updates.by(update.authorName)}`}
                 {count > 0 && `${t.comma}${t.updates.commentCount(count)}`}
               </span>
@@ -160,6 +169,7 @@ export const UpdateList = ({
           failed={failed}
           isClosed={isSample || project.archivedOn !== null}
           sharedPath={sharedPath}
+          today={today}
           isOpen={!update.publishedOn || update === updates.find(({ publishedOn }) => publishedOn)}
         />
       ))}
@@ -263,7 +273,7 @@ export const UpdateForm = (props: FormProps) => {
         <section class="card card-tint stack preview" aria-labelledby="preview">
           <h2 id="preview">Your customer sees</h2>
           <div class="card stack-small">
-            <span>{describeDay(project, update?.publishedOn ?? today)}</span>
+            <span>{describeDay(project, update?.publishedOn ?? today, today)}</span>
             <h3 data-preview-title data-empty="Your title">
               {values.title || 'Your title'}
             </h3>

@@ -34,7 +34,7 @@ const News = ({ updates, today }: Pick<AnswersProps, 'updates' | 'today'>) => {
             <a href={`#update-${newest.id}`}>{newest.title}</a>
           </p>
           <strong class="answer-end">
-            {newest.publishedOn === today ? t.days.today : formatDate(newest.publishedOn, t)}
+            {newest.publishedOn === today ? t.days.today : formatDate(newest.publishedOn, t, today)}
           </strong>
         </>
       ) : (
@@ -63,7 +63,7 @@ const Next = ({
           <strong class="answer-end">
             {when === t.days.today
               ? when
-              : `${formatDate(next.date, t)}${t.comma}${lowerFirst(when ?? '')}`}
+              : `${formatDate(next.date, t, today)}${t.comma}${lowerFirst(when ?? '')}`}
           </strong>
         </>
       ) : (
@@ -79,7 +79,7 @@ const Needed = ({ request, today }: { request: Request; today: string }) => {
   if (!neededBy) return null;
   return (
     <strong class={neededBy < today ? 'date-late' : undefined}>
-      {t.waiting.neededBy(formatDate(neededBy, t))}
+      {t.waiting.neededBy(formatDate(neededBy, t, today))}
     </strong>
   );
 };

@@ -1,4 +1,5 @@
 import { useWords } from '../i18n';
+import { formatMonth } from '../projects/days';
 import type { Project } from '../projects/repository';
 import type { Update } from './repository';
 
@@ -67,12 +68,6 @@ export const HoursUsed = ({ project, updates, isShared, today }: HoursProps) => 
     );
   }
   const numbers = new Intl.NumberFormat(t.locale, { maximumFractionDigits: 2 });
-  const months = new Intl.DateTimeFormat(t.locale, {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
-  const nameOf = (month: string) => months.format(new Date(`${month}-01T00:00:00Z`));
 
   const month = mainMonth(project, entries, today);
   const current = hoursMonthly ? entries.filter((entry) => entry.month === month) : entries;
@@ -87,7 +82,7 @@ export const HoursUsed = ({ project, updates, isShared, today }: HoursProps) => 
   const used = numbers.format(sum(current));
   const text =
     agreedHours === null ? t.hours.soFar(used) : t.hours.used(used, numbers.format(agreedHours));
-  const line = hoursMonthly ? `${nameOf(month)}: ${text}` : text;
+  const line = hoursMonthly ? `${formatMonth(month, t)}: ${text}` : text;
   if (entries.length === 0) return <p class="hours">{line}</p>;
 
   const list = (shown: Entry[]) => (
@@ -109,7 +104,7 @@ export const HoursUsed = ({ project, updates, isShared, today }: HoursProps) => 
       {/* Without the agreed number, because it can have been another one at that time. */}
       {[...earlier].map(([name, shown]) => (
         <details class="hours">
-          <summary>{`${nameOf(name)}: ${t.hours.count(numbers.format(sum(shown)))}`}</summary>
+          <summary>{`${formatMonth(name, t)}: ${t.hours.count(numbers.format(sum(shown)))}`}</summary>
           {list(shown)}
         </details>
       ))}

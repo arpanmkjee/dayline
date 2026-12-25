@@ -70,6 +70,10 @@ describe('the status sentence', () => {
     expect(status([], { finishedOn })).toBe('The work is done.');
   });
 
+  it('can be on track without an end date', () => {
+    expect(status([launch], { dayCount: null, requests: [] })).toMatch(/^On track\./);
+  });
+
   it('is silent for a project that was archived before its end', () => {
     expect(status([launch], { archivedOn: '2027-01-19' })).toBe('');
   });

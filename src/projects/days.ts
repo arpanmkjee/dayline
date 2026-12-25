@@ -41,25 +41,59 @@ export const dateOfDay = (startDate: string, day: number) =>
 export const dayOfDate = (startDate: string, date: string) =>
   Math.round((parse(date) - parse(startDate)) / DAY) + 1;
 
-export const formatDate = (date: string, { locale }: Pick<Words, 'locale'> = en) =>
+/** The month of a date, such as "2027-01". */
+export const monthOf = (date: string) => date.slice(0, 7);
+
+export function lastDateOfMonth(date: string): string {
+  const time = new Date(parse(date));
+  return format(Date.UTC(time.getUTCFullYear(), time.getUTCMonth() + 1, 0));
+}
+
+/** Such as "January 2027". */
+export const formatMonth = (month: string, { locale }: Pick<Words, 'locale'> = en) =>
+  new Date(parse(`${month}-01`)).toLocaleDateString(locale, {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+
+/** Such as "January", next to a month that has its year. */
+export const monthName = (date: string, { locale }: Pick<Words, 'locale'> = en) =>
+  new Date(parse(date)).toLocaleDateString(locale, { month: 'long', timeZone: 'UTC' });
+
+/** Half a year away, a date without its year is not clear. */
+const NEAR_DAYS = 182;
+
+/** With today, a date that is far away also gets its year. */
+export const formatDate = (
+  date: string,
+  { locale }: Pick<Words, 'locale'> = en,
+  today: string = date,
+) =>
   new Date(parse(date)).toLocaleDateString(locale, {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
+    year: Math.abs(parse(date) - parse(today)) > NEAR_DAYS * DAY ? 'numeric' : undefined,
     timeZone: 'UTC',
   });
 
 interface Schedule {
   startDate: string;
-  dayCount: number;
+  dayCount: number | null;
   finishedOn: string | null;
+  archivedOn?: string | null;
 }
 
-/** Only the agency can finish a project. After the last day, the count goes on. */
+/**
+ * Only the agency can finish a project. After the last day, the count goes on.
+ * Without an end date, a count says nothing, so the month takes its place.
+ */
 export function describePosition(schedule: Schedule, today: string, t: Words = en): string {
-  const { startDate, dayCount, finishedOn } = schedule;
-  if (finishedOn) return t.days.finished(formatDate(finishedOn, t));
+  const { startDate, dayCount, finishedOn, archivedOn } = schedule;
+  if (finishedOn) return t.days.finished(formatDate(finishedOn, t, today));
   const day = dayOfDate(startDate, today);
-  if (day < 1) return t.days.starts(formatDate(startDate, t));
+  if (day < 1) return t.days.starts(formatDate(startDate, t, today));
+  if (dayCount === null) return formatMonth(monthOf(archivedOn ?? today), t);
   return day > dayCount ? t.days.overtime(day, dayCount) : t.days.position(day, dayCount);
 }

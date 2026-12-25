@@ -97,7 +97,7 @@ projectAdminRoutes.get(`/projects/${ID}/edit`, withProject, (c) => {
     name: project.name,
     summary: project.summary,
     start: project.startDate,
-    days: String(project.dayCount),
+    days: String(project.dayCount ?? ''),
     customer: project.customer?.id ?? '',
     emailText: project.emailText ? 'on' : '',
     remind: String(project.remindAfter),

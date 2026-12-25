@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { dateOfDay, dayOfDate, describePosition, isDate, todayIn } from '../src/projects/days';
+import {
+  dateOfDay,
+  dayOfDate,
+  describePosition,
+  formatDate,
+  isDate,
+  todayIn,
+} from '../src/projects/days';
 
 const SCHEDULE = { startDate: '2027-01-06', dayCount: 21 };
 
@@ -27,6 +34,20 @@ describe('project days', () => {
   it('is finished only when the agency says so', () => {
     const finished = { ...SCHEDULE, finishedOn: '2027-01-25' };
     expect(describePosition(finished, '2027-01-26')).toBe('Finished Mon, Jan 25');
+  });
+
+  it('names the month when there is no end date', () => {
+    const support = { startDate: '2027-01-06', dayCount: null, finishedOn: null };
+    expect(describePosition(support, '2027-01-05')).toBe('Starts Wed, Jan 6');
+    expect(describePosition(support, '2028-03-19')).toBe('March 2028');
+    expect(describePosition({ ...support, archivedOn: '2027-05-02' }, '2028-03-19')).toBe(
+      'May 2027',
+    );
+  });
+
+  it('shows the year only for a date that is far away', () => {
+    expect(formatDate('2027-01-06', undefined, '2027-06-30')).toBe('Wed, Jan 6');
+    expect(formatDate('2027-01-06', undefined, '2028-01-06')).toBe('Wed, Jan 6, 2027');
   });
 
   it('uses the date at the agency', () => {

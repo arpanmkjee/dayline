@@ -82,3 +82,25 @@ test('moves when the agency changes the dates', async ({ page }) => {
   await expect(page.getByText('Day 3 of 8')).toBeVisible();
   await expect(page.locator('.line-day')).toHaveCount(8);
 });
+
+test('a long project shows one month, with links to the others', async ({ page }) => {
+  const start = daysFromToday(-100);
+  await addProject(page, { start, days: '' });
+  const nameOf = (date: string) =>
+    new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', {
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+  const months = page.getByRole('navigation', { name: 'Months' });
+  await expect(page.locator('.position')).toHaveText(nameOf(daysFromToday(0)));
+  await expect(page.locator('.line-today')).toHaveCount(1);
+
+  await months.getByRole('link').first().click();
+  await expect(page.locator('.line-today')).toHaveCount(0);
+  await expect(page.locator('.sun-disk')).toHaveCount(0);
+  await expect(months).toBeInViewport();
+  await months.locator('.line-month-next').click();
+  await expect(page.locator('.line-today a')).toHaveAttribute('aria-current', 'true');
+  await expect(page.locator('.sun-disk')).toHaveCount(1);
+});

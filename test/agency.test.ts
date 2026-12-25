@@ -48,9 +48,9 @@ describe('the agency', () => {
     ['name', 'x'.repeat(91), 'Use 90 characters or fewer.'],
     ['summary', ' ', 'Enter a short summary.'],
     ['start', '2027-02-31', 'Enter the first day of the project.'],
-    ['days', '0', 'Enter a number of days from 1 to 60.'],
-    ['days', '61', 'Enter a number of days from 1 to 60.'],
-    ['days', '1e1', 'Enter a number of days from 1 to 60.'],
+    ['days', '0', 'Enter a number of days from 1 to 730, or leave this empty.'],
+    ['days', '731', 'Enter a number of days from 1 to 730, or leave this empty.'],
+    ['days', '1e1', 'Enter a number of days from 1 to 730, or leave this empty.'],
     ['remind', '4', 'Choose from the list.'],
     ['customer', 'nobody', 'Choose a customer from the list.'],
   ])('sees an error when the project %s is "%s"', async (field, value, message) => {
@@ -60,6 +60,19 @@ describe('the agency', () => {
     expect(html).toContain(message);
     expect(html).toContain('aria-invalid="true"');
     expect(await count('projects')).toBe(0);
+  });
+
+  it.each([
+    ['180', 180],
+    ['', null],
+  ])('adds a long project, with "%s" days', async (days, dayCount) => {
+    const response = await owner.post('/projects', { ...PROJECT, days });
+    expect(response.status).toBe(303);
+    const row = await env.DB.prepare('SELECT day_count FROM projects').first();
+    expect(row).toEqual({ day_count: dayCount });
+    const path = response.headers.get('Location')?.split('?')[0];
+    const form = await (await owner.get(`${path}/edit`)).text();
+    expect(form).toMatch(new RegExp(`name="days"[^>]*value="${days}"`));
   });
 
   it('lists the projects of each customer', async () => {

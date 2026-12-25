@@ -71,6 +71,7 @@ export const de: Words = {
     position: (day, total) => `Tag ${day} von ${total}`,
     overtime: (day, total) => `Tag ${day}, geplant waren ${total}`,
     line: 'Zeitleiste der Tage',
+    months: 'Monate',
     today: 'Heute',
     day: (day) => `Tag ${day}`,
     update: 'Neuigkeit:',

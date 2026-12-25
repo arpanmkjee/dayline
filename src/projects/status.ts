@@ -22,7 +22,7 @@ function describeSoon(date: string, today: string, t: Words): string {
   const days = dayOfDate(today, date) - 1;
   if (days === 0) return t.status.today;
   if (days === 1) return t.status.tomorrow;
-  if (days > 6) return t.status.on(formatDate(date, t));
+  if (days > 6) return t.status.on(formatDate(date, t, today));
   const weekday = new Date(`${date}T00:00:00Z`).toLocaleDateString(t.locale, {
     weekday: 'long',
     timeZone: 'UTC',
@@ -58,11 +58,11 @@ export function describeStatus(
     parts.push(t.starts(describeSoon(startDate, today, words)));
   } else if (late) {
     parts.push(moreLate.length === 0 ? t.late(late.title) : t.lateCount(moreLate.length + 1));
-  } else if (next && !isUnconfirmed && day <= dayCount) {
+  } else if (next && !isUnconfirmed && (dayCount === null || day <= dayCount)) {
     parts.push(t.onTrack);
   }
   if (next && !(day < 1 && next.date === startDate)) {
-    const moved = next.movedFrom && formatDate(next.movedFrom, words);
+    const moved = next.movedFrom && formatDate(next.movedFrom, words, today);
     const when = describeSoon(next.date, today, words);
     parts.push(moved ? t.nextMoved(next.title, when, moved) : t.next(next.title, when));
   }
