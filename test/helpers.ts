@@ -6,7 +6,14 @@ import { createSession } from '../src/auth/sessions';
 import { createCustomer } from '../src/customers/repository';
 import type { Bindings } from '../src/env';
 import { addFile } from '../src/files/repository';
-import { addFeature, addLink, addMilestone, addPayment, readPlan } from '../src/plan/repository';
+import {
+  addFeature,
+  addLink,
+  addMilestone,
+  addPayment,
+  addPhase,
+  readPlan,
+} from '../src/plan/repository';
 import { createProject } from '../src/projects/repository';
 import { addRequest, listRequests } from '../src/requests/repository';
 import { addTeamMember, listTeam, setProjectTeam } from '../src/team/repository';
@@ -171,7 +178,12 @@ export async function addPicture(projectId: string, updateId: string): Promise<s
 
 /** Adds one of everything to a project, and returns the ids. */
 export async function fillProject(projectId: string) {
-  await addFeature(env.DB, projectId, { title: 'Checkout', status: 'planned' });
+  await addPhase(env.DB, projectId, { title: 'Build', endsOn: '2027-01-22' });
+  await addFeature(env.DB, projectId, {
+    title: 'Checkout',
+    status: 'planned',
+    phaseId: null,
+  });
   await addMilestone(env.DB, projectId, {
     title: 'First demo',
     kind: 'commitment',
@@ -190,7 +202,10 @@ export async function fillProject(projectId: string) {
     amount: '$4,800',
     url: 'https://pay.example/items',
   });
-  const { features, milestones, links, files, payments } = await readPlan(env.DB, projectId);
+  const { phases, features, milestones, links, files, payments } = await readPlan(
+    env.DB,
+    projectId,
+  );
   const updateId = await createUpdate(
     env.DB,
     projectId,
@@ -201,6 +216,7 @@ export async function fillProject(projectId: string) {
   return {
     updateId,
     imageId: await addPicture(projectId, updateId),
+    phaseId: phases[0]?.id as string,
     featureId: features[0]?.id as string,
     dateId: milestones[0]?.id as string,
     linkId: links[0]?.id as string,

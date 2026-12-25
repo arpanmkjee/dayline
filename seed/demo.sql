@@ -43,6 +43,28 @@ UPDATE projects SET show_hours = 1, agreed_hours = 20
 INSERT INTO projects (id, name, summary, start_date, day_count, customer_id, created_at, share_token, show_hours, agreed_hours, hours_monthly) VALUES
   ('00000000-0000-4000-8000-0000000000b5', 'Website care', 'Ten hours each month for updates, backups and small changes.', date('now', '-200 days'), NULL, '00000000-0000-4000-8000-0000000000c2', unixepoch(), lower(hex(randomblob(16))), 1, 10, 1);
 
+-- A long project with phases.
+INSERT INTO projects (id, name, summary, start_date, day_count, customer_id, created_at, share_token) VALUES
+  ('00000000-0000-4000-8000-0000000000b6', 'Patient portal', 'Patients see their visits, results and letters in one place.', date('now', '-50 days'), 120, '00000000-0000-4000-8000-0000000000c2', unixepoch(), lower(hex(randomblob(16))));
+INSERT INTO phases (id, project_id, title, position, ends_on) VALUES
+  ('00000000-0000-4000-8000-000000001070', '00000000-0000-4000-8000-0000000000b6', 'Design', 1, date('now', '-25 days')),
+  ('00000000-0000-4000-8000-000000001071', '00000000-0000-4000-8000-0000000000b6', 'Build', 2, date('now', '+25 days')),
+  ('00000000-0000-4000-8000-000000001072', '00000000-0000-4000-8000-0000000000b6', 'Test with patients', 3, date('now', '+50 days')),
+  ('00000000-0000-4000-8000-000000001073', '00000000-0000-4000-8000-0000000000b6', 'Launch', 4, date('now', '+69 days'));
+INSERT INTO features (id, project_id, title, status, created_at, phase_id) VALUES
+  ('00000000-0000-4000-8000-000000001074', '00000000-0000-4000-8000-0000000000b6', 'Screens for patients', 'done', unixepoch(), '00000000-0000-4000-8000-000000001070'),
+  ('00000000-0000-4000-8000-000000001075', '00000000-0000-4000-8000-0000000000b6', 'Screens for the clinic', 'done', unixepoch(), '00000000-0000-4000-8000-000000001070'),
+  ('00000000-0000-4000-8000-000000001076', '00000000-0000-4000-8000-0000000000b6', 'Sign-in for patients', 'done', unixepoch(), '00000000-0000-4000-8000-000000001071'),
+  ('00000000-0000-4000-8000-000000001077', '00000000-0000-4000-8000-0000000000b6', 'List of visits', 'done', unixepoch(), '00000000-0000-4000-8000-000000001071'),
+  ('00000000-0000-4000-8000-000000001078', '00000000-0000-4000-8000-0000000000b6', 'Test results', 'in_progress', unixepoch(), '00000000-0000-4000-8000-000000001071'),
+  ('00000000-0000-4000-8000-000000001079', '00000000-0000-4000-8000-0000000000b6', 'Letters as PDF', 'planned', unixepoch(), '00000000-0000-4000-8000-000000001071'),
+  ('00000000-0000-4000-8000-000000001080', '00000000-0000-4000-8000-0000000000b6', 'Appointment requests', 'planned', unixepoch(), '00000000-0000-4000-8000-000000001071'),
+  ('00000000-0000-4000-8000-000000001081', '00000000-0000-4000-8000-0000000000b6', 'Trial with 20 patients', 'planned', unixepoch(), '00000000-0000-4000-8000-000000001072'),
+  ('00000000-0000-4000-8000-000000001082', '00000000-0000-4000-8000-0000000000b6', 'Changes after the trial', 'planned', unixepoch(), '00000000-0000-4000-8000-000000001072'),
+  ('00000000-0000-4000-8000-000000001083', '00000000-0000-4000-8000-0000000000b6', 'Move the patient data', 'planned', unixepoch(), '00000000-0000-4000-8000-000000001073');
+INSERT INTO updates (id, project_id, title, body, created_at, published_at, published_on) VALUES
+  ('00000000-0000-4000-8000-000000001084', '00000000-0000-4000-8000-0000000000b6', 'Patients can see their visits', 'The list shows past and coming visits. Test results are next.', unixepoch('now', '-2 days'), unixepoch('now', '-2 days'), date('now', '-2 days'));
+
 INSERT INTO project_team (project_id, user_id) VALUES
   ('00000000-0000-4000-8000-0000000000b1', '00000000-0000-4000-8000-0000000000a5'),
   ('00000000-0000-4000-8000-0000000000b3', '00000000-0000-4000-8000-0000000000a5');

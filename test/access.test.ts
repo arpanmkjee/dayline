@@ -59,6 +59,9 @@ const ROUTES: Record<string, 'everyone' | 'signed in' | 'agency' | 'owner'> = {
   'POST /projects/:id/updates/:updateId/delete': 'agency',
   'POST /projects/:id/features': 'agency',
   'POST /projects/:id/features/status': 'agency',
+  'POST /projects/:id/phases': 'agency',
+  'POST /projects/:id/phases/:phaseId': 'agency',
+  'POST /projects/:id/phases/:phaseId/remove': 'agency',
   'POST /projects/:id/dates': 'agency',
   'POST /projects/:id/dates/:dateId/remove': 'agency',
   'POST /projects/:id/dates/:dateId/status': 'agency',
@@ -109,6 +112,7 @@ const TABLES = [
   'memberships',
   'updates',
   'comments',
+  'phases',
   'features',
   'milestones',
   'payments',
@@ -128,7 +132,7 @@ const TABLES = [
 const ITEM_ROUTES = Object.keys(ROUTES).filter(
   (route) =>
     !route.includes('/p/:token') &&
-    /:(updateId|dateId|linkId|fileId|requestId|imageId|approvalId|paymentId)/.test(route) &&
+    /:(updateId|dateId|linkId|fileId|requestId|imageId|approvalId|paymentId|phaseId)/.test(route) &&
     // This one only leads to the project page, and shows nothing of the update.
     route !== 'GET /projects/:id/updates/:updateId' &&
     route !== 'GET /projects/:id/approvals/:approvalId',
@@ -176,6 +180,7 @@ describe('access rules', () => {
       .replace(':personId', person?.id ?? '')
       .replace(':updateId', items.updateId)
       .replace(':dateId', items.dateId)
+      .replace(':phaseId', items.phaseId)
       .replace(':linkId', items.linkId)
       .replace(':fileId', items.fileId)
       .replace(':requestId', items.requestId)
