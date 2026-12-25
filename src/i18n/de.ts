@@ -150,6 +150,12 @@ export const de: Words = {
     enter: 'Geben Sie einen Kommentar ein.',
     tooLong: (max) => `Verwenden Sie höchstens ${max} Zeichen.`,
   },
+  hours: {
+    used: (used, total) => `${used} von ${total} Stunden verbraucht`,
+    soFar: (used) => (used === '1' ? 'Bisher 1 Stunde' : `Bisher ${used} Stunden`),
+    short: (hours) => `${hours} Std.`,
+    signIn: 'Anmelden, um die Stunden zu sehen',
+  },
   editor: {
     images: 'Bilder',
     bold: 'Fett',

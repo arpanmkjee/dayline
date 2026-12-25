@@ -387,6 +387,10 @@ fieldset.choices {
 .form-grid > .field:has(textarea) {
   grid-column: 1 / -1;
 }
+/* An agreed total means nothing while the hours are off. */
+.form-grid:not(:has([name="showHours"]:checked)) > .agreed-hours {
+  display: none;
+}
 .form-grid > .button {
   /* Lines up with the controls, below the height of a label. */
   margin-top: 31px;
@@ -1010,6 +1014,13 @@ ol.prose {
   border: 1px solid var(--edge);
   border-radius: 10px;
   object-fit: cover;
+}
+.hours,
+.hours > summary {
+  font-weight: 600;
+}
+.hours > .rows {
+  font-weight: 400;
 }
 .update {
   border-top: 1px solid #e3cdb9;

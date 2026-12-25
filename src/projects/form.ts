@@ -1,5 +1,6 @@
 import type { CustomerName } from '../customers/repository';
 import { checkText, type Parsed, result } from '../lib/form';
+import { checkHours, parseHours } from '../updates/hours';
 import { isDate } from './days';
 import type { ProjectInput } from './repository';
 
@@ -12,6 +13,8 @@ export const PROJECT_FIELDS = [
   'emailText',
   'remind',
   'repository',
+  'showHours',
+  'agreedHours',
 ] as const;
 export const MAX_DAYS = 60;
 
@@ -51,6 +54,8 @@ export function parseProject(
         emailText: values.emailText === 'on',
         remindAfter: Number(values.remind),
         repository: parseRepository(values.repository),
+        showHours: values.showHours === 'on',
+        agreedHours: parseHours(values.agreedHours),
       },
       customerId: values.customer || null,
     },
@@ -67,6 +72,8 @@ export function parseProject(
         !values.repository || parseRepository(values.repository)
           ? undefined
           : 'Enter it like this: owner/name.',
+      // The field is hidden while the switch is off, so nobody could see its error.
+      agreedHours: values.showHours === 'on' ? checkHours(values.agreedHours) : undefined,
       customer:
         !values.customer || customers.some(({ id }) => id === values.customer)
           ? undefined

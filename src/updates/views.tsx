@@ -10,6 +10,7 @@ import type { Project, Reader } from '../projects/repository';
 import { Field } from '../ui/field';
 import { joinNames } from '../ui/names';
 import { MAX_BODY, MAX_COMMENT, MAX_TITLE, type UpdateField, type UpdateValues } from './form';
+import { HoursUsed } from './hours';
 import type { Update } from './repository';
 
 export function describeDay(project: Project, date: string, t: Words = en): string {
@@ -142,6 +143,7 @@ export const UpdateList = ({
         )}
       </div>
       {isSample && <p>In your own projects, clients can ask a question under each update.</p>}
+      <HoursUsed project={project} updates={updates} isShared={sharedPath !== undefined} />
       {updates.length === 0 && <p class="card">{t.updates.none}</p>}
       {updates.map((update) => (
         <UpdateCard
@@ -217,6 +219,16 @@ export const UpdateForm = (props: FormProps) => {
             Paste a YouTube or Loom link on its own line, and your customer can play the video on
             the page.
           </p>
+          {project.showHours && (
+            <Field
+              label="Hours (optional)"
+              name="hours"
+              value={values.hours}
+              error={errors.hours}
+              inputmode="decimal"
+              maxlength={7}
+            />
+          )}
           {!isPublished && (
             <p>
               {now.length > 0 &&

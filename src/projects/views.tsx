@@ -446,6 +446,22 @@ export const ProjectForm = ({ projectId, customers, values, errors = {} }: FormP
           checked={values.emailText === 'on'}
           hint="Your customer reads it without signing in, and so can anyone who gets the email from them."
         />
+        <Checkbox
+          label="Show the hours to your customer"
+          name="showHours"
+          checked={values.showHours === 'on'}
+          hint="For work that you bill by the hour. You can add the hours to each update."
+        />
+        <div class="agreed-hours">
+          <Field
+            label="Agreed hours in total (optional)"
+            name="agreedHours"
+            value={values.agreedHours}
+            error={errors.agreedHours}
+            inputmode="decimal"
+            maxlength={7}
+          />
+        </div>
         <div class="actions">
           <button type="submit" class="button">
             {projectId ? 'Save project' : 'Add project'}

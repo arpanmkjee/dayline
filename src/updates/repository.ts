@@ -18,19 +18,26 @@ export interface Update {
   body: string;
   /** Empty for an update from before the team existed. */
   authorName: string;
+  /** The time that went into the work, or null when nobody typed it. */
+  hours: number | null;
   /** The day it was published, or null for a draft. */
   publishedOn: string | null;
   images: Image[];
   comments: Comment[];
 }
 
-export type UpdateInput = Pick<Update, 'title' | 'body'>;
+export type UpdateText = Pick<Update, 'title' | 'body'>;
+
+export interface UpdateInput extends UpdateText {
+  hours?: number | null;
+}
 
 interface UpdateRow {
   id: string;
   title: string;
   body: string;
   author_name: string;
+  hours: number | null;
   published_on: string | null;
 }
 
@@ -43,13 +50,14 @@ interface CommentRow {
   body: string;
 }
 
-const COLUMNS = 'id, title, body, author_name, published_on';
+const COLUMNS = 'id, title, body, author_name, hours, published_on';
 
 const toUpdate = (row: UpdateRow): Update => ({
   id: row.id,
   title: row.title,
   body: row.body,
   authorName: row.author_name,
+  hours: row.hours,
   publishedOn: row.published_on,
   images: [],
   comments: [],
@@ -138,29 +146,47 @@ export async function createUpdate(
   await db
     .prepare(
       `INSERT INTO updates 
-         (id, project_id, title, body, created_at, published_at, published_on, author_name)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+         (id, project_id, title, body, created_at, published_at, published_on, author_name, hours)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-    .bind(id, projectId, input.title, input.body, now, publishedOn && now, publishedOn, authorName)
+    .bind(
+      id,
+      projectId,
+      input.title,
+      input.body,
+      now,
+      publishedOn && now,
+      publishedOn,
+      authorName,
+      input.hours ?? null,
+    )
     .run();
   return id;
 }
 
-/** Changes the words. With a day, it also publishes a draft. A published update keeps its day. */
+/** Changes the words and the hours. With a day, it also publishes a draft. A published update keeps its day. */
 export async function saveUpdate(
   db: D1Database,
   projectId: string,
   id: string,
-  input: UpdateInput,
+  input: Required<UpdateInput>,
   publishedOn: string | null,
 ): Promise<boolean> {
   const saved = await db
     .prepare(
-      `UPDATE updates SET title = ?, body = ?,
+      `UPDATE updates SET title = ?, body = ?, hours = ?,
          published_at = COALESCE(published_at, ?), published_on = COALESCE(published_on, ?)
        WHERE id = ? AND project_id = ? RETURNING id`,
     )
-    .bind(input.title, input.body, publishedOn && nowInSeconds(), publishedOn, id, projectId)
+    .bind(
+      input.title,
+      input.body,
+      input.hours,
+      publishedOn && nowInSeconds(),
+      publishedOn,
+      id,
+      projectId,
+    )
     .first();
   return saved !== null;
 }

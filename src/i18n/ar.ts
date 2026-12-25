@@ -147,6 +147,12 @@ export const ar: Words = {
     enter: 'أدخل تعليقًا.',
     tooLong: (max) => `الحد الأقصى لعدد الأحرف هو ${max}.`,
   },
+  hours: {
+    used: (used, total) => `الساعات المستخدمة: ${used} من ${total}`,
+    soFar: (used) => `الساعات حتى الآن: ${used}`,
+    short: (hours) => `${hours} س`,
+    signIn: 'سجّل الدخول لرؤية الساعات',
+  },
   editor: {
     images: 'الصور',
     bold: 'عريض',

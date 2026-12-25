@@ -151,6 +151,13 @@ export const en = {
     enter: 'Enter a comment.',
     tooLong: (max: number) => `Use ${max} characters or fewer.`,
   },
+  /** Only on projects that show their hours. */
+  hours: {
+    used: (used: string, total: string) => `${used} of ${total} hours used`,
+    soFar: (used: string) => (used === '1' ? '1 hour so far' : `${used} hours so far`),
+    short: (hours: string) => `${hours} h`,
+    signIn: 'Sign in to see the hours',
+  },
   editor: {
     images: 'Images',
     bold: 'Bold',
