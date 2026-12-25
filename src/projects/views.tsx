@@ -315,7 +315,7 @@ export const ProjectDetail = (props: DetailProps) => {
                 <strong>{agencyName}</strong>
                 {project.customer && ` ${t.projects.forCustomer(project.customer.name)}`}
               </span>
-              {isSample && <a href="/">Back to Dayline</a>}
+              {isSample && <a href="/dayline">Back to Dayline</a>}
             </div>
             <h1 dir="auto">{project.name}</h1>
             <Position project={project} today={today} />

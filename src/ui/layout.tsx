@@ -107,6 +107,8 @@ export const Page = ({ title, viewer, agencyName, current, notice, children }: P
 interface VisitorPageProps {
   title: string;
   language?: Language;
+  /** Where the logo leads. */
+  home?: string;
   /** What stands at the end of the top row. */
   end: Child;
   children: Child;
@@ -119,12 +121,12 @@ const SkipLink = () => (
 );
 
 /** The frame around a project page for someone who is not signed in. */
-export const VisitorPage = ({ title, language, end, children }: VisitorPageProps) => (
+export const VisitorPage = ({ title, language, home, end, children }: VisitorPageProps) => (
   <Document title={`${title} · Dayline`} language={language}>
     <SkipLink />
     <header class="top">
       <div class="wrap top-row">
-        <Logo />
+        <Logo href={home} />
         {end}
       </div>
     </header>

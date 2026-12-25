@@ -61,6 +61,9 @@ describe('the home page', () => {
   it('gives the page about Dayline its own address, and people their projects', async () => {
     await turnOn();
     expect(await html(visitor, '/dayline')).toContain('Dayline: open source');
+    // The sample belongs to the page about Dayline, and leads back to it.
+    expect(await html(visitor, '/sample')).toContain('<a href="/dayline">Back to Dayline</a>');
+    expect(await html(visitor, '/sample')).not.toContain('href="/"');
     const lina = await signInPerson(LINA);
     for (const browser of [owner, lina]) {
       expect((await browser.get('/')).headers.get('Location')).toBe('/projects');

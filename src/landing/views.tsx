@@ -140,7 +140,7 @@ export const LandingPage = ({ sample, today }: { sample: Sample; today: string }
   <Document title={TITLE} head={<LandingHead />}>
     <div class="hero">
       <header class="wrap hero-top">
-        <Logo light />
+        <Logo light href="/dayline" />
         <nav aria-label="Main">
           <a href="/sample">Sample project</a>
           <a href={REPOSITORY}>Code</a>
@@ -226,7 +226,11 @@ interface SamplePageProps {
 }
 
 export const SamplePage = ({ sample, today, pickedDay }: SamplePageProps) => (
-  <VisitorPage title="Sample project" end={<span class="pill">Sample project</span>}>
+  <VisitorPage
+    title="Sample project"
+    home="/dayline"
+    end={<span class="pill">Sample project</span>}
+  >
     <ProjectDetail {...sample} viewer={VISITOR} today={today} pickedDay={pickedDay} isSample />
   </VisitorPage>
 );
