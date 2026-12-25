@@ -3,10 +3,9 @@ import { FEATURE_STATUSES } from '../plan/repository';
 import { describePosition, formatDate } from '../projects/days';
 import { ProjectDetail } from '../projects/views';
 import { VISITOR } from '../share/visitor';
-import { Document, Logo, VisitorPage } from '../ui/layout';
+import { Document, Logo, REPOSITORY, VisitorPage } from '../ui/layout';
 import type { sampleProject } from './sample';
 
-const REPOSITORY = 'https://github.com/arpanmkjee/dayline';
 const TITLE = 'Dayline: open source client portal for freelancers';
 const DESCRIPTION =
   'Give each client one page that shows where the project stands, what comes next and what you agreed. Open source, for freelancers and small agencies.';

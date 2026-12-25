@@ -202,7 +202,7 @@ export const Features = ({ projectPath, plan, isAgency, failed }: PlanProps) => 
   );
   return (
     <section class="card" aria-labelledby="features">
-      <h2 id="features">Features</h2>
+      <h2 id="features">{isAgency ? 'Features' : 'What you get'}</h2>
       {plan.features.length === 0 && <p class="empty">There are no features yet.</p>}
       {isAgency && plan.features.length > 0 ? (
         <form method="post" action={`${projectPath}/features/status`} class="stack">
@@ -231,29 +231,16 @@ export const Features = ({ projectPath, plan, isAgency, failed }: PlanProps) => 
 };
 
 interface LinksProps extends PlanProps {
-  /** For a visitor with the public link: the names show, but the documents stay closed. */
-  areDocumentsClosed?: boolean;
+  /** For a visitor with the public link, who sees only the demos here. */
+  isShared?: boolean;
 }
 
 export const Links = (props: LinksProps) => {
-  const { projectPath, plan, isAgency, failed, areDocumentsClosed = false } = props;
+  const { projectPath, plan, isAgency, failed, isShared = false } = props;
   const own = failed?.form === 'link' ? failed : undefined;
   const group = (kind: keyof typeof LINK_KINDS, heading: string, empty: string) => {
     const links = plan.links.filter((link) => link.kind === kind);
     const files = kind === 'document' ? plan.files : [];
-    if (kind === 'document' && areDocumentsClosed && links.length + files.length > 0) {
-      return (
-        <>
-          <h2>{heading}</h2>
-          <ul class="rows">
-            {[...links.map(({ title }) => title), ...files.map(({ name }) => name)].map((name) => (
-              <li class="row">{name}</li>
-            ))}
-          </ul>
-          <a href={projectPath}>Sign in to open the documents</a>
-        </>
-      );
-    }
     return (
       <>
         <h2>{heading}</h2>
@@ -282,10 +269,11 @@ export const Links = (props: LinksProps) => {
       </>
     );
   };
+  if (isShared && !plan.links.some(({ kind }) => kind === 'demo')) return null;
   return (
-    <section class="card" aria-label="Demos and documents">
+    <section class="card" aria-label={isShared ? 'Demos' : 'Demos and documents'}>
       {group('demo', 'Demos', 'There are no demos yet.')}
-      {group('document', 'Documents', 'There are no documents yet.')}
+      {!isShared && group('document', 'Documents', 'There are no documents yet.')}
       {isAgency && <UploadForm projectPath={projectPath} />}
       {isAgency && (
         <AddForm action={`${projectPath}/links`} label="Add a link" open={own !== undefined}>
@@ -314,15 +302,41 @@ export const Links = (props: LinksProps) => {
   );
 };
 
-/** For a visitor with the public link: no amount, no status and no address. */
-export const ClosedPayment = ({ projectPath }: { projectPath: string }) => (
-  <section class="card card-tint stack" aria-labelledby="payment">
-    <h2 id="payment">Payment</h2>
-    <a href={projectPath} class="button">
-      Sign in to see the payment
-    </a>
-  </section>
-);
+interface ClosedPartsProps {
+  projectPath: string;
+  plan: Plan;
+  hasPayment: boolean;
+}
+
+/** For a visitor with the public link: only the names of the documents, and that there is a payment. */
+export const ClosedParts = ({ projectPath, plan, hasPayment }: ClosedPartsProps) => {
+  const documents = [
+    ...plan.links.filter(({ kind }) => kind === 'document').map(({ title }) => title),
+    ...plan.files.map(({ name }) => name),
+  ];
+  if (documents.length === 0 && !hasPayment) return null;
+  const heading = !hasPayment
+    ? 'Documents'
+    : documents.length > 0
+      ? 'Payment and documents'
+      : 'Payment';
+  return (
+    <section class="card card-tint stack" aria-labelledby="closed">
+      <h2 id="closed">{heading}</h2>
+      {documents.length > 0 && (
+        <ul class="plain-list">
+          {documents.map((name) => (
+            <li>{name}</li>
+          ))}
+        </ul>
+      )}
+      <p>Only your company can open this part.</p>
+      <a href={projectPath} class="button">
+        Open with my email
+      </a>
+    </section>
+  );
+};
 
 const PaymentRow = ({
   payment,

@@ -43,13 +43,15 @@ test('the agency publishes an update, and the customer gets an answer', async ({
   await expect(visitor.getByText('Checkout works')).toBeVisible();
   await visitor.goto(project.path);
   const update = visitor.getByRole('article').filter({ hasText: 'Checkout works' });
-  await update.getByLabel('Ask a question or add a comment').fill('Can we add a gift note?');
+  await update.getByText('Ask a question', { exact: true }).click();
+  await update.getByLabel('Your question or comment').fill('Can we add a gift note?');
   await update.getByRole('button', { name: 'Send' }).click();
   await expect(update.getByText('Can we add a gift note?')).toBeVisible();
   await expect(update.getByRole('link', { name: 'Edit' })).toHaveCount(0);
 
   await page.reload();
-  await page.getByLabel('Write an answer').fill('Yes, before launch.');
+  await page.getByText('Write an answer', { exact: true }).click();
+  await page.getByLabel('Your answer').fill('Yes, before launch.');
   await page.getByRole('button', { name: 'Send' }).click();
   await visitor.reload();
   await expect(update.getByRole('listitem')).toHaveCount(2);
@@ -96,7 +98,7 @@ test('the agency changes features and links, and the customer sees them', async 
   const visitor = await newVisitor(browser);
   await signIn(visitor, customer.email);
   await visitor.goto(project.path);
-  const features = visitor.getByRole('region', { name: 'Features' });
+  const features = visitor.getByRole('region', { name: 'What you get' });
   await expect(features.getByRole('listitem')).toHaveText(['CheckoutDone']);
   await expect(visitor.getByRole('link', { name: 'Shop demo' })).toHaveAttribute(
     'href',
@@ -123,7 +125,8 @@ test('the emails open the update at once, and a comment needs the sign-in', asyn
   await expect(visitor).toHaveURL('/sign-in');
   await signIn(visitor, customer.email, /#update-/);
   await expect(visitor.getByRole('heading', { name: title })).toBeInViewport();
-  await visitor.getByLabel('Ask a question').fill('When can we test it?');
+  await visitor.getByText('Ask a question', { exact: true }).click();
+  await visitor.getByLabel('Your question or comment').fill('When can we test it?');
   await visitor.getByRole('button', { name: 'Send' }).click();
   await expect(visitor.getByText('When can we test it?')).toBeVisible();
 

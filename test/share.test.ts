@@ -101,8 +101,8 @@ describe('the public link', () => {
     ).run();
     const page = await (await visitor.get(await open())).text();
     expect(page).toContain('Scope.pdf');
-    expect(page).toContain('Sign in to open the documents');
-    expect(page).toContain('Sign in to see the payment');
+    expect(page).toContain('Payment and documents');
+    expect(page).toContain('Open with my email');
     for (const secret of ['pay.example', '2,500', 'docs.example', items.fileId]) {
       expect(page).not.toContain(secret);
     }

@@ -455,6 +455,13 @@ describe('the project page', () => {
           [21, 0],
         ]),
       );
+      // The word "Today" keeps its place in the first row.
+      expect(placeMarks([14, 21], 21, 14)).toEqual(
+        new Map([
+          [14, 1],
+          [21, 0],
+        ]),
+      );
     });
   });
 });

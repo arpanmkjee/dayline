@@ -15,7 +15,7 @@
 **Dayline is an open source client portal for freelancers and small agencies.** Each client project gets one calm page that shows which day it is on, what changed last and what comes next. You write a short update once, and your client no longer has to ask for it.
 
 > [!IMPORTANT]
-> **Dayline is being built.** Everything on this page works, and you can [run it on your computer](#run-it-on-your-computer). There is no release yet, and the [roadmap](#roadmap) shows what is left. The pictures below are from the clickable design, so newer parts are not in them.
+> **Dayline is being built.** Everything on this page works, and you can [run it on your computer](#run-it-on-your-computer). There is no release yet, and the [roadmap](#roadmap) shows what is left. The picture of the project page shows the real page. The two smaller pictures are from the clickable design, so newer parts are not in them.
 
 ## Why Dayline
 
@@ -47,12 +47,16 @@ Dayline is not made for several agencies in one installation, or for public site
 ## What a client sees
 
 <p align="center">
-  <img src="docs/images/project-page.png" width="100%" alt="Design of a project page called Online shop relaunch, on day 14 of 21. A line of 21 days has today lit in orange. Below it are the newest update with two comments, and a list of key dates.">
+  <img src="docs/images/project-page.png" width="100%" alt="The page of a project called Online shop relaunch, on day 14 of 21. A line of 21 days is the horizon of a sunrise, and the sun stands above today. Below it are three cards that say what is new, what is next and what the client must do.">
 </p>
 
-The **line of days** is the center of the page. Past days are filled, future days are open, and today is lit. Commitments and key dates sit on the same line, so a client can see where the project stands at a glance.
+The **line of days** is the horizon, and the sun stands above today. The first day is night, and the last day is full daylight. One sentence gives the status, such as "On track. Next: Launch, on Tuesday. We need nothing from you." Dayline writes it from the dates and requests of the project, and it never says "On track" when a date is late or not confirmed.
 
-The newest update comes first. Clients can ask a question under it, and the answer stays there instead of getting lost in email.
+Past days are filled, future days are open, and today is lit. Commitments and key dates sit on the same line, so a client can see where the project stands at a glance.
+
+Three cards answer what clients ask most: What is new? What is next? What do you need from me?
+
+The newest update is open, and older ones open with a click. Clients can ask a question under each one, and the answer stays there instead of getting lost in email.
 
 ## What you see
 
@@ -77,7 +81,7 @@ The complete first version has these features:
 | **Updates** | Short posts, newest first, with drafts and a preview |
 | **Text, images and videos** | Bold text, lists, links and images in updates and comments. YouTube and Loom links play on the page |
 | **Comments** | Questions and answers stay under the update they belong to |
-| **Waiting for you** | A short list of what you need from your client, such as a logo or an approval |
+| **What do you need from me?** | A short list of what you need from your client, such as a logo or an approval |
 | **Email notices** | New people get an invitation. Your client hears about each update and answer, and you hear about each comment |
 | **Reminders** | You get an email when a project had no update for some days. You choose how many |
 | **Team** | One team list for the agency. Each team member sees only the projects that you choose |

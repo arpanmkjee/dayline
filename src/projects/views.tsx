@@ -2,21 +2,25 @@ import type { CustomerName } from '../customers/repository';
 import type { Viewer } from '../env';
 import type { Errors } from '../lib/form';
 import type { Plan } from '../plan/repository';
-import { ClosedPayment, Features, KeyDates, Links, Payment } from '../plan/views';
+import { ClosedParts, Features, KeyDates, Links, Payment } from '../plan/views';
 import type { Request } from '../requests/repository';
 import { WaitingList } from '../requests/views';
 import { PublicLink } from '../share/views';
 import type { TeamMember } from '../team/repository';
 import { ProjectTeam } from '../team/views';
 import { Checkbox, Field } from '../ui/field';
+import { Logo, REPOSITORY } from '../ui/layout';
 import { joinNames } from '../ui/names';
 import type { Update } from '../updates/repository';
 import { UpdateList } from '../updates/views';
-import { describePosition, formatDate } from './days';
+import { Answers } from './answers';
+import { dayOfDate, describePosition, formatDate } from './days';
 import type { FailedForm } from './failed-form';
 import { MAX_DAYS, type ProjectField, type ProjectValues, REMINDERS } from './form';
 import { LineOfDays, MiniLine } from './line-of-days';
 import type { CardDetails, Project } from './repository';
+import { progressOf, Sky, Sun } from './sky';
+import { describeStatus } from './status';
 
 const customerName = ({ customer }: Project) => customer?.name ?? 'No customer yet';
 
@@ -167,6 +171,7 @@ const ArchivedTools = ({ project }: { project: Project }) => (
 );
 
 interface DetailProps {
+  agencyName: string;
   project: Project;
   plan: Plan;
   requests: Request[];
@@ -188,9 +193,22 @@ interface DetailProps {
   origin?: string;
 }
 
+const Position = ({ project, today }: Pick<DetailProps, 'project' | 'today'>) => {
+  const day = dayOfDate(project.startDate, today);
+  const isRunning = !project.finishedOn && day >= 1 && day <= project.dayCount;
+  return isRunning ? (
+    <p class="position">
+      Day {day}
+      <small> of {project.dayCount}</small>
+    </p>
+  ) : (
+    <p class="position position-long">{describePosition(project, today)}</p>
+  );
+};
+
 export const ProjectDetail = (props: DetailProps) => {
   const { project, plan, requests, people, updates, viewer, today, pickedDay, failed } = props;
-  const { isSample, shared, origin = '' } = props;
+  const { agencyName, isSample, shared, origin = '' } = props;
   const isAgency = viewer.role === 'agency';
   const isOwner = viewer.role === 'agency' && viewer.isOwner;
   const canChange = isAgency && !project.archivedOn;
@@ -201,81 +219,123 @@ export const ProjectDetail = (props: DetailProps) => {
     isAgency: canChange,
     failed,
   };
+  const progress = progressOf(project, today);
+  const newest = updates.find(({ publishedOn }) => publishedOn);
+  const answerPath = shared
+    ? `/projects/${project.id}${newest ? `/updates/${newest.id}` : ''}`
+    : newest && `#ask-${newest.id}`;
   return (
     <>
-      <div class="project-head">
-        {isSample && <a href="/">Back to Dayline</a>}
-        {!isSample && !shared && <a href="/projects">All projects</a>}
-        <div class="heading-row">
-          <h1>{project.name}</h1>
-          <strong class="position">{describePosition(project, today)}</strong>
+      <section class="sky" aria-label="Where the project stands">
+        <Sky progress={progress} />
+        <div class="wrap sky-inner">
+          <Sun progress={progress} dayCount={project.dayCount} />
+          <div class="sky-words">
+            <div class="heading-row">
+              <span>
+                <strong>{agencyName}</strong>
+                {project.customer && ` for ${project.customer.name}`}
+              </span>
+              {isSample && <a href="/">Back to Dayline</a>}
+              {!isSample && !shared && <a href="/projects">All projects</a>}
+            </div>
+            <h1>{project.name}</h1>
+            <Position project={project} today={today} />
+            <p class="status-line">
+              {describeStatus({ project, milestones: plan.milestones, requests, today })}
+            </p>
+          </div>
         </div>
-        <p class="lead">{project.summary}</p>
-        <p>
-          Working on this project: <strong>{joinNames(people)}</strong>
-        </p>
-        {project.archivedOn && (
-          <p class="notice">This project is archived. You can read it, but nobody can change it.</p>
-        )}
-      </div>
+      </section>
       <LineOfDays
         {...project}
         today={today}
         milestones={plan.milestones}
         updates={updates}
         picked={pickedDay}
+        progress={progress}
       />
-      {isOwner && project.archivedOn && <ArchivedTools project={project} />}
-      {canChange && (
-        <div class="heading-row">
-          <p>
-            Customer: <strong>{customerName(project)}</strong>
-          </p>
-          {isOwner && (
-            <div class="actions">
-              <form method="post" action={`/projects/${project.id}/finished`}>
-                <button
-                  type="submit"
-                  name="status"
-                  value={project.finishedOn ? 'open' : 'finished'}
-                  class="button button-light"
-                >
-                  {project.finishedOn ? 'Open again' : 'Mark as finished'}
-                </button>
-              </form>
-              <a href={`/projects/${project.id}/edit`} class="button button-light">
-                Edit project
-              </a>
-            </div>
-          )}
+      <div class="wrap project-parts">
+        {!isAgency && (
+          <Answers
+            project={project}
+            milestones={plan.milestones}
+            requests={requests}
+            updates={updates}
+            today={today}
+            answerPath={isSample ? undefined : answerPath}
+          />
+        )}
+        {project.archivedOn && (
+          <p class="notice">This project is archived. You can read it, but nobody can change it.</p>
+        )}
+        {isOwner && project.archivedOn && <ArchivedTools project={project} />}
+        {canChange && (
+          <div class="heading-row">
+            <p>
+              Customer: <strong>{customerName(project)}</strong>
+            </p>
+            {isOwner && (
+              <div class="actions">
+                <form method="post" action={`/projects/${project.id}/finished`}>
+                  <button
+                    type="submit"
+                    name="status"
+                    value={project.finishedOn ? 'open' : 'finished'}
+                    class="button button-light"
+                  >
+                    {project.finishedOn ? 'Open again' : 'Mark as finished'}
+                  </button>
+                </form>
+                <a href={`/projects/${project.id}/edit`} class="button button-light">
+                  Edit project
+                </a>
+              </div>
+            )}
+          </div>
+        )}
+        {canChange && <WaitingList {...planProps} requests={requests} />}
+        <div class="columns">
+          <UpdateList
+            project={project}
+            updates={updates}
+            viewer={viewer}
+            failed={failed}
+            isSample={isSample}
+            sharedPath={shared?.path}
+          />
+          <aside class="stack" aria-label="What we agreed">
+            {isAgency && <PublicLink project={project} origin={origin} isOwner={isOwner} />}
+            <Features {...planProps} />
+            <KeyDates {...planProps} />
+            <Links {...planProps} isShared={shared !== undefined} />
+            {(isOwner || !isAgency) && <Payment {...planProps} />}
+            {shared && <ClosedParts {...planProps} hasPayment={shared.hasPayment} />}
+            <section class="card stack-small" aria-labelledby="about">
+              <h2 id="about">About this project</h2>
+              <p>{project.summary}</p>
+              <p>
+                Working on this project: <strong>{joinNames(people)}</strong>
+              </p>
+            </section>
+            {isOwner && canChange && (
+              <ProjectTeam
+                projectPath={planProps.projectPath}
+                team={props.team ?? []}
+                members={props.members ?? []}
+              />
+            )}
+          </aside>
         </div>
-      )}
-      {!project.archivedOn && <WaitingList {...planProps} requests={requests} />}
-      <div class="columns">
-        <UpdateList
-          project={project}
-          updates={updates}
-          viewer={viewer}
-          failed={failed}
-          isSample={isSample}
-          sharedPath={shared?.path}
-        />
-        <aside class="stack" aria-label="What we agreed">
-          {isAgency && <PublicLink project={project} origin={origin} isOwner={isOwner} />}
-          <KeyDates {...planProps} />
-          <Features {...planProps} />
-          <Links {...planProps} areDocumentsClosed={shared !== undefined} />
-          {(isOwner || !isAgency) && <Payment {...planProps} />}
-          {shared?.hasPayment && <ClosedPayment projectPath={planProps.projectPath} />}
-          {isOwner && canChange && (
-            <ProjectTeam
-              projectPath={planProps.projectPath}
-              team={props.team ?? []}
-              members={props.members ?? []}
-            />
-          )}
-        </aside>
       </div>
+      {!isAgency && (
+        <footer class="made-with">
+          <div class="wrap heading-row">
+            <Logo light href={REPOSITORY} />
+            <a href={REPOSITORY}>Make a page like this for your clients</a>
+          </div>
+        </footer>
+      )}
     </>
   );
 };
