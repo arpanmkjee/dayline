@@ -130,6 +130,8 @@ export const en = {
     paymentStatus: { due: 'Not paid yet', paid: 'Paid' },
     pay: 'Open payment page',
     payAt: (host: string) => `The payment page is on ${host}.`,
+    partsPaid: (paid: number, total: number) => `${paid} of ${total} parts paid`,
+    payAll: 'Or pay everything at once',
     paymentAndDocuments: 'Payment and documents',
     closed: 'Only your company can open this part.',
     openWithEmail: 'Open with my email',

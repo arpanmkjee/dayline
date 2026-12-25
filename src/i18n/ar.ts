@@ -126,6 +126,8 @@ export const ar: Words = {
     paymentStatus: { due: 'لم يُدفع بعد', paid: 'مدفوع' },
     pay: 'افتح صفحة الدفع',
     payAt: (host) => `صفحة الدفع على ${host}.`,
+    partsPaid: (paid, total) => `الدفعات المدفوعة: ${paid} من ${total}`,
+    payAll: 'أو ادفع المبلغ كاملًا مرة واحدة',
     paymentAndDocuments: 'الدفع والمستندات',
     closed: 'لا يمكن فتح هذا الجزء إلا لشركتك.',
     openWithEmail: 'افتحه ببريدي الإلكتروني',

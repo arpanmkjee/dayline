@@ -92,7 +92,7 @@ The complete first version has these features:
 | **Team** | One team list for the agency. Each team member sees only the projects that you choose |
 | **Scope** | One agreed feature list, with each item planned, in progress or done |
 | **Documents and demos** | Upload files up to 20 MB, or link to what you already keep elsewhere. PDFs open in the browser |
-| **Payment** | Paste a link from any payment provider, and your client gets a button. You mark it as paid |
+| **Payment** | Paste links from any payment provider: one for the full amount, one for each part, or both, so that your client can choose. You mark each one as paid |
 | **Archive** | Close a project or a customer without losing it, restore it later, or delete it for good |
 | **Public link** | Your client opens the project from a link, with no sign-in. It is on for each new project, and you can turn it off |
 | **Sign-in by email** | A one-time code to comment, open documents or pay, with no password to forget |
@@ -139,6 +139,7 @@ erDiagram
   users ||--o{ memberships : "is a member through"
   customers |o--o{ projects : "owns"
   projects ||--o{ features : "has scope"
+  projects ||--o{ payments : "asks for"
   projects ||--o{ milestones : "has dates"
   projects ||--o{ links : "has documents and demos"
   projects ||--o{ files : "has uploaded"
@@ -192,6 +193,7 @@ Did you find a security problem? Please [report it in private](SECURITY.md).
 - [x] Add the payment status, file uploads and PDF preview
 - [x] Add one command that installs and updates Dayline
 - [x] Add a team, images and videos, reminders, invitations and the archive
+- [x] Let a client pay in full or in parts
 - [x] Add languages, answers by email, approvals, email choices and drafts
 - [ ] Install it on a real Cloudflare account and make the first release
 

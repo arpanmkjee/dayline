@@ -158,36 +158,44 @@ test('the public link can be copied, replaced and turned off', async ({ page, br
   await expect(panel.getByLabel('Public link', { exact: true })).not.toHaveValue(link);
 });
 
-test('the agency adds and removes a payment link', async ({ page, browser }) => {
+test('the customer pays in full or in parts', async ({ page, browser }) => {
   const customer = await addCustomer(page);
   const project = await addProject(page, { start: daysFromToday(0), company: customer.company });
-  await page.getByText('Add a payment link').click();
-  await page.getByLabel('What is this payment for?').fill('First half');
-  await page.getByLabel('Payment link', { exact: true }).fill('https://pay.example/first');
-  await page.getByRole('button', { name: 'Save payment link' }).click();
-  await expect(page.getByRole('status')).toHaveText('Payment link saved.');
+  const payment = page.getByRole('region', { name: 'Payment' });
+  const add = async (kind: string, name: string) => {
+    await payment.getByText('Add a payment').first().click();
+    await payment.getByLabel('This link pays').selectOption(kind);
+    await payment.getByLabel('What is this payment for?').fill(name);
+    await payment.getByRole('textbox', { name: 'Amount' }).fill('$2,400');
+    await payment
+      .getByLabel('Payment link')
+      .fill(`https://pay.example/${name.toLowerCase().replaceAll(' ', '-')}`);
+    await payment.getByRole('button', { name: 'Add a payment' }).click();
+    await expect(page.getByRole('status')).toHaveText('Payment added.');
+  };
+  await add('One part', 'First half');
+  await add('One part', 'Second half');
+  await add('The full amount', 'Whole project');
 
   const visitor = await newVisitor(browser);
   await signIn(visitor, customer.email);
   await visitor.goto(project.path);
-  await expect(visitor.getByRole('link', { name: 'Open payment page' })).toHaveAttribute(
-    'href',
-    'https://pay.example/first',
-  );
+  const pay = (name: string) => visitor.getByRole('link', { name: `Open payment page ${name}` });
+  await expect(visitor.getByText('Or pay everything at once')).toBeVisible();
+  await expect(pay('First half')).toHaveAttribute('href', 'https://pay.example/first-half');
+  await expect(pay('Whole project')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Mark as paid' }).click();
+  await payment.getByRole('button', { name: 'Mark as paid First half' }).click();
   await expect(page.getByRole('status')).toHaveText('Marked as paid.');
   await visitor.reload();
-  await expect(visitor.getByRole('region', { name: 'Payment' })).toContainText('Paid');
-  await expect(visitor.getByRole('link', { name: 'Open payment page' })).toHaveCount(0);
+  await expect(visitor.getByText('1 of 2 parts paid')).toBeVisible();
+  await expect(pay('First half')).toHaveCount(0);
+  await expect(pay('Whole project')).toHaveCount(0);
+  await expect(pay('Second half')).toBeVisible();
 
-  await page.getByText('Change the payment link').click();
-  await page.getByLabel('What is this payment for?').fill('');
-  await page.getByLabel('Payment link', { exact: true }).fill('');
-  await page.getByRole('button', { name: 'Save payment link' }).click();
-  await expect(page.getByRole('status')).toHaveText('Payment link removed.');
-  await visitor.reload();
-  await expect(visitor.getByRole('link', { name: 'Open payment page' })).toHaveCount(0);
+  await payment.getByText('Remove', { exact: true }).nth(1).click();
+  await payment.getByRole('button', { name: 'Yes, remove Second half' }).click();
+  await expect(page.getByRole('status')).toHaveText('Payment removed.');
 });
 
 test('the agency uploads files, and the customer opens and downloads them', async ({

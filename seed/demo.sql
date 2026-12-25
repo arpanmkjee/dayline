@@ -109,5 +109,6 @@ INSERT INTO links (id, project_id, kind, title, url, created_at) VALUES
   ('00000000-0000-4000-8000-000000001038', '00000000-0000-4000-8000-0000000000b3', 'document', 'Agreed scope', 'https://example.com/', unixepoch()),
   ('00000000-0000-4000-8000-000000001039', '00000000-0000-4000-8000-0000000000b4', 'demo', 'Dashboard demo', 'https://example.com/', unixepoch());
 
-UPDATE projects SET payment_label = 'Second half of the sprint', payment_url = 'https://example.com/pay'
-  WHERE id = '00000000-0000-4000-8000-0000000000b1';
+INSERT INTO payments (id, project_id, kind, label, amount, url, status, created_at) VALUES
+  ('00000000-0000-4000-8000-000000001051', '00000000-0000-4000-8000-0000000000b1', 'part', 'First half', '$2,400', 'https://example.com/pay', 'paid', unixepoch()),
+  ('00000000-0000-4000-8000-000000001052', '00000000-0000-4000-8000-0000000000b1', 'part', 'Second half', '$2,400', 'https://example.com/pay', 'due', unixepoch());

@@ -129,6 +129,8 @@ export const de: Words = {
     paymentStatus: { due: 'Noch nicht bezahlt', paid: 'Bezahlt' },
     pay: 'Zahlungsseite öffnen',
     payAt: (host) => `Die Zahlungsseite ist auf ${host}.`,
+    partsPaid: (paid, total) => `${paid} von ${total} Teilzahlungen bezahlt`,
+    payAll: 'Oder alles auf einmal bezahlen',
     paymentAndDocuments: 'Zahlung und Dokumente',
     closed: 'Nur Ihre Firma kann diesen Teil öffnen.',
     openWithEmail: 'Mit meiner E-Mail-Adresse öffnen',

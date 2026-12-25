@@ -10,13 +10,15 @@ import {
   MILESTONE_STATUSES,
   type MilestoneInput,
   type MilestoneStatus,
+  PAYMENT_KINDS,
   PAYMENT_STATUSES,
-  type Payment,
+  type PaymentInput,
   type PaymentStatus,
 } from './repository';
 
 const MAX_TITLE = 90;
 const MAX_URL = 2000;
+export const MAX_AMOUNT = 30;
 
 const isKeyOf = <Key extends string>(options: Record<Key, string>, value: string): value is Key =>
   Object.hasOwn(options, value);
@@ -87,17 +89,27 @@ export function parseLink(values: {
 export const parsePaymentStatus = (value: string): PaymentStatus | null =>
   isKeyOf(PAYMENT_STATUSES, value) ? value : null;
 
-/** Two empty fields remove the payment. */
+/** Parts need a name, so that the customer can tell them apart. */
 export function parsePayment(values: {
+  kind: string;
   label: string;
+  amount: string;
   url: string;
-}): Parsed<Omit<Payment, 'status'> | null, 'label' | 'url'> {
-  if (!values.url && !values.label) return { ok: true, value: null };
+}): Parsed<PaymentInput, 'kind' | 'label' | 'amount' | 'url'> {
+  const kind = isKeyOf(PAYMENT_KINDS, values.kind) ? values.kind : undefined;
   const url = checkUrl(values.url);
+  const isNamed = values.label !== '' || kind === 'part';
   return result(
-    { label: values.label, url: url ? '' : new URL(values.url).href },
     {
-      label: values.label ? checkText(values.label, 'a text', MAX_TITLE) : undefined,
+      kind: kind ?? 'full',
+      label: values.label,
+      amount: values.amount,
+      url: url ? '' : new URL(values.url).href,
+    },
+    {
+      kind: kind ? undefined : 'Choose from the list.',
+      label: isNamed ? checkText(values.label, 'a name for this part', MAX_TITLE) : undefined,
+      amount: values.amount ? checkText(values.amount, 'an amount', MAX_AMOUNT) : undefined,
       url,
     },
   );

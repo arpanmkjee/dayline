@@ -11,8 +11,8 @@ const NOTICES = {
   'update-published-unseen': 'Update published. This project has no customer who can read it yet.',
   'update-published-no-email':
     'Update published, but the email was not sent. Please tell your customer yourself.',
-  'payment-saved': 'Payment link saved.',
-  'payment-removed': 'Payment link removed.',
+  'payment-added': 'Payment added.',
+  'payment-removed': 'Payment removed.',
   'payment-paid': 'Marked as paid.',
   'payment-due': 'Marked as not paid.',
   'file-added': 'File uploaded.',
