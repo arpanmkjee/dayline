@@ -1,0 +1,198 @@
+import { useWords } from '../i18n';
+import type { FailedForm } from '../projects/failed-form';
+import { Field } from '../ui/field';
+import { MOVE_TO } from './form';
+import { FeatureRows, PhaseList } from './phase-list';
+import { PhaseTitle } from './phase-title';
+import { groupByPhase, type PhaseGroup } from './phases';
+import { FEATURE_STATUSES, type Feature, type Phase } from './repository';
+import { AddForm, Options, type PlanProps, RemoveForm } from './views';
+
+/** The form of the list. The controls name it, because the phases have forms of their own. */
+const LIST_FORM = 'feature-list';
+
+interface FeaturesProps extends PlanProps {
+  /** False before the first day, and after the project is finished. */
+  isRunning: boolean;
+}
+
+const FeatureTools = ({ features, phases }: { features: Feature[]; phases: Phase[] }) => (
+  <ul class="rows">
+    {features.map(({ id, title, status, phaseId }) => (
+      <li class="row">
+        <bdi>{title}</bdi>
+        <select
+          name={`status-${id}`}
+          form={LIST_FORM}
+          aria-label={`Status of ${title}`}
+          class={`status status-${status}`}
+        >
+          <Options of={FEATURE_STATUSES} selected={status} />
+          {phases.length > 0 && (
+            <optgroup label="Move to">
+              {phases
+                .filter((phase) => phase.id !== phaseId)
+                .map((phase) => (
+                  <option value={MOVE_TO + phase.id}>{phase.title}</option>
+                ))}
+              {phaseId && <option value={MOVE_TO}>No phase</option>}
+            </optgroup>
+          )}
+          <option value="remove">Remove</option>
+        </select>
+      </li>
+    ))}
+  </ul>
+);
+
+const PhaseFields = ({ phase, failed }: { phase?: Phase; failed?: FailedForm }) => (
+  <>
+    <Field
+      label="Name of the phase"
+      name="title"
+      value={failed?.values.title ?? phase?.title}
+      error={failed?.errors.title}
+      maxlength={90}
+      required
+    />
+    <Field
+      label="Planned for (optional)"
+      name="date"
+      type="date"
+      value={failed?.values.date ?? phase?.endsOn ?? undefined}
+      error={failed?.errors.date}
+    />
+  </>
+);
+
+const PhaseTools = ({
+  projectPath,
+  phase,
+  isFirst,
+  failed,
+}: {
+  projectPath: string;
+  phase: Phase;
+  isFirst: boolean;
+  failed?: FailedForm;
+}) => {
+  const path = `${projectPath}/phases/${phase.id}`;
+  return (
+    <div class="row-tools">
+      <details open={failed !== undefined}>
+        <summary aria-label={`Change ${phase.title}`}>Change</summary>
+        <form method="post" action={path} class="stack-small">
+          <PhaseFields phase={phase} failed={failed} />
+          <div class="actions">
+            <button type="submit" class="button button-light">
+              Save phase
+            </button>
+            {!isFirst && (
+              <button type="submit" name="move" value="up" class="button button-light">
+                Move up
+              </button>
+            )}
+          </div>
+        </form>
+      </details>
+      <RemoveForm action={`${path}/remove`} title={phase.title} />
+    </div>
+  );
+};
+
+/** For the agency: every phase is open, and each one can change. */
+const FeatureEditor = (props: PlanProps & { groups: PhaseGroup[] }) => {
+  const { projectPath, plan, today, failed, groups } = props;
+  const { features, phases } = plan;
+  const own = failed?.form === 'feature' ? failed : undefined;
+  const ownPhase = failed?.form === 'phase' ? failed : undefined;
+  const chosen = own?.values.phase ?? groups.find(({ state }) => state === 'current')?.phase?.id;
+  return (
+    <>
+      {phases.length === 0 ? (
+        <FeatureTools features={features} phases={phases} />
+      ) : (
+        <ol class="phases">
+          {groups.map((group) => (
+            <li class={`phase phase-${group.state}`}>
+              <div class="row">
+                <PhaseTitle group={group} today={today} />
+              </div>
+              {group.phase && (
+                <PhaseTools
+                  projectPath={projectPath}
+                  phase={group.phase}
+                  isFirst={group === groups[0]}
+                  failed={failed?.form === `phase-${group.phase.id}` ? failed : undefined}
+                />
+              )}
+              <FeatureTools features={group.features} phases={phases} />
+            </li>
+          ))}
+        </ol>
+      )}
+      {features.length > 0 && (
+        <form
+          method="post"
+          action={`${projectPath}/features/status`}
+          id={LIST_FORM}
+          class="save-features"
+        >
+          <button type="submit" class="button button-light">
+            Save features
+          </button>
+        </form>
+      )}
+      <AddForm action={`${projectPath}/features`} label="Add a feature" open={own !== undefined}>
+        <Field
+          label="Feature"
+          name="title"
+          value={own?.values.title}
+          error={own?.errors.title}
+          maxlength={90}
+          required
+        />
+        {phases.length > 0 && (
+          <Field label="Phase" name="phase">
+            {phases.map(({ id, title }) => (
+              <option value={id} selected={id === chosen}>
+                {title}
+              </option>
+            ))}
+            <option value="" selected={chosen === ''}>
+              No phase
+            </option>
+          </Field>
+        )}
+      </AddForm>
+      <AddForm action={`${projectPath}/phases`} label="Add a phase" open={ownPhase !== undefined}>
+        {phases.length === 0 && (
+          <p class="small">
+            For a longer project. Your customer sees the features of the current phase first.
+          </p>
+        )}
+        <PhaseFields failed={ownPhase} />
+      </AddForm>
+    </>
+  );
+};
+
+/** What the customer gets. Without phases, it is one list. */
+export const Features = ({ isRunning, ...props }: FeaturesProps) => {
+  const t = useWords();
+  const { plan, today, isAgency } = props;
+  const groups = groupByPhase(plan, isRunning);
+  return (
+    <section class="card" aria-labelledby="features">
+      <h2 id="features">{isAgency ? 'Features' : t.plan.features}</h2>
+      {plan.features.length + plan.phases.length === 0 && <p class="empty">{t.plan.noFeatures}</p>}
+      {isAgency ? (
+        <FeatureEditor {...props} groups={groups} />
+      ) : plan.phases.length === 0 ? (
+        <FeatureRows features={plan.features} />
+      ) : (
+        <PhaseList groups={groups} today={today} />
+      )}
+    </section>
+  );
+};

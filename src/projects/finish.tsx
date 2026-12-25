@@ -1,6 +1,6 @@
 import type { Approval } from '../approvals/repository';
 import { useWords } from '../i18n';
-import type { Milestone } from '../plan/repository';
+import type { Plan } from '../plan/repository';
 import type { Request } from '../requests/repository';
 import type { Update } from '../updates/repository';
 import { Needs } from './answers';
@@ -10,7 +10,7 @@ import { type Result, resultOf } from './status';
 
 interface FinishProps {
   project: Project;
-  milestones: Milestone[];
+  plan: Plan;
   updates: Update[];
   requests: Request[];
   approvals: Approval[];
@@ -22,11 +22,12 @@ interface FinishProps {
 
 /** How a finished project went. It takes the place of the three answers. */
 export const Finish = (props: FinishProps) => {
-  const { project, milestones, requests, approvals, today, isAgency } = props;
+  const { project, plan, requests, approvals, today, isAgency } = props;
   const t = useWords();
   const { startDate, dayCount, finishedOn, archivedOn } = project;
   if (!finishedOn) return null;
   const updateCount = props.updates.filter(({ publishedOn }) => publishedOn).length;
+  const { milestones } = plan;
   const results = milestones.map(resultOf);
   const count = (result: Result) => results.filter((item) => item === result).length;
   const others = (['moved', 'late', 'open'] as const)

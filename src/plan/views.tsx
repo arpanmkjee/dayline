@@ -6,7 +6,6 @@ import type { FailedForm } from '../projects/failed-form';
 import { Field } from '../ui/field';
 import { MAX_AMOUNT } from './form';
 import {
-  FEATURE_STATUSES,
   LINK_KINDS,
   MILESTONE_KINDS,
   type Milestone,
@@ -16,7 +15,7 @@ import {
   type Plan,
 } from './repository';
 
-interface PlanProps {
+export interface PlanProps {
   projectPath: string;
   plan: Plan;
   today: string;
@@ -24,7 +23,7 @@ interface PlanProps {
   failed?: FailedForm;
 }
 
-const Options = ({ of, selected }: { of: Record<string, string>; selected?: string }) => (
+export const Options = ({ of, selected }: { of: Record<string, string>; selected?: string }) => (
   <>
     {Object.entries(of).map(([value, label]) => (
       <option value={value} selected={value === selected}>
@@ -66,7 +65,12 @@ export const RemoveForm = ({ action, title }: { action: string; title: string })
 
 /** A date in the past is never "done" on its own: only the agency can say that. */
 export function describeMilestone(
-  { date, status, movedFrom, wasLate }: Milestone,
+  {
+    date,
+    status,
+    movedFrom,
+    wasLate,
+  }: Pick<Milestone, 'date' | 'status'> & Partial<Pick<Milestone, 'movedFrom' | 'wasLate'>>,
   today: string,
   t: Words = en,
 ): string {
@@ -176,60 +180,6 @@ export const KeyDates = ({ projectPath, plan, today, isAgency, failed }: PlanPro
           <Field label="Kind" name="kind" error={own?.errors.kind}>
             <Options of={MILESTONE_KINDS} selected={own?.values.kind} />
           </Field>
-        </AddForm>
-      )}
-    </section>
-  );
-};
-
-export const Features = ({ projectPath, plan, isAgency, failed }: PlanProps) => {
-  const t = useWords();
-  const own = failed?.form === 'feature' ? failed : undefined;
-  const list = (
-    <ul class="rows">
-      {plan.features.map(({ id, title, status }) => (
-        <li class="row">
-          <bdi>{title}</bdi>
-          {isAgency ? (
-            <select
-              name={`status-${id}`}
-              aria-label={`Status of ${title}`}
-              class={`status status-${status}`}
-            >
-              <Options of={FEATURE_STATUSES} selected={status} />
-              <option value="remove">Remove</option>
-            </select>
-          ) : (
-            <span class={`pill status-${status}`}>{t.plan.featureStatus[status]}</span>
-          )}
-        </li>
-      ))}
-    </ul>
-  );
-  return (
-    <section class="card" aria-labelledby="features">
-      <h2 id="features">{isAgency ? 'Features' : t.plan.features}</h2>
-      {plan.features.length === 0 && <p class="empty">{t.plan.noFeatures}</p>}
-      {isAgency && plan.features.length > 0 ? (
-        <form method="post" action={`${projectPath}/features/status`} class="stack">
-          {list}
-          <button type="submit" class="button button-light">
-            Save features
-          </button>
-        </form>
-      ) : (
-        list
-      )}
-      {isAgency && (
-        <AddForm action={`${projectPath}/features`} label="Add a feature" open={own !== undefined}>
-          <Field
-            label="Feature"
-            name="title"
-            value={own?.values.title}
-            error={own?.errors.title}
-            maxlength={90}
-            required
-          />
         </AddForm>
       )}
     </section>

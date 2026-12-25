@@ -21,7 +21,21 @@ export interface Feature {
   id: string;
   title: string;
   status: FeatureStatus;
+  /** Null when it is in no phase. */
+  phaseId: string | null;
 }
+
+export interface Phase {
+  id: string;
+  title: string;
+  /** The day it should be ready, or null. */
+  endsOn: string | null;
+}
+
+export type PhaseInput = Omit<Phase, 'id'>;
+
+/** What the agency can do with a feature in the list. */
+export type FeatureChange = FeatureStatus | 'remove' | { phaseId: string | null };
 
 export interface Milestone {
   id: string;
@@ -59,8 +73,9 @@ export interface Payment {
 
 export type PaymentInput = Omit<Payment, 'id' | 'status'>;
 
-/** Everything that was agreed for a project: its scope, its dates, its links, its payments and its files. */
+/** Everything that was agreed for a project: its phases, its scope, its dates, its links, its payments and its files. */
 export interface Plan {
+  phases: Phase[];
   features: Feature[];
   milestones: Milestone[];
   links: Link[];
@@ -70,10 +85,16 @@ export interface Plan {
 
 /** The caller must have checked that the viewer can see the project. */
 export async function readPlan(db: D1Database, projectId: string): Promise<Plan> {
-  const [features, milestones, links, payments, files] = (await db.batch([
+  const [phases, features, milestones, links, payments, files] = (await db.batch([
     db
       .prepare(
-        'SELECT id, title, status FROM features WHERE project_id = ? ORDER BY created_at, rowid',
+        `SELECT id, title, ends_on AS endsOn FROM phases
+         WHERE project_id = ? ORDER BY position, rowid`,
+      )
+      .bind(projectId),
+    db
+      .prepare(
+        'SELECT id, title, status, phase_id AS phaseId FROM features WHERE project_id = ? ORDER BY created_at, rowid',
       )
       .bind(projectId),
     db
@@ -97,6 +118,7 @@ export async function readPlan(db: D1Database, projectId: string): Promise<Plan>
       .prepare('SELECT id, name, size FROM files WHERE project_id = ? ORDER BY created_at, rowid')
       .bind(projectId),
   ])) as [
+    D1Result<Phase>,
     D1Result<Feature>,
     D1Result<Milestone>,
     D1Result<Link>,
@@ -104,6 +126,7 @@ export async function readPlan(db: D1Database, projectId: string): Promise<Plan>
     D1Result<StoredFile>,
   ];
   return {
+    phases: phases.results,
     features: features.results,
     milestones: milestones.results,
     links: links.results,
@@ -112,29 +135,87 @@ export async function readPlan(db: D1Database, projectId: string): Promise<Plan>
   };
 }
 
+/** A phase of another project counts as none. */
+const OWN_PHASE = '(SELECT id FROM phases WHERE id = ? AND project_id = ?)';
+
 export const addFeature = (db: D1Database, projectId: string, feature: Omit<Feature, 'id'>) =>
   db
     .prepare(
-      'INSERT INTO features (id, project_id, title, status, created_at) VALUES (?, ?, ?, ?, ?)',
+      `INSERT INTO features (id, project_id, title, status, created_at, phase_id)
+       VALUES (?, ?, ?, ?, ?, ${OWN_PHASE})`,
     )
-    .bind(crypto.randomUUID(), projectId, feature.title, feature.status, nowInSeconds())
+    .bind(
+      crypto.randomUUID(),
+      projectId,
+      feature.title,
+      feature.status,
+      nowInSeconds(),
+      feature.phaseId,
+      projectId,
+    )
     .run();
 
-/** Sets the status of each feature by its id. "remove" takes it off the list. */
+/** Changes each feature by its id: its status, or its phase. "remove" takes it off the list. */
 export async function changeFeatures(
   db: D1Database,
   projectId: string,
-  changes: Map<string, FeatureStatus | 'remove'>,
+  changes: Map<string, FeatureChange>,
 ): Promise<void> {
-  const statements = [...changes].map(([id, change]) =>
-    change === 'remove'
-      ? db.prepare('DELETE FROM features WHERE id = ? AND project_id = ?').bind(id, projectId)
-      : db
+  const statements = [...changes].map(([id, change]) => {
+    if (change === 'remove') {
+      return db.prepare('DELETE FROM features WHERE id = ? AND project_id = ?').bind(id, projectId);
+    }
+    return typeof change === 'string'
+      ? db
           .prepare('UPDATE features SET status = ? WHERE id = ? AND project_id = ?')
-          .bind(change, id, projectId),
-  );
+          .bind(change, id, projectId)
+      : db
+          .prepare(`UPDATE features SET phase_id = ${OWN_PHASE} WHERE id = ? AND project_id = ?`)
+          .bind(change.phaseId, projectId, id, projectId);
+  });
   if (statements.length > 0) await db.batch(statements);
 }
+
+/** A new phase is the last one. */
+export const addPhase = (db: D1Database, projectId: string, phase: PhaseInput) =>
+  db
+    .prepare(
+      `INSERT INTO phases (id, project_id, title, ends_on, position)
+       SELECT ?1, ?2, ?3, ?4, COALESCE(MAX(position), 0) + 1 FROM phases WHERE project_id = ?2`,
+    )
+    .bind(crypto.randomUUID(), projectId, phase.title, phase.endsOn)
+    .run();
+
+/** Returns false when the project has no such phase. */
+export async function savePhase(
+  db: D1Database,
+  projectId: string,
+  id: string,
+  phase: PhaseInput,
+): Promise<boolean> {
+  const saved = await db
+    .prepare(
+      'UPDATE phases SET title = ?, ends_on = ? WHERE id = ? AND project_id = ? RETURNING id',
+    )
+    .bind(phase.title, phase.endsOn, id, projectId)
+    .first();
+  return saved !== null;
+}
+
+/** Changes places with the phase before it. The first phase stays where it is. */
+export const movePhaseUp = (db: D1Database, projectId: string, id: string) =>
+  db
+    .prepare(
+      `WITH places AS (
+         SELECT id, position, LAG(id) OVER list AS before, LAG(position) OVER list AS place
+         FROM phases WHERE project_id = ?1 WINDOW list AS (ORDER BY position, rowid)),
+       moved AS (SELECT * FROM places WHERE id = ?2 AND before IS NOT NULL)
+       UPDATE phases SET position = CASE id
+         WHEN ?2 THEN (SELECT place FROM moved) ELSE (SELECT position FROM moved) END
+       WHERE id IN (SELECT id FROM moved UNION SELECT before FROM moved)`,
+    )
+    .bind(projectId, id)
+    .run();
 
 export const addMilestone = (db: D1Database, projectId: string, item: MilestoneInput) =>
   db
@@ -196,7 +277,7 @@ export const addLink = (db: D1Database, projectId: string, link: Omit<Link, 'id'
 /** Returns false when the project has no such item. */
 export async function removeFrom(
   db: D1Database,
-  table: 'milestones' | 'links' | 'payments',
+  table: 'phases' | 'milestones' | 'links' | 'payments',
   projectId: string,
   id: string,
 ): Promise<boolean> {

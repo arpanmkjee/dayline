@@ -101,7 +101,7 @@ describe('the language of a customer', () => {
     await choose('ar');
     // What people wrote, and names.
     const own =
-      /Dayline|Northlight Studio|Online shop|Summary of|Fern &amp; Fold|Contact at|Maya Rao|Checkout|First demo|Second demo|Shop demo|Final logo|Search is ready|It finds every product\.|Scope\.pdf|Search\.gif|Hello|lina@fernfold\.test|Whole project|pay\.example|English|Deutsch|KB|\bB\b/g;
+      /Dayline|Northlight Studio|Online shop|Summary of|Fern &amp; Fold|Contact at|Maya Rao|Checkout|Build|First demo|Second demo|Shop demo|Final logo|Search is ready|It finds every product\.|Scope\.pdf|Search\.gif|Hello|lina@fernfold\.test|Whole project|pay\.example|English|Deutsch|KB|\bB\b/g;
     const stranger = new Browser();
     const arabic = { headers: { 'Accept-Language': 'ar' } };
     const pages = [

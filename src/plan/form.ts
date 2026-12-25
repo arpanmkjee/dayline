@@ -3,7 +3,7 @@ import { isDate } from '../projects/days';
 import {
   FEATURE_STATUSES,
   type Feature,
-  type FeatureStatus,
+  type FeatureChange,
   LINK_KINDS,
   type Link,
   MILESTONE_KINDS,
@@ -14,6 +14,7 @@ import {
   PAYMENT_STATUSES,
   type PaymentInput,
   type PaymentStatus,
+  type PhaseInput,
 } from './repository';
 
 const MAX_TITLE = 90;
@@ -23,22 +24,46 @@ export const MAX_AMOUNT = 30;
 const isKeyOf = <Key extends string>(options: Record<Key, string>, value: string): value is Key =>
   Object.hasOwn(options, value);
 
-export function parseFeature(values: { title: string }): Parsed<Omit<Feature, 'id'>, 'title'> {
+export function parseFeature(values: {
+  title: string;
+  phase: string;
+}): Parsed<Omit<Feature, 'id'>, 'title'> {
   const title = checkText(values.title, 'a feature', MAX_TITLE);
-  return result({ title: values.title, status: 'planned' }, { title });
+  return result(
+    { title: values.title, status: 'planned', phaseId: values.phase || null },
+    { title },
+  );
 }
 
+/** In the list of features, this text before the id of a phase moves a feature there. */
+export const MOVE_TO = 'phase:';
+
 /** Reads the fields named "status-<id>". Anything else in the form is ignored. */
-export function parseFeatureChanges(form: FormData): Map<string, FeatureStatus | 'remove'> {
-  const changes = new Map<string, FeatureStatus | 'remove'>();
+export function parseFeatureChanges(form: FormData): Map<string, FeatureChange> {
+  const changes = new Map<string, FeatureChange>();
   for (const [name, value] of form) {
     if (!name.startsWith('status-') || typeof value !== 'string') continue;
-    if (value === 'remove' || isKeyOf(FEATURE_STATUSES, value)) {
-      changes.set(name.slice('status-'.length), value);
+    const id = name.slice('status-'.length);
+    if (value.startsWith(MOVE_TO)) {
+      changes.set(id, { phaseId: value.slice(MOVE_TO.length) || null });
+    } else if (value === 'remove' || isKeyOf(FEATURE_STATUSES, value)) {
+      changes.set(id, value);
     }
   }
   return changes;
 }
+
+export const parsePhase = (values: {
+  title: string;
+  date: string;
+}): Parsed<PhaseInput, 'title' | 'date'> =>
+  result(
+    { title: values.title, endsOn: values.date || null },
+    {
+      title: checkText(values.title, 'a name for the phase', MAX_TITLE),
+      date: !values.date || isDate(values.date) ? undefined : 'Enter a date, or leave this empty.',
+    },
+  );
 
 export function parseMilestone(values: {
   title: string;
