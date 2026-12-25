@@ -40,6 +40,15 @@ export function checkEmail(value: string): string | undefined {
   }
 }
 
+const MAX_URL = 2000;
+
+/** Only https, so a link can never run a script or open an unsafe page. */
+export function checkUrl(value: string): string | undefined {
+  if (value.length > MAX_URL || !URL.canParse(value) || new URL(value).protocol !== 'https:') {
+    return 'Enter a full link that starts with https://.';
+  }
+}
+
 /** Keeps only the fields that have a message, and says if there are none. */
 export function result<Value, Field extends string>(
   value: Value,

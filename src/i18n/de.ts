@@ -148,6 +148,7 @@ export const de: Words = {
     pay: 'Zahlungsseite öffnen',
     payAt: (host) => `Die Zahlungsseite ist auf ${host}.`,
     partsPaid: (paid, total) => `${paid} von ${total} Teilzahlungen bezahlt`,
+    invoice: 'Rechnung',
     payAll: 'Oder alles auf einmal bezahlen',
     paymentAndDocuments: 'Zahlung und Dokumente',
     closed: 'Nur Ihre Firma kann diesen Teil öffnen.',

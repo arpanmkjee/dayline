@@ -103,11 +103,20 @@ describe('the public link', () => {
     expect(page).toContain('Scope.pdf');
     expect(page).toContain('Payment and documents');
     expect(page).toContain('Open with my email');
-    for (const secret of ['pay.example', '2,500', 'docs.example', items.fileId]) {
+    for (const secret of [
+      'pay.example',
+      '2,500',
+      'docs.example',
+      items.fileId,
+      'nvoice',
+      '2027-014',
+    ]) {
       expect(page).not.toContain(secret);
     }
     const file = await visitor.get(`/projects/${shop}/files/${items.fileId}`);
     expect(file.headers.get('Location')).toBe('/sign-in');
+    const invoice = await visitor.get(`/projects/${shop}/payments/${items.paymentId}/invoice`);
+    expect(invoice.headers.get('Location')).toBe('/sign-in');
   });
 
   it('does not open the pictures of another project', async () => {

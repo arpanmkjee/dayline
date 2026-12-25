@@ -239,6 +239,55 @@ test('the customer pays in full or in parts', async ({ page, browser }) => {
   await expect(page.getByRole('status')).toHaveText('Payment removed.');
 });
 
+test('the customer sees the invoice of a payment, also after it is paid', async ({
+  page,
+  browser,
+}) => {
+  const customer = await addCustomer(page);
+  const project = await addProject(page, { start: daysFromToday(0), company: customer.company });
+  const payment = page.getByRole('region', { name: 'Payment' });
+  for (const name of ['First half', 'Second half']) {
+    await payment.getByText('Add a payment').first().click();
+    await payment.getByLabel('This link pays').selectOption('One part');
+    await payment.getByLabel('What is this payment for?').fill(name);
+    await payment.getByLabel('Payment link').fill('https://pay.example/');
+    await payment.getByRole('button', { name: 'Add a payment' }).click();
+    await expect(page.getByRole('status')).toHaveText('Payment added.');
+  }
+  const save = payment.getByRole('button', { name: 'Save invoice' });
+
+  // The second form on the page works too, and a mistake says what is wrong.
+  await payment.getByLabel('Add the invoice for Second half').click();
+  const file = payment.getByLabel('PDF, up to 5 MB').last();
+  const pdf = { name: 'Invoice.pdf', mimeType: 'application/pdf' };
+  await file.setInputFiles({ ...pdf, buffer: Buffer.alloc(5 * 1024 * 1024 + 1) });
+  await save.last().click();
+  await expect(payment.getByText('This file is too large. The limit is 5 MB.')).toBeVisible();
+  await file.setInputFiles({ ...pdf, buffer: Buffer.from('%PDF-1.4') });
+  await payment.getByLabel('Invoice number').last().fill('2027-021');
+  await save.last().click();
+  await expect(page.getByRole('status')).toContainText('Invoice saved.');
+
+  await payment.getByLabel('Add the invoice for First half').click();
+  await payment.getByLabel('Or a link to the invoice').first().fill('https://books.example/14');
+  await save.first().click();
+  await expect(page.getByRole('status')).toContainText('Invoice saved.');
+  await payment.getByRole('button', { name: 'Mark as paid Second half' }).click();
+  await expect(page.getByRole('status')).toHaveText('Marked as paid.');
+
+  const visitor = await newVisitor(browser);
+  await signIn(visitor, customer.email);
+  await visitor.goto(project.path);
+  await expect(visitor.getByRole('link', { name: 'Invoice First half' })).toHaveAttribute(
+    'href',
+    'https://books.example/14',
+  );
+  const link = visitor.getByRole('link', { name: 'Invoice 2027-021 Second half' });
+  const opened = await visitor.request.get((await link.getAttribute('href')) ?? '');
+  expect(opened.headers()['content-type']).toBe('application/pdf');
+  expect(await opened.text()).toBe('%PDF-1.4');
+});
+
 test('the agency uploads files, and the customer opens and downloads them', async ({
   page,
   browser,

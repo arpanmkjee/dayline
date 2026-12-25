@@ -19,6 +19,8 @@ const NOTICES = {
   'payment-removed': 'Payment removed.',
   'payment-paid': 'Marked as paid.',
   'payment-due': 'Marked as not paid.',
+  'invoice-added': 'Invoice saved. Your customer sees it next to the payment.',
+  'invoice-removed': 'Invoice removed.',
   'file-added': 'File uploaded.',
   'file-removed': 'File removed.',
   'update-saved': 'Update saved.',

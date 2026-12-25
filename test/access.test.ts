@@ -88,6 +88,11 @@ const ROUTES: Record<string, 'everyone' | 'signed in' | 'agency' | 'owner'> = {
   'POST /projects/:id/payments': 'owner',
   'POST /projects/:id/payments/:paymentId/status': 'owner',
   'POST /projects/:id/payments/:paymentId/remove': 'owner',
+  // A team member cannot open it: see test/invoices.test.ts.
+  'GET /projects/:id/payments/:paymentId/invoice': 'signed in',
+  'POST /projects/:id/payments/:paymentId/invoice': 'owner',
+  'POST /projects/:id/payments/:paymentId/invoice/file': 'owner',
+  'POST /projects/:id/payments/:paymentId/invoice/remove': 'owner',
   'POST /projects/:id/requests': 'agency',
   'POST /projects/:id/requests/:requestId/received': 'agency',
   'POST /projects/:id/requests/:requestId/remove': 'agency',
@@ -123,6 +128,7 @@ const TABLES = [
   'features',
   'milestones',
   'payments',
+  'invoices',
   'links',
   'files',
   'requests',
@@ -206,6 +212,7 @@ describe('access rules', () => {
       );
     if (method === 'GET') return browser.get(path);
     if (route === 'POST /projects/:id/images') return browser.upload(path, 'a.gif', 'GIF89a');
+    if (route.endsWith('/invoice/file')) return browser.upload(path, 'Changed.pdf', '%PDF');
     if (route === 'POST /projects/:id/files') return browser.upload(path, 'Changed.pdf', 'Changed');
     return browser.post(path, [
       ['status', pattern.includes('/dates') ? 'done' : 'paid'],
