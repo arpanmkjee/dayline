@@ -65,10 +65,16 @@ export const RemoveForm = ({ action, title }: { action: string; title: string })
 
 /** A date in the past is never "done" on its own: only the agency can say that. */
 export function describeMilestone(
-  { date, status }: Pick<Milestone, 'date' | 'status'>,
+  {
+    date,
+    status,
+    movedFrom,
+    wasLate,
+  }: Pick<Milestone, 'date' | 'status'> & Partial<Pick<Milestone, 'movedFrom' | 'wasLate'>>,
   today: string,
   t: Words = en,
 ): string {
+  if (status === 'done' && wasLate && !movedFrom) return t.plan.doneLate;
   if (status !== 'planned') return t.plan.dateStatus[status];
   const days = dayOfDate(today, date) - 1;
   if (days < 0) return t.plan.passed;

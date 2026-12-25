@@ -82,10 +82,23 @@ export const en = {
     new: 'What is new?',
     first: 'The first update comes soon',
     next: 'What is next?',
-    done: 'The work is done',
     need: 'What do you need from me?',
     nothing: 'Nothing now',
     answer: 'Answer',
+  },
+  /** How a finished project went, in place of the three answers. */
+  finish: {
+    time: 'How long did it take?',
+    days: (count: number) => (count === 1 ? '1 day' : `${count} days`),
+    planned: (count: number) => `Planned: ${count === 1 ? '1 day' : `${count} days`}`,
+    started: (date: string) => `Started ${date}`,
+    news: 'How many updates?',
+    updates: (count: number) => (count === 1 ? '1 update' : `${count} updates`),
+    dates: 'Were the dates kept?',
+    kept: (kept: number, total: number) => `${kept} of ${total} kept`,
+    moved: (count: number) => `${count} moved`,
+    late: (count: number) => `${count} late`,
+    open: (count: number) => `${count} not confirmed`,
   },
   /** One line that says where the project stands. */
   status: {
@@ -115,6 +128,7 @@ export const en = {
     noDates: 'There are no dates yet.',
     kinds: { commitment: 'Commitment', key_date: 'Key date' },
     dateStatus: { planned: 'Planned', done: 'Done', late: 'Late' },
+    doneLate: 'Done, but late',
     passed: 'Not confirmed yet',
     movedFrom: (date: string) => `Moved from ${date}`,
     features: 'What you get',
