@@ -30,9 +30,35 @@ export interface Phase {
   title: string;
   /** The day it should be ready, or null. */
   endsOn: string | null;
+  /** The numbers from another tool, such as Linear, or null for a phase of your own. */
+  source: { done: number; total: number; isStarted: boolean } | null;
+  /** The customer does not see it. */
+  isHidden: boolean;
 }
 
-export type PhaseInput = Omit<Phase, 'id'>;
+interface PhaseRow {
+  id: string;
+  title: string;
+  ends_on: string | null;
+  source_id: string | null;
+  source_done: number;
+  source_total: number;
+  source_started: number;
+  hidden: number;
+}
+
+const toPhase = (row: PhaseRow): Phase => ({
+  id: row.id,
+  title: row.title,
+  endsOn: row.ends_on,
+  source:
+    row.source_id === null
+      ? null
+      : { done: row.source_done, total: row.source_total, isStarted: row.source_started === 1 },
+  isHidden: row.hidden === 1,
+});
+
+export type PhaseInput = Pick<Phase, 'title' | 'endsOn'>;
 
 /** What the agency can do with a feature in the list. */
 export type FeatureChange = FeatureStatus | 'remove' | { phaseId: string | null };
@@ -86,7 +112,8 @@ export async function readPlan(db: D1Database, projectId: string): Promise<Plan>
   const [phases, features, milestones, links, payments, files] = (await db.batch([
     db
       .prepare(
-        `SELECT id, title, ends_on AS endsOn FROM phases
+        `SELECT id, title, ends_on, source_id, source_done, source_total, source_started, hidden
+         FROM phases
          WHERE project_id = ? ORDER BY position, rowid`,
       )
       .bind(projectId),
@@ -116,7 +143,7 @@ export async function readPlan(db: D1Database, projectId: string): Promise<Plan>
       .prepare('SELECT id, name, size FROM files WHERE project_id = ? ORDER BY created_at, rowid')
       .bind(projectId),
   ])) as [
-    D1Result<Phase>,
+    D1Result<PhaseRow>,
     D1Result<Feature>,
     D1Result<Milestone>,
     D1Result<Link>,
@@ -124,7 +151,7 @@ export async function readPlan(db: D1Database, projectId: string): Promise<Plan>
     D1Result<StoredFile>,
   ];
   return {
-    phases: phases.results,
+    phases: phases.results.map(toPhase),
     features: features.results,
     milestones: milestones.results,
     links: links.results,

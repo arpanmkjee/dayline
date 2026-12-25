@@ -1,5 +1,6 @@
 import type { CustomerName } from '../customers/repository';
 import { checkText, type Parsed, result } from '../lib/form';
+import { parseLinearProject } from '../linear/client';
 import { checkHours, parseHours } from '../updates/hours';
 import { isDate } from './days';
 import type { ProjectInput } from './repository';
@@ -13,6 +14,7 @@ export const PROJECT_FIELDS = [
   'emailText',
   'remind',
   'repository',
+  'linear',
   'showHours',
   'agreedHours',
   'hoursPeriod',
@@ -59,6 +61,7 @@ export function parseProject(
         emailText: values.emailText === 'on',
         remindAfter: Number(values.remind),
         repository: parseRepository(values.repository),
+        linearProject: parseLinearProject(values.linear),
         showHours: values.showHours === 'on',
         agreedHours: parseHours(values.agreedHours),
         hoursMonthly: values.hoursPeriod === 'month',
@@ -79,6 +82,10 @@ export function parseProject(
         !values.repository || parseRepository(values.repository)
           ? undefined
           : 'Enter it like this: owner/name.',
+      linear:
+        !values.linear || parseLinearProject(values.linear)
+          ? undefined
+          : 'Copy the address of the project page in Linear.',
       // The field is hidden while the switch is off, so nobody could see its error.
       agreedHours: values.showHours === 'on' ? checkHours(values.agreedHours) : undefined,
       customer:

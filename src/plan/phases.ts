@@ -10,16 +10,31 @@ export interface PhaseGroup {
 }
 
 const isDone = ({ done, total }: PhaseGroup) => total > 0 && done === total;
-const isStarted = ({ features, done }: PhaseGroup) =>
-  done > 0 || features.some(({ status }) => status === 'in_progress');
+const isStarted = ({ phase, features, done }: PhaseGroup) =>
+  done > 0 || phase?.source?.isStarted || features.some(({ status }) => status === 'in_progress');
+
+/** Another tool counts its own work. Without it, the features count. */
+const countOf = (phase: Phase | null, features: Feature[]) =>
+  phase?.source?.total
+    ? { done: phase.source.done, total: phase.source.total }
+    : { done: features.filter(({ status }) => status === 'done').length, total: features.length };
 
 const groupOf = (phase: Phase | null, features: Feature[]): PhaseGroup => ({
   phase,
   features,
-  done: features.filter(({ status }) => status === 'done').length,
-  total: features.length,
+  ...countOf(phase, features),
   state: 'planned',
 });
+
+/** What the customer sees: no hidden phases, and nothing that is in them. */
+export function withoutHidden(plan: Plan): Plan {
+  const hidden = plan.phases.filter(({ isHidden }) => isHidden).map(({ id }) => id);
+  return {
+    ...plan,
+    phases: plan.phases.filter(({ isHidden }) => !isHidden),
+    features: plan.features.filter(({ phaseId }) => !phaseId || !hidden.includes(phaseId)),
+  };
+}
 
 /**
  * The features by phase, in the order of the phases. The features say which

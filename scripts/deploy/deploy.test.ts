@@ -164,17 +164,20 @@ describe('npm run deploy', () => {
     assert.equal(account.saved?.vars.REPLY_ADDRESS, '');
     assert.equal(account.saved?.addresses, undefined);
     assert.equal(account.secrets?.GITHUB_TOKEN, undefined);
+    assert.equal(account.secrets?.LINEAR_API_KEY, undefined);
 
     const reply = 'reply@updates.northlight.test';
     Object.assign(account.answers, {
       'Address that turns answers': reply,
       'GitHub token': 'github_pat_test',
+      'Linear key': 'lin_api_test',
     });
     await account.deploy(true);
     assert.equal(account.saved?.vars.REPLY_ADDRESS, reply);
     assert.deepEqual(account.saved?.addresses, [reply]);
     assert.equal(account.secrets?.GITHUB_TOKEN, 'github_pat_test');
-    assert.ok(!JSON.stringify(account.saved).includes('github_pat_test'));
+    assert.equal(account.secrets?.LINEAR_API_KEY, 'lin_api_test');
+    assert.doesNotMatch(JSON.stringify(account.saved), /github_pat_test|lin_api_test/);
 
     // An empty list removes the rule in Email Routing.
     account.answers['Address that turns answers'] = 'none';

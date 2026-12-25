@@ -5,9 +5,10 @@ import type { Viewer } from '../env';
 import { useWords } from '../i18n';
 import type { Errors } from '../lib/form';
 import { Features } from '../plan/features';
-import { groupByPhase } from '../plan/phases';
+import { groupByPhase, withoutHidden } from '../plan/phases';
 import type { Plan } from '../plan/repository';
 import { Roadmap } from '../plan/roadmap';
+import { describeSource } from '../plan/source';
 import { ClosedParts, KeyDates, Links, Payment } from '../plan/views';
 import type { Problem } from '../problems/repository';
 import { Problems } from '../problems/views';
@@ -235,11 +236,11 @@ const Position = ({ project, today }: Pick<DetailProps, 'project' | 'today'>) =>
 };
 
 export const ProjectDetail = (props: DetailProps) => {
-  const { project, plan, requests, approvals, people, updates, viewer, today, pickedDay, failed } =
-    props;
+  const { project, requests, approvals, people, updates, viewer, today, pickedDay, failed } = props;
   const { agencyName, isSample, shared, origin = '' } = props;
   const t = useWords();
   const isAgency = viewer.role === 'agency';
+  const plan = isAgency ? props.plan : withoutHidden(props.plan);
   const isOwner = viewer.role === 'agency' && viewer.isOwner;
   const canChange = isAgency && !project.archivedOn;
   const planProps = {
@@ -357,7 +358,15 @@ export const ProjectDetail = (props: DetailProps) => {
           />
           <aside class="stack" aria-label={t.projects.agreed}>
             {isAgency && <PublicLink project={project} origin={origin} isOwner={isOwner} />}
-            {!hasRoadmap && <Features {...planProps} groups={groups} />}
+            {!hasRoadmap && (
+              <Features
+                {...planProps}
+                groups={groups}
+                sourceProblem={
+                  project.linearProject && isRunning ? describeSource(project.sourceReadAt) : null
+                }
+              />
+            )}
             <KeyDates {...planProps} />
             <Links {...planProps} isShared={shared !== undefined} />
             {!isAgency && <ApprovedList approvals={approvals} />}
@@ -465,6 +474,14 @@ export const ProjectForm = ({ projectId, customers, values, errors = {} }: FormP
           value={values.repository}
           error={errors.repository}
           maxlength={200}
+        />
+        <Field
+          label="Linear project, to fill the phases (optional)"
+          name="linear"
+          value={values.linear}
+          error={errors.linear}
+          hint="Paste the address of the project page in Linear. Your customer sees the names and dates of the milestones, and how many issues are finished. They see nothing else from Linear."
+          maxlength={400}
         />
         <Checkbox
           label="Put the text of each update in the email"

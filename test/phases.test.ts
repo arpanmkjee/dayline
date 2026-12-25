@@ -16,7 +16,13 @@ import {
 function statesOf(phases: string[], isRunning = true) {
   const status: Record<string, FeatureStatus> = { p: 'planned', i: 'in_progress', d: 'done' };
   const plan = {
-    phases: phases.map((_, index) => ({ id: String(index), title: '', endsOn: null })),
+    phases: phases.map((_, index) => ({
+      id: String(index),
+      title: '',
+      endsOn: null,
+      source: null,
+      isHidden: false,
+    })),
     features: phases.flatMap((letters, index) =>
       [...letters].map((letter) => ({
         id: '',
@@ -49,7 +55,13 @@ describe('the roadmap', () => {
   const roadmap = (letters: string) =>
     [...letters].map(
       (letter, index): RoadmapPhase => ({
-        phase: { id: String(index), title: String(index + 1), endsOn: null },
+        phase: {
+          id: String(index),
+          title: String(index + 1),
+          endsOn: null,
+          source: null,
+          isHidden: false,
+        },
         features: [],
         done: 0,
         total: 0,
