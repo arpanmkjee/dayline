@@ -22,6 +22,7 @@ import { requestRoutes } from './requests/routes';
 import { emailSettingsRoutes, settingsRoutes } from './settings/routes';
 import { shareAdminRoutes, shareRoutes } from './share/routes';
 import { teamRoutes } from './team/routes';
+import { testimonialAdminRoutes, testimonialRoutes } from './testimonials/routes';
 import { MessagePage } from './ui/layout';
 import { render } from './ui/render';
 import { commentRoutes, updateRoutes } from './updates/routes';
@@ -107,6 +108,7 @@ app.route('/', imageRoutes);
 app.route('/', messageRoutes);
 app.route('/', approvalRoutes);
 app.route('/', problemRoutes);
+app.route('/', testimonialRoutes);
 app.route('/', settingsRoutes);
 
 // 3. The owner and the team.
@@ -126,3 +128,4 @@ app.route('/', paymentRoutes);
 app.route('/', approvalRecordRoutes);
 app.route('/', customerRoutes);
 app.route('/', teamRoutes);
+app.route('/', testimonialAdminRoutes);

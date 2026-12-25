@@ -6,6 +6,7 @@ import { readPlan } from '../plan/repository';
 import { listProblems } from '../problems/repository';
 import { listRequests } from '../requests/repository';
 import { listProjectTeam, listTeam } from '../team/repository';
+import { viewTestimonial } from '../testimonials/repository';
 import { Page } from '../ui/layout';
 import { readNotice } from '../ui/notices';
 import { type Markup, render } from '../ui/render';
@@ -49,15 +50,17 @@ export function pickedDay(c: Context<AppEnv>, { dayCount }: Project): number | n
 export async function showProject(c: Context<AppEnv>, failed?: FailedForm) {
   const { project, viewer } = c.var;
   const isOwner = viewer.role === 'agency' && viewer.isOwner;
-  const [plan, requests, approvals, members, team, updates, problems] = await Promise.all([
-    readPlan(c.env.DB, project.id),
-    listRequests(c.env.DB, project.id),
-    listApprovals(c.env.DB, project.id),
-    listProjectTeam(c.env, project.id),
-    isOwner ? listTeam(c.env) : [],
-    listUpdates(c.env.DB, c.var.viewer, project.id),
-    project.showProblems ? listProblems(c.env.DB, project.id) : [],
-  ]);
+  const [plan, requests, approvals, members, team, updates, problems, testimonial] =
+    await Promise.all([
+      readPlan(c.env.DB, project.id),
+      listRequests(c.env.DB, project.id),
+      listApprovals(c.env.DB, project.id),
+      listProjectTeam(c.env, project.id),
+      isOwner ? listTeam(c.env) : [],
+      listUpdates(c.env.DB, c.var.viewer, project.id),
+      project.showProblems ? listProblems(c.env.DB, project.id) : [],
+      viewTestimonial(c.env.DB, project, viewer),
+    ]);
   return showInProjects(
     c,
     project.name,
@@ -72,6 +75,7 @@ export async function showProject(c: Context<AppEnv>, failed?: FailedForm) {
       members={members}
       updates={updates}
       problems={problems}
+      testimonial={testimonial}
       viewer={c.var.viewer}
       today={todayIn(c.env.TIME_ZONE)}
       pickedDay={pickedDay(c, project)}

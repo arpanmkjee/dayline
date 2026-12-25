@@ -2,6 +2,7 @@ import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { app } from '../src/app';
 import { listTeam } from '../src/team/repository';
+import { listTestimonials, saveTestimonial } from '../src/testimonials/repository';
 import {
   addCustomer,
   addProject,
@@ -50,6 +51,13 @@ const ROUTES: Record<string, 'everyone' | 'signed in' | 'agency' | 'owner'> = {
   'POST /projects/:id/problems/:problemId/comments': 'signed in',
   'POST /projects/:id/problems/:problemId/reopen': 'signed in',
   'POST /projects/:id/problems/:problemId/state': 'agency',
+  'GET /projects/:id/testimonial': 'signed in',
+  'POST /projects/:id/testimonial': 'signed in',
+  'POST /projects/:id/testimonial/short': 'signed in',
+  'GET /testimonials': 'owner',
+  'GET /testimonials/:testimonialId/picture': 'owner',
+  'POST /testimonials/:testimonialId/short': 'owner',
+  'POST /testimonials/:testimonialId/remove': 'owner',
   'GET /projects': 'signed in',
   'GET /projects/:id': 'signed in',
   'GET /projects/:id/updates/:updateId': 'signed in',
@@ -135,6 +143,7 @@ const TABLES = [
   'personal_links',
   'problems',
   'problem_messages',
+  'testimonials',
 ];
 
 /** Routes with an item of a project, such as an update, in the address. */
@@ -163,6 +172,7 @@ describe('access rules', () => {
   let own: ProjectItems;
   let others: ProjectItems;
   let lina: Browser;
+  let testimonial: string;
   /** The id of a team member, and their browser. They are only on the first project. */
   let sam: string;
   let member: Browser;
@@ -176,6 +186,12 @@ describe('access rules', () => {
     own = await fillProject(shop);
     others = await fillProject(booking);
     lina = await signInPerson('lina@fernfold.test');
+    const user = await env.DB.prepare('SELECT id FROM users WHERE email = ?')
+      .bind('lina@fernfold.test')
+      .first<string>('id');
+    const words = { words: 'Good and fast work', permission: 'full' } as const;
+    await saveTestimonial(env.DB, shop, user as string, words);
+    testimonial = (await listTestimonials(env.DB))[0]?.id as string;
     member = await signInMember('sam@northlight.test', shop);
     sam = (await listTeam(env))[0]?.id as string;
   });
@@ -200,6 +216,7 @@ describe('access rules', () => {
       .replace(':paymentId', items.paymentId)
       .replace(':approvalId', items.approvalId)
       .replace(':problemId', items.problemId)
+      .replace(':testimonialId', testimonial)
       .replace(
         ':id',
         pattern.startsWith('/customers') ? fern : pattern.startsWith('/team') ? sam : project,
@@ -228,6 +245,7 @@ describe('access rules', () => {
       ['problem', 'Changed'],
       ['state', 'fixed'],
       ['note', 'Changed'],
+      ['short', 'Good work'],
       ['kind', KINDS[pattern.split('/').at(-1) ?? ''] ?? 'demo'],
       ['date', '2027-01-20'],
       ['url', 'https://example.com/changed'],

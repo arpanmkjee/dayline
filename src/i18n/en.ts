@@ -264,6 +264,33 @@ export const en = {
     thanks: 'Approved. Thank you.',
   },
 
+  /** The one question after a finished project. */
+  testimonials: {
+    question: 'How was it to work with us?',
+    hint: 'One or two sentences are enough.',
+    enter: 'Enter one or two sentences.',
+    signIn: 'Sign in to answer',
+    mayPublish: (agency: string) => `May ${agency} publish it?`,
+    full: 'Yes, with my name and company',
+    first: 'Yes, only with my first name',
+    private: (agency: string) => `No, only for ${agency}`,
+    facts:
+      'If you say yes, people can also see how many days the project took and how many dates were kept.',
+    send: 'Send',
+    skip: 'No, thank you',
+    yours: 'Your words about us',
+    publishedAs: (agency: string, name: string) => `${agency} may publish it as: ${name}`,
+    onlyFor: (agency: string) => `Only ${agency} can read it.`,
+    change: 'Change it or take it back',
+    save: 'Save',
+    remove: 'Delete my words',
+    shorter: (agency: string) => `${agency} would like to use this shorter text:`,
+    useShorter: 'Use the shorter text',
+    keep: 'No, do not use it',
+    thanks: 'Thank you for your words.',
+    saved: 'Saved.',
+    removed: 'Your words are deleted.',
+  },
   email: {
     replyAbove: 'Write your answer above this line',
     canReply: 'You can answer this email. Your answer shows below the update.',
@@ -318,6 +345,10 @@ export const en = {
     notAddedFiles:
       'Your answer is on the project page, but the files from your email are not. You can add images here:',
     notAddedFilesSubject: (project: string) => `${project}: your files were not added`,
+
+    shorterSubject: (agency: string) => `${agency} asks about your words`,
+    shorter: (agency: string) => `${agency} would like to use a shorter text of what you wrote:`,
+    shorterLink: 'Sign in, and say yes or no:',
 
     summarySubject: (agency: string) => `Your week with ${agency}`,
     summaryNew: 'New since the last summary:',

@@ -18,6 +18,7 @@ import { findSharedProject, findVisibleProject, setShareToken } from '../project
 import { ProjectDetail } from '../projects/views';
 import { listRequests } from '../requests/repository';
 import { listProjectTeam } from '../team/repository';
+import { viewTestimonial } from '../testimonials/repository';
 import { MessagePage, VisitorPage } from '../ui/layout';
 import { render } from '../ui/render';
 import { listUpdates } from '../updates/repository';
@@ -53,12 +54,13 @@ shareRoutes.get(LINK, withSharedProject, async (c) => {
   const { project } = c.var;
   const signInPath = `/projects/${project.id}`;
   if (await isSignedInCustomer(c)) return c.redirect(signInPath, 303);
-  const [plan, requests, approvals, members, updates] = await Promise.all([
+  const [plan, requests, approvals, members, updates, testimonial] = await Promise.all([
     readPlan(c.env.DB, project.id),
     listRequests(c.env.DB, project.id),
     listApprovals(c.env.DB, project.id),
     listProjectTeam(c.env, project.id),
     listUpdates(c.env.DB, VISITOR, project.id),
+    viewTestimonial(c.env.DB, project, VISITOR),
   ]);
   const language = languageOf(c);
   const end = <a href={signInPath}>{wordsFor(language).frame.signIn}</a>;
@@ -73,6 +75,7 @@ shareRoutes.get(LINK, withSharedProject, async (c) => {
         approvals={approvals}
         people={[c.env.OWNER_NAME, ...members.map(({ name }) => name)]}
         updates={updates}
+        testimonial={testimonial}
         viewer={VISITOR}
         today={todayIn(c.env.TIME_ZONE)}
         pickedDay={pickedDay(c, project)}

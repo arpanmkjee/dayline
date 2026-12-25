@@ -189,3 +189,7 @@ INSERT INTO links (id, project_id, kind, title, url, created_at) VALUES
 INSERT INTO payments (id, project_id, kind, label, amount, url, status, created_at) VALUES
   ('00000000-0000-4000-8000-000000001051', '00000000-0000-4000-8000-0000000000b1', 'part', 'First half', '$2,400', 'https://example.com/pay', 'paid', unixepoch()),
   ('00000000-0000-4000-8000-000000001052', '00000000-0000-4000-8000-0000000000b1', 'part', 'Second half', '$2,400', 'https://example.com/pay', 'due', unixepoch());
+
+-- Jonas answered the question at the end of the finished project. Lina did not yet.
+INSERT INTO testimonials (id, project_id, user_id, person_name, company, words, permission, permission_at, created_at) VALUES
+  ('00000000-0000-4000-8000-000000002080', '00000000-0000-4000-8000-0000000000b7', '00000000-0000-4000-8000-0000000000a2', 'Jonas Weber', 'Fern & Fold', 'We never had to ask how it was going. The gift cards were live before the holidays, and the first two sold on the same day.', 'full', unixepoch('now', '-20 days'), unixepoch('now', '-20 days'));

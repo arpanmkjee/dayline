@@ -168,8 +168,8 @@ const showDelete = (c: Context<AppEnv>, error?: string) => {
       error={error}
     >
       <p>
-        All updates, comments, images and files of this project are deleted, for you and for your
-        customer. The records of what your customer approved stay.
+        All updates, comments, testimonials, images and files of this project are deleted, for you
+        and for your customer. The records of what your customer approved stay.
       </p>
     </DeletePage>
   );

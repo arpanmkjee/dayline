@@ -1,3 +1,4 @@
+import type { Child } from 'hono/jsx';
 import {
   dateOfDay,
   dayOfDate,
@@ -38,7 +39,10 @@ export interface PictureFacts {
  * A picture has no links to other months, so it always shows the full project.
  * Only a project that runs without an end date shows its present month.
  */
-export function pictureFacts(project: Project, today: string): PictureFacts {
+export function pictureFacts(
+  project: Pick<Project, 'startDate' | 'dayCount' | 'finishedOn'>,
+  today: string,
+): PictureFacts {
   const { startDate, dayCount, finishedOn } = project;
   let first = 1;
   let last: number;
@@ -77,6 +81,50 @@ export function pictureFacts(project: Project, today: string): PictureFacts {
   };
 }
 
+/** The colors of the sky at this point in a project, for the script that draws. */
+export function pictureSky(progress: number) {
+  const { sky, water, farHill, nearHill } = colorsAt(progress);
+  return {
+    progress,
+    sky: sky.map((color, index) => [Number.parseFloat(SKY_STOPS[index] ?? '0') / 100, color]),
+    water,
+    hills: HILLS.map(({ path, isNear }) => [path, isNear ? nearHill : farHill]),
+    stars: STARS,
+    starLight: starLight(progress),
+  };
+}
+
+interface PanelProps {
+  drawing: object;
+  /** What the picture says, for people who cannot see it. */
+  label: string;
+  children?: Child;
+}
+
+/** The picture, and the buttons that save and share it. The browser draws it. */
+export const PicturePanel = ({ drawing, label, children }: PanelProps) => (
+  <section
+    class="card stack-small picture"
+    aria-labelledby="picture"
+    data-picture={JSON.stringify(drawing)}
+    hidden
+  >
+    <h2 id="picture">Picture to share</h2>
+    <canvas width="2400" height="1260" role="img" aria-label={label} />
+    {children}
+    <div class="actions">
+      <button type="button" class="button" data-save>
+        Save picture
+      </button>
+      <button type="button" class="button button-light" data-share hidden>
+        Share
+      </button>
+    </div>
+    <p class="small" aria-live="polite" data-picture-message />
+    <script type="module" src="/picture.js" />
+  </section>
+);
+
 interface PictureProps {
   project: Project;
   agencyName: string;
@@ -90,49 +138,20 @@ interface PictureProps {
  */
 export const SharePicture = ({ project, agencyName, today }: PictureProps) => {
   const facts = pictureFacts(project, today);
-  const progress = progressOf(project, today);
-  const { sky, water, farHill, nearHill } = colorsAt(progress);
   const drawing = {
     ...facts,
     agency: agencyName,
     project: project.name,
     customer: project.customer?.name ?? '',
-    progress,
-    sky: sky.map((color, index) => [Number.parseFloat(SKY_STOPS[index] ?? '0') / 100, color]),
-    water,
-    hills: HILLS.map(({ path, isNear }) => [path, isNear ? nearHill : farHill]),
-    stars: STARS,
-    starLight: starLight(progress),
+    ...pictureSky(progressOf(project, today)),
   };
   const words = [facts.title, facts.detail].filter(Boolean).join(' ');
   return (
-    <section
-      class="card stack-small picture"
-      aria-labelledby="picture"
-      data-picture={JSON.stringify(drawing)}
-      hidden
-    >
-      <h2 id="picture">Picture to share</h2>
-      <canvas
-        width="2400"
-        height="1260"
-        role="img"
-        aria-label={`The line of days, with the words "${words}"`}
-      />
+    <PicturePanel drawing={drawing} label={`The line of days, with the words "${words}"`}>
       <Checkbox label="Show the project name" name="showProject" checked={false} />
       {project.customer && (
         <Checkbox label="Show the customer name" name="showCustomer" checked={false} />
       )}
-      <div class="actions">
-        <button type="button" class="button" data-save>
-          Save picture
-        </button>
-        <button type="button" class="button button-light" data-share hidden>
-          Share
-        </button>
-      </div>
-      <p class="small" aria-live="polite" data-picture-message />
-      <script type="module" src="/picture.js" />
-    </section>
+    </PicturePanel>
   );
 };

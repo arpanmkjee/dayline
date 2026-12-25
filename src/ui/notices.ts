@@ -66,6 +66,11 @@ const NOTICES = {
   'project-archived': 'Project archived. Nobody can change it now.',
   'project-restored': 'Project restored.',
   'project-deleted': 'Project deleted.',
+  'testimonial-short':
+    'Your customer gets an email. The shorter text appears here when they approve it.',
+  'testimonial-short-quiet':
+    'Saved, but your customer gets no email about it. Please ask them to open the project page.',
+  'testimonial-deleted': 'Testimonial deleted.',
   'team-added': 'Team member added. Choose their projects on the page of each project.',
   'team-removed': 'Team member removed. They no longer have access.',
   'project-team-saved': 'Team saved.',
@@ -91,6 +96,9 @@ const customerNotices = (t: Words) => ({
   approved: t.approvals.thanks,
   'problem-reported': t.problems.thanks,
   'problem-reopened': t.problems.reopened,
+  'testimonial-thanks': t.testimonials.thanks,
+  'testimonial-saved': t.testimonials.saved,
+  'testimonial-removed': t.testimonials.removed,
 });
 
 type AgencyKey = keyof typeof NOTICES;

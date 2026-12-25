@@ -261,6 +261,32 @@ export const de: Words = {
     thanks: 'Freigegeben. Vielen Dank.',
   },
 
+  testimonials: {
+    question: 'Wie war die Zusammenarbeit mit uns?',
+    hint: 'Ein oder zwei Sätze reichen.',
+    enter: 'Schreiben Sie ein oder zwei Sätze.',
+    signIn: 'Anmelden und antworten',
+    mayPublish: (agency) => `Darf ${agency} das veröffentlichen?`,
+    full: 'Ja, mit meinem Namen und meiner Firma',
+    first: 'Ja, nur mit meinem Vornamen',
+    private: (agency) => `Nein, nur für ${agency}`,
+    facts:
+      'Wenn Sie Ja sagen, sieht man auch, wie viele Tage das Projekt gedauert hat und wie viele Termine eingehalten wurden.',
+    send: 'Senden',
+    skip: 'Nein, danke',
+    yours: 'Ihre Worte über uns',
+    publishedAs: (agency, name) => `${agency} darf das veröffentlichen als: ${name}`,
+    onlyFor: (agency) => `Nur ${agency} kann das lesen.`,
+    change: 'Ändern oder zurücknehmen',
+    save: 'Speichern',
+    remove: 'Meine Worte löschen',
+    shorter: (agency) => `${agency} möchte diesen kürzeren Text verwenden:`,
+    useShorter: 'Kürzeren Text verwenden',
+    keep: 'Nein, nicht verwenden',
+    thanks: 'Vielen Dank für Ihre Worte.',
+    saved: 'Gespeichert.',
+    removed: 'Ihre Worte sind gelöscht.',
+  },
   email: {
     replyAbove: 'Schreiben Sie Ihre Antwort über diese Zeile',
     canReply: 'Sie können auf diese E-Mail antworten. Ihre Antwort erscheint unter der Neuigkeit.',
@@ -314,6 +340,10 @@ export const de: Words = {
     notAddedFiles:
       'Ihre Antwort steht auf der Projektseite, aber die Dateien aus Ihrer E-Mail nicht. Bilder können Sie hier hinzufügen:',
     notAddedFilesSubject: (project) => `${project}: Ihre Dateien wurden nicht hinzugefügt`,
+
+    shorterSubject: (agency) => `${agency} hat eine Frage zu Ihren Worten`,
+    shorter: (agency) => `${agency} möchte eine kürzere Fassung Ihres Textes verwenden:`,
+    shorterLink: 'Melden Sie sich an und antworten Sie mit Ja oder Nein:',
 
     summarySubject: (agency) => `Ihre Woche mit ${agency}`,
     summaryNew: 'Neu seit der letzten Zusammenfassung:',
