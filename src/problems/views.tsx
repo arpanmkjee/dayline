@@ -1,6 +1,5 @@
 import type { Viewer } from '../env';
 import { useWords } from '../i18n';
-import { toPlainText } from '../messages/text';
 import { Editor, MessageContent } from '../messages/views';
 import { formatDate } from '../projects/days';
 import type { FailedForm } from '../projects/failed-form';
@@ -8,23 +7,14 @@ import type { Project } from '../projects/repository';
 import { Field } from '../ui/field';
 import { MAX_COMMENT } from '../updates/form';
 import { isOpen, type Problem, type ProblemState } from './repository';
-
-const MAX_SUMMARY = 90;
-
-/** The first line of the report is its title, so nobody has to think of one. */
-export function titleOf({ messages }: Problem): string {
-  const text = toPlainText(messages[0]?.body ?? '');
-  const line = text.split('\n').find((part) => part.trim()) ?? '';
-  const letters = [...line.trim()];
-  return letters.length > MAX_SUMMARY
-    ? `${letters.slice(0, MAX_SUMMARY).join('').trimEnd()}…`
-    : letters.join('');
-}
+import { titleOf } from './title';
 
 interface ItemProps {
   projectPath: string;
   problem: Problem;
   isAgency: boolean;
+  /** The reports of this project become issues in Linear. */
+  hasLinear: boolean;
   /** False in an archived project. */
   canWrite: boolean;
   failed?: FailedForm;
@@ -81,9 +71,10 @@ const StateTools = ({
   );
 };
 
-const ProblemItem = ({ projectPath, problem, isAgency, canWrite, failed, today }: ItemProps) => {
+const ProblemItem = (props: ItemProps) => {
+  const { projectPath, problem, isAgency, hasLinear, canWrite, failed, today } = props;
   const t = useWords();
-  const { id, state, reportedOn, stateOn, messages } = problem;
+  const { id, state, reportedOn, stateOn, issueUrl, messages } = problem;
   const path = `${projectPath}/problems/${id}`;
   const failedComment = failed?.form === `problem-${id}` ? failed : undefined;
   const failedScope = failed?.form === `scope-${id}` ? failed : undefined;
@@ -96,7 +87,7 @@ const ProblemItem = ({ projectPath, problem, isAgency, canWrite, failed, today }
       >
         <summary>
           <span class="problem-title">
-            <strong dir="auto">{titleOf(problem)}</strong>
+            <strong dir="auto">{titleOf(messages[0]?.body ?? '')}</strong>
             <small>
               {t.problems.reported(messages[0]?.authorName ?? '', formatDate(reportedOn, t, today))}
             </small>
@@ -115,6 +106,14 @@ const ProblemItem = ({ projectPath, problem, isAgency, canWrite, failed, today }
               </li>
             ))}
           </ul>
+          {isAgency && issueUrl && (
+            <a href={issueUrl} target="_blank" rel="noopener noreferrer">
+              Open in Linear
+            </a>
+          )}
+          {isAgency && hasLinear && !issueUrl && isOpen(problem) && (
+            <p class="small">Not in Linear yet. Dayline tries again every hour.</p>
+          )}
           {canWrite && !isAgency && state === 'fixed' && (
             <form method="post" action={`${path}/reopen`}>
               <button type="submit" class="button button-light">
@@ -184,6 +183,7 @@ export const Problems = (props: ProblemsProps) => {
           projectPath={projectPath}
           problem={problem}
           isAgency={viewer.role === 'agency'}
+          hasLinear={project.linearProject !== null}
           canWrite={canWrite}
           failed={failed}
           today={today}

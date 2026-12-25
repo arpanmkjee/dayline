@@ -266,8 +266,8 @@ async function chooseSecrets(tools: Tools, existing: string[], edit: boolean): P
     if (token) secrets.GITHUB_TOKEN = token;
     const linear = await tools.ask({
       text: existing.includes('LINEAR_API_KEY')
-        ? 'Linear key for phases (press Enter to keep the current one)'
-        : 'Linear key for phases from Linear milestones (press Enter for none)',
+        ? 'Linear key for phases and reported problems (press Enter to keep the current one)'
+        : 'Linear key for phases and reported problems (press Enter for none)',
       secret: true,
       check: (value) =>
         value !== '' && !value.startsWith('lin_api_') && 'A key of Linear starts with "lin_api_".',

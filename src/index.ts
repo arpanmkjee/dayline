@@ -6,6 +6,7 @@ import { emptyTrash } from './files/trash';
 import { deleteUnusedImages } from './images/repository';
 import { syncLinear } from './linear/sync';
 import { deleteExpiredLinks } from './links/repository';
+import { syncProblems } from './problems/linear';
 import { sendReminders } from './projects/reminders';
 import { receiveReply } from './replies/receive';
 import { sendSummaries } from './summary/weekly';
@@ -22,6 +23,7 @@ export default {
       deleteUnusedImages(env.DB).then(() => emptyTrash(env)),
       deleteExpiredLinks(env.DB),
       syncLinear(env),
+      syncProblems(env),
       sendReminders(env),
       sendSummaries(env),
     ]);

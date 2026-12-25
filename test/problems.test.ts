@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { deleteUnusedImages } from '../src/images/repository';
-import { titleOf } from '../src/problems/views';
+import { titleOf } from '../src/problems/title';
 import { sendSummaries } from '../src/summary/weekly';
 import {
   addCustomer,
@@ -264,9 +264,7 @@ describe('problems', () => {
   });
 
   it('take their title from the first line', () => {
-    const problem = (body: string) =>
-      ({ messages: [{ body }] }) as unknown as Parameters<typeof titleOf>[0];
-    expect(titleOf(problem('\n**The cart** is empty\nOn my phone'))).toBe('The cart is empty');
-    expect(titleOf(problem('😀'.repeat(200)))).toBe(`${'😀'.repeat(90)}…`);
+    expect(titleOf('\n**The cart** is empty\nOn my phone')).toBe('The cart is empty');
+    expect(titleOf('😀'.repeat(200))).toBe(`${'😀'.repeat(90)}…`);
   });
 });

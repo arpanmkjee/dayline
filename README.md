@@ -99,6 +99,7 @@ The complete first version has these features:
 | **Scope** | One agreed feature list, with each item planned, in progress or done |
 | **Phases** | For a longer project. Put the features in phases such as Design and Build, with a planned date if you want one. Your client sees them as a roadmap: finished, current and next phases, each with its features. Dayline finds the current phase from the features, so there is nothing more to update |
 | **Phases from Linear** | Optional, and not tested with a real Linear workspace yet. Name the Linear project, and its milestones become the phases, with a count such as "8 of 12 parts ready" that is read each hour. Your client never sees issue titles, people, comments or priorities |
+| **Problems in Linear** | Optional, and not tested with a real Linear workspace yet. In a project with a Linear project, each reported problem becomes an issue, and its state comes back every hour. When you complete the issue, your client sees "Fixed" and gets the email |
 | **Documents and demos** | Upload files up to 20 MB, or link to what you already keep elsewhere. PDFs open in the browser |
 | **Payment** | Paste links from any payment provider: one for the full amount, one for each part, or both, so that your client can choose. You mark each one as paid |
 | **Archive** | Close a project or a customer without losing it, restore it later, or delete it for good |
@@ -119,7 +120,7 @@ flowchart LR
   mail -. "sign-in codes and notices" .-> people
   people -. "answers by email" .-> app
   github["GitHub"] -. "titles of new work" .-> app
-  linear["Linear"] -. "milestones and counts" .-> app
+  linear["Linear"] <-. "phases and reported problems" .-> app
 ```
 
 | Part | Choice | Why |
@@ -188,7 +189,7 @@ Client work is confidential, so these rules come first:
 - **Test settings stay on your computer.** A live site with test or example settings shows no pages until you correct them.
 - **No passwords are stored.** Sign-in codes expire quickly, work once and allow few attempts. The database keeps only hashes of codes and session tokens.
 - **Nobody can lock a client out.** Limits on sign-in codes count each network on its own, and the database keeps only a hash of the network address.
-- **One installation serves one agency.** Your project data stays in your own Cloudflare account. Email goes through your own Resend account.
+- **One installation serves one agency.** Your project data stays in your own Cloudflare account. Email goes through your own Resend account. If you connect Linear, the reported problems of that project go there too, with the name of the person who wrote them.
 
 Uploaded files are only for people who sign in and can see the project. Links to documents and demos keep the sharing settings of the place where they are stored.
 
